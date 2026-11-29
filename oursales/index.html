@@ -326,7 +326,7 @@ async function boot(){
 }
 async function names(ids){
   if(!S.user)return;S.asked=S.asked||{};ids=ids.filter(i=>i&&!S.people[i]&&!S.asked[i]);if(!ids.length)return;ids.forEach(i=>S.asked[i]=1);
-  try{const ps=await S.user.profiles(ids);if(Object.keys(ps||{}).length){Object.assign(S.people,ps);render()}}catch(e){}
+  try{const ps=await S.user.profiles(ids);if(Object.keys(ps||{}).length){Object.assign(S.people,ps);bgr()}}catch(e){}
 }
 const pname=id=>id==="rep_link"?"المندوب (رابط واتساب)":id==="verify"?"رابط التحقق":(S.people[id]&&S.people[id].name)||"مستخدم";
 
