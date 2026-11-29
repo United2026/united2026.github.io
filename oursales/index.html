@@ -2302,7 +2302,7 @@ function stageDialog(q){
    d.querySelector("#sdOpen").onclick=()=>{d.close();go({t:"quote",id:q.id})};
    d.querySelector("#sdLink").onclick=async()=>{const cur=(S.quote||{})[q.id]||q;const a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
      try{await S.db.doc("quote/"+q.id).set({...cur,stok:t,stokRef:qRef(cur),stokAt:nowIso(),stokBy:S.uid});logAct("quote_edit",qNo(q)+" — رابط تحديث للمندوب")}catch(e){toast("تعذّر إنشاء الرابط");return}
-     d.close();repLinkDialog(cur,UPD_BASE+t)};
+     d.close();repLinkDialog({...cur,stok:t},UPD_BASE+t)};
    d.querySelector("form").onsubmit=async e=>{if(e.submitter&&e.submitter.value!=="ok")return;e.preventDefault();const F=new FormData(e.target);
      const ng={...g,follow:F.get("follow")??g.follow,nextDate:F.get("nextDate")??g.nextDate,who:F.get("who")??g.who,price:F.get("price")??g.price,cmp:F.get("cmp")??g.cmp,why:st==="lost"?F.getAll("why"):g.why,act:F.get("act")??g.act};
      const note=(F.get("note")||"").trim();const t=(q.status!==st?`المرحلة: ${P_ST[q.status]?P_ST[q.status][1]:""} ← ${P_ST[st][1]}`:"تحديث "+P_ST[st][1])+(note?" — "+note:"");
@@ -2556,15 +2556,23 @@ function verifyDialog(q,link){const d=document.createElement("dialog");d.style.c
   document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
   d.querySelector("#vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("تم نسخ الرابط")}catch(e){d.querySelector("#vlink").select();document.execCommand("copy");toast("تم النسخ")}}}
 const UPD_BASE="https://oursales-sak2.onrender.com/update.html?t=";
+let _pdfjs=null;function pdfjsLoad(){if(_pdfjs)return _pdfjs;const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  _pdfjs=new Promise((ok,no)=>{const s=document.createElement("script");s.src=B+"pdf.min.js";s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";ok(window.pdfjsLib)};s.onerror=()=>{_pdfjs=null;no(new Error("pdfjs"))};document.head.append(s)});return _pdfjs}
+/* the quotation PDF (same file the customer gets) → page images on the server, for the rep's one-time link */
+async function quoteImgsUpload(q){const lib=await pdfjsLoad();const blob=await quotePdfBlob(q);const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2});const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise;const r=await fetch("api/qimg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:q.stok,i:i-1,data:c.toDataURL("image/jpeg",.82)})});if(!r.ok)throw new Error("upload")}
+  return doc.numPages}
 function repLinkDialog(q,link){const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";const key="repph:"+(q.sales||"");let ph="";try{ph=localStorage.getItem(key)||""}catch(e){}
   const msg=`السلام عليكم، حدّث لنا مشروع ${q.projName||q.customer||""} (عرض ${qRef(q)}):\nوش صار، حالة المشروع، المرحلة، وفزنا ولا لا.\nالرابط لمرة وحدة:\n${link}`;
   const wa=()=>{const p=waPhone(d.querySelector("#rph").value);return "https://wa.me/"+(p.length>=11?p:"")+"?text="+encodeURIComponent(msg)};
   d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">📲 رابط تحديث للمندوب — <span class="ltr">${esc(qRef(q))}</span></h2>
    <p class="small muted" style="margin:0">يفتحه ${esc(q.sales||"المندوب")} من الواتساب <b>مرة وحدة</b> ويعبّي: وش صار في المشروع، حالة المشروع في الموقع، المرحلة، وفزنا ولا ما فزنا (خيارات). بعد ما يرسل يتحدّث العرض تلقائياً والرابط ينقفل. لو طلعت رابط جديد، القديم يبطل.</p>
    <label class="f">جوال المندوب (اختياري — يتذكره للمرة الجاية)<input id="rph" inputmode="tel" dir="ltr" value="${esc(ph)}" placeholder="05xxxxxxxx"></label>
-   <input readonly value="${esc(link)}" dir="ltr" id="rlink" onfocus="this.select()"><div class="row"><a class="btn pri" id="rwa" style="text-decoration:none" target="_blank" rel="noopener" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="rcopy">📋 نسخ الرابط</button><button class="btn" value="cancel">إغلاق</button></div></form>`;
+   <div class="small" id="rimg">⏳ جاري تجهيز صورة عرض السعر للمندوب…</div><input readonly value="${esc(link)}" dir="ltr" id="rlink" onfocus="this.select()"><div class="row"><a class="btn pri" id="rwa" style="text-decoration:none" target="_blank" rel="noopener" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="rcopy">📋 نسخ الرابط</button><button class="btn" value="cancel">إغلاق</button></div></form>`;
   document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
-  const w=d.querySelector("#rwa");w.href=wa();d.querySelector("#rph").oninput=e=>{w.href=wa();try{localStorage.setItem(key,e.target.value.trim())}catch(x){}};
+  const w=d.querySelector("#rwa");w.href=wa();w.style.opacity=".5";w.style.pointerEvents="none";const st=d.querySelector("#rimg");
+  quoteImgsUpload(q).then(n=>{st.innerHTML=`✅ صورة عرض السعر جاهزة (${n} صفحة) — المندوب يشوفها من زر 👁 في الرابط`}).catch(()=>{st.innerHTML='<span style="color:var(--bad)">⚠️ ما قدرنا نجهّز صورة العرض — الرابط يشتغل بدونها</span>'}).finally(()=>{w.style.opacity="";w.style.pointerEvents=""});d.querySelector("#rph").oninput=e=>{w.href=wa();try{localStorage.setItem(key,e.target.value.trim())}catch(x){}};
   d.querySelector("#rcopy").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("تم نسخ الرابط")}catch(e){d.querySelector("#rlink").select();document.execCommand("copy");toast("تم النسخ")}}}
 const AGR_BASE="https://oursales-sak2.onrender.com/agreement.html?t=";
 const waPhone=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("05"))d="966"+d.slice(1);else if(d.startsWith("5")&&d.length===9)d="966"+d;return d};
