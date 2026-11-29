@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحديث المشروع — United</title><meta name="theme-color" content="#7B0D0D"><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#F4F1F1;font-family:system-ui,Tahoma,sans-serif;color:#1d2733}.wrap{max-width:720px;margin:auto;padding:14px}
+.top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top img{height:40px}.top b{font-size:17px}.muted{color:#6b7785;font-size:13px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:14px 0}
+h2{margin:0 0 10px;font-size:18px}label.l{display:block;font-size:14px;margin:10px 0 4px;font-weight:600}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd8e3;border-radius:9px;font-size:16px;background:#fff;font-family:inherit}
+.opt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.opt label{display:flex;gap:8px;align-items:center;border:2px solid #d5dbe2;border-radius:10px;padding:11px 10px;cursor:pointer;font-weight:600;background:#fff}
+.opt input{width:auto;margin:0}.opt label:has(input:checked){border-color:#1F4E79;background:#EAF1F8}
+.opt.res label:has(input[value=won]:checked){border-color:#1E7B3E;background:#E7F5EC}.opt.res label:has(input[value=lost]:checked){border-color:#B42318;background:#FDECEA}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.sum div{background:#F7F7F8;border-radius:10px;padding:8px 10px}.sum span{display:block;font-size:12px;color:#6b7785}
+button.send{background:linear-gradient(90deg,#7B0D0D,#B3261E);color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer;width:100%}
+.res{padding:16px;border-radius:12px;font-weight:700;font-size:17px;background:#E7F5EC;color:#1E7B3E}.err{background:#FDECEA;color:#B42318}
+</style></head>
+<body><div class="wrap">
+<div class="top"><img src="img/logo.png" alt="United"><div><b>تحديث حالة المشروع</b><div class="muted">شركة المصنع المتحد للمستلزمات الكهربائية</div></div></div>
+<div id="msg" class="card">جاري التحميل…</div><div id="app"></div></div>
+<script src="api.js"></script>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T=new URLSearchParams(location.search).get("t")||"";
+const STAGE=[["s1","١ التحقيق"],["s2","٢ التقييم"],["s3","٣ المتابعة"],["left","متروك (تقييم سيء)"]];
+const SITE=[["notyet","ما بدأ"],["start","بداية الحفر والعظم"],["build","تحت الإنشاء"],["finish","مرحلة التشطيب"],["done","منتهي"],["stopped","متوقف"]];
+const RES=[["open","لسا ما انحسم"],["won","✅ فزنا بالمشروع"],["lost","❌ ما فزنا"]];
+const rad=(n,L,sel,cls="")=>`<div class="opt ${cls}">${L.map(([v,l])=>`<label><input type="radio" name="${n}" value="${v}" ${sel===v?"checked":""}>${l}</label>`).join("")}</div>`;
+let Q=null;
+function draw(){const a=document.querySelector("#app");const fx=v=>Number(v||0).toLocaleString("en-US",{maximumFractionDigits:2});
+ const st=Q.status||"s1",res=st==="won"||st==="lost"?st:"open",stage=["s1","s2","s3","left"].includes(st)?st:"s3";
+ a.innerHTML=`<div class="card"><h2>عرض السعر <span dir="ltr">${esc(Q.ref)}</span></h2><div class="sum"><div><span>العميل</span><b>${esc(Q.customer||"—")}</b></div><div><span>المشروع</span><b>${esc(Q.projName||"—")}</b></div><div><span>المندوب</span><b>${esc(Q.sales||"—")}</b></div><div><span>الإجمالي شامل الضريبة</span><b dir="ltr">SR ${fx(Q.total)}</b></div></div>
+ <p class="muted" style="margin:10px 0 0">هذا الرابط يُستخدم مرة وحدة فقط. عبّ البيانات واضغط إرسال.</p></div>
+ <form id="f"><div class="card"><h2>١. وش صار في المشروع؟</h2><textarea name="what" rows="5" required placeholder="اكتب آخر الأخبار: مين قابلت، وش قالوا، وش المطلوب…"></textarea></div>
+ <div class="card"><h2>٢. حالة المشروع في الموقع</h2>${rad("site",SITE,Q.site)}</div>
+ <div class="card"><h2>٣. المرحلة</h2>${rad("stage",STAGE,stage)}<label class="l">موعد المتابعة الجاية (اختياري)</label><input type="date" name="nextDate"></div>
+ <div class="card"><h2>٤. النتيجة — فزنا ولا لا؟</h2>${rad("result",RES,res,"res")}
+  <div id="lost" style="display:none"><div class="grid"><div><label class="l">مين أخذ المشروع؟</label><input name="who"></div><div><label class="l">بكم أخذوه تقريباً؟</label><input name="price" inputmode="decimal"></div></div></div></div>
+ <div class="card"><label class="l" style="margin-top:0">اسمك</label><input name="name" value="${esc(Q.sales||"")}"></div>
+ <button type="submit" class="send">إرسال</button></form>`;
+ const f=a.querySelector("#f"),lb=a.querySelector("#lost");const sync=()=>{lb.style.display=(f.querySelector("[name=result]:checked")||{}).value==="lost"?"block":"none"};
+ f.querySelectorAll("[name=result]").forEach(r=>r.onchange=sync);sync();
+ f.onsubmit=async e=>{e.preventDefault();const F=new FormData(f);const what=(F.get("what")||"").trim();if(!what){alert("اكتب وش صار في المشروع");return}
+  const btn=f.querySelector(".send");btn.disabled=true;btn.textContent="جاري الإرسال…";
+  try{const r=await fetch("api/pub/qs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,what,site:F.get("site")||"",stage:F.get("stage")||"",result:F.get("result")||"open",nextDate:F.get("nextDate")||"",who:F.get("who")||"",price:F.get("price")||"",name:F.get("name")||""})});
+   if(r.status===410){a.innerHTML='<div class="card res err">هذا الرابط انستخدم قبل.</div>';return}
+   if(!r.ok)throw 0;a.innerHTML=`<div class="card res">✓ وصل التحديث — شكراً لك. انحفظ في عرض السعر ${esc(Q.ref)}.</div>`;scrollTo(0,0)}
+  catch(e){btn.disabled=false;btn.textContent="إرسال";alert("تعذّر الإرسال، حاول مرة ثانية")}}}
+(async()=>{const m=document.querySelector("#msg");try{const r=await fetch("api/pub/qs?t="+encodeURIComponent(T));
+  if(r.status===410){m.className="card res err";m.textContent="هذا الرابط انستخدم قبل، وما يمديك تستخدمه مرة ثانية. اطلب رابط جديد.";return}
+  if(!r.ok)throw 0;Q=(await r.json()).q;m.remove();draw()}catch(e){m.textContent="الرابط غير صحيح أو انتهت صلاحيته"}})();
+</script></body></html>

@@ -328,7 +328,7 @@ async function names(ids){
   if(!S.user)return;S.asked=S.asked||{};ids=ids.filter(i=>i&&!S.people[i]&&!S.asked[i]);if(!ids.length)return;ids.forEach(i=>S.asked[i]=1);
   try{const ps=await S.user.profiles(ids);if(Object.keys(ps||{}).length){Object.assign(S.people,ps);render()}}catch(e){}
 }
-const pname=id=>(S.people[id]&&S.people[id].name)||"مستخدم";
+const pname=id=>id==="rep_link"?"المندوب (رابط واتساب)":id==="verify"?"رابط التحقق":(S.people[id]&&S.people[id].name)||"مستخدم";
 
 /* ---------- shell ---------- */
 /* keep the place on the page (window + scrolling tables) when the same screen is drawn again, e.g. after saving a note */
@@ -2297,9 +2297,12 @@ function stageDialog(q){
      <label class="f">الإجراء<select name="act"><option value="">—</option><option value="want" ${g.act==="want"?"selected":""}>يبغوننا — نتابعهم يومياً</option><option value="dont" ${g.act==="dont"?"selected":""}>ما يبغوننا — نروح لشخص أو منصب ثاني</option></select></label>`:""}
    <label class="f">ملاحظة<textarea name="note" rows="2"></textarea></label>
    ${(q.hist||[]).length?`<div class="small" style="max-height:140px;overflow:auto;border-top:1px solid var(--line);padding-top:6px">${q.hist.slice().reverse().map(h=>`<div>${esc(tmFmt(h.at))} — ${esc(pname(h.by))}: ${esc(h.t)}</div>`).join("")}</div>`:""}
-   <div class="row"><button class="btn pri" value="ok">💾 حفظ المرحلة</button><button type="button" class="btn" id="sdOpen">فتح العرض</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+   <div class="row"><button class="btn pri" value="ok">💾 حفظ المرحلة</button><button type="button" class="btn" id="sdLink" title="رابط يفتحه المندوب مرة وحدة ويحدّث المشروع">📲 رابط للمندوب</button><button type="button" class="btn" id="sdOpen">فتح العرض</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
    d.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{st=b.dataset.sv;draw()});
    d.querySelector("#sdOpen").onclick=()=>{d.close();go({t:"quote",id:q.id})};
+   d.querySelector("#sdLink").onclick=async()=>{const cur=(S.quote||{})[q.id]||q;const a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+     try{await S.db.doc("quote/"+q.id).set({...cur,stok:t,stokRef:qRef(cur),stokAt:nowIso(),stokBy:S.uid});logAct("quote_edit",qNo(q)+" — رابط تحديث للمندوب")}catch(e){toast("تعذّر إنشاء الرابط");return}
+     d.close();repLinkDialog(cur,UPD_BASE+t)};
    d.querySelector("form").onsubmit=async e=>{if(e.submitter&&e.submitter.value!=="ok")return;e.preventDefault();const F=new FormData(e.target);
      const ng={...g,follow:F.get("follow")??g.follow,nextDate:F.get("nextDate")??g.nextDate,who:F.get("who")??g.who,price:F.get("price")??g.price,cmp:F.get("cmp")??g.cmp,why:st==="lost"?F.getAll("why"):g.why,act:F.get("act")??g.act};
      const note=(F.get("note")||"").trim();const t=(q.status!==st?`المرحلة: ${P_ST[q.status]?P_ST[q.status][1]:""} ← ${P_ST[st][1]}`:"تحديث "+P_ST[st][1])+(note?" — "+note:"");
@@ -2552,6 +2555,17 @@ function verifyDialog(q,link){const d=document.createElement("dialog");d.style.c
    <input readonly value="${esc(link)}" dir="ltr" id="vlink" onfocus="this.select()"><div class="row"><button type="button" class="btn pri" id="vcopy">📋 نسخ الرابط</button><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${ph.length>=11?ph:""}?text=${encodeURIComponent(msg)}">💬 واتساب</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(link)}">🔗 فتح</a><button class="btn" value="cancel">إغلاق</button></div></form>`;
   document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
   d.querySelector("#vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("تم نسخ الرابط")}catch(e){d.querySelector("#vlink").select();document.execCommand("copy");toast("تم النسخ")}}}
+const UPD_BASE="https://oursales-sak2.onrender.com/update.html?t=";
+function repLinkDialog(q,link){const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";const key="repph:"+(q.sales||"");let ph="";try{ph=localStorage.getItem(key)||""}catch(e){}
+  const msg=`السلام عليكم، حدّث لنا مشروع ${q.projName||q.customer||""} (عرض ${qRef(q)}):\nوش صار، حالة المشروع، المرحلة، وفزنا ولا لا.\nالرابط لمرة وحدة:\n${link}`;
+  const wa=()=>{const p=waPhone(d.querySelector("#rph").value);return "https://wa.me/"+(p.length>=11?p:"")+"?text="+encodeURIComponent(msg)};
+  d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">📲 رابط تحديث للمندوب — <span class="ltr">${esc(qRef(q))}</span></h2>
+   <p class="small muted" style="margin:0">يفتحه ${esc(q.sales||"المندوب")} من الواتساب <b>مرة وحدة</b> ويعبّي: وش صار في المشروع، حالة المشروع في الموقع، المرحلة، وفزنا ولا ما فزنا (خيارات). بعد ما يرسل يتحدّث العرض تلقائياً والرابط ينقفل. لو طلعت رابط جديد، القديم يبطل.</p>
+   <label class="f">جوال المندوب (اختياري — يتذكره للمرة الجاية)<input id="rph" inputmode="tel" dir="ltr" value="${esc(ph)}" placeholder="05xxxxxxxx"></label>
+   <input readonly value="${esc(link)}" dir="ltr" id="rlink" onfocus="this.select()"><div class="row"><a class="btn pri" id="rwa" style="text-decoration:none" target="_blank" rel="noopener" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="rcopy">📋 نسخ الرابط</button><button class="btn" value="cancel">إغلاق</button></div></form>`;
+  document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  const w=d.querySelector("#rwa");w.href=wa();d.querySelector("#rph").oninput=e=>{w.href=wa();try{localStorage.setItem(key,e.target.value.trim())}catch(x){}};
+  d.querySelector("#rcopy").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("تم نسخ الرابط")}catch(e){d.querySelector("#rlink").select();document.execCommand("copy");toast("تم النسخ")}}}
 const AGR_BASE="https://oursales-sak2.onrender.com/agreement.html?t=";
 const waPhone=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("05"))d="966"+d.slice(1);else if(d.startsWith("5")&&d.length===9)d="966"+d;return d};
 const canAgr=r=>TGT_ROLES.includes(r)||r==="sales_mgr"||r==="deputy";
