@@ -306,22 +306,22 @@ async function boot(){
   S.db=db;S.user=user;
   if(user){S.uid=await user.id();S.isOwner=await user.isOwner();names([S.uid])}
   if(!db){S.offline=true;render();return}
-  db.doc("config/roles").onSnapshot(s=>{S.members=(s.exists&&s.data().members)||{};names(Object.keys(S.members));render()},()=>{});
-  db.collection("join").onSnapshot(s=>{S.joins=s.docs.map(d=>({id:d.id,...d.data()}));names(S.joins.map(j=>j.id));render()},()=>{});
-  db.doc("config/repmap").onSnapshot(s=>{S.repmap=(s.exists&&s.data().map)||{};render()},()=>{});
-  db.collection("cust").onSnapshot(s=>{S.cust={};s.docs.forEach(d=>S.cust[d.id]=d.data());render()},()=>{});
-  db.collection("log").onSnapshot(s=>{S.log=s.docs.map(d=>d.data());render()},()=>{});
-  db.collection("proj").onSnapshot(s=>{S.proj={};s.docs.forEach(d=>S.proj[d.id]={id:d.id,...d.data()});render()},()=>{});
-  db.collection("quote").onSnapshot(s=>{S.quote={};s.docs.forEach(d=>S.quote[d.id]={id:d.id,...d.data()});render()},()=>{});
-  ["pcust","pprod","fup","pf","so","inv2","subm","pset","calc"].forEach(c=>db.collection(c).onSnapshot(s=>{S[c]={};s.docs.forEach(d=>S[c][d.id]={id:d.id,...d.data()});render()},()=>{}));
-  db.collection("agr").onSnapshot(s=>{S.agr={};s.docs.forEach(d=>S.agr[d.id]={id:d.id,...d.data()});render()},()=>{});
-  db.collection("tgt").onSnapshot(s=>{S.tgt={};s.docs.forEach(d=>S.tgt[d.id]=d.data());render()},()=>{});
-  db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});render()},()=>{});
-  db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());render()},()=>{});
-  db.collection("msal").onSnapshot(s=>{S.msal={};s.docs.forEach(d=>S.msal[d.id]={id:d.id,...d.data()});render()},()=>{});
-  db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});render()},()=>{});
-  db.collection("daily").onSnapshot(s=>{S.daily=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
-  db.collection("elec").onSnapshot(s=>{S.elecDb=s.docs.map(d=>({id:d.id,...d.data()}));mergeElec();render()},()=>toast("تعذّر تحميل الكهربائيين"));
+  db.doc("config/roles").onSnapshot(s=>{S.members=(s.exists&&s.data().members)||{};names(Object.keys(S.members));bgr()},()=>{});
+  db.collection("join").onSnapshot(s=>{S.joins=s.docs.map(d=>({id:d.id,...d.data()}));names(S.joins.map(j=>j.id));bgr()},()=>{});
+  db.doc("config/repmap").onSnapshot(s=>{S.repmap=(s.exists&&s.data().map)||{};bgr()},()=>{});
+  db.collection("cust").onSnapshot(s=>{S.cust={};s.docs.forEach(d=>S.cust[d.id]=d.data());bgr()},()=>{});
+  db.collection("log").onSnapshot(s=>{S.log=s.docs.map(d=>d.data());bgr()},()=>{});
+  db.collection("proj").onSnapshot(s=>{S.proj={};s.docs.forEach(d=>S.proj[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("quote").onSnapshot(s=>{S.quote={};s.docs.forEach(d=>S.quote[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  ["pcust","pprod","fup","pf","so","inv2","subm","pset","calc"].forEach(c=>db.collection(c).onSnapshot(s=>{S[c]={};s.docs.forEach(d=>S[c][d.id]={id:d.id,...d.data()});bgr()},()=>{}));
+  db.collection("agr").onSnapshot(s=>{S.agr={};s.docs.forEach(d=>S.agr[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("tgt").onSnapshot(s=>{S.tgt={};s.docs.forEach(d=>S.tgt[d.id]=d.data());bgr()},()=>{});
+  db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());bgr()},()=>{});
+  db.collection("msal").onSnapshot(s=>{S.msal={};s.docs.forEach(d=>S.msal[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("daily").onSnapshot(s=>{S.daily=s.docs.map(d=>({id:d.id,...d.data()}));bgr()},()=>{});
+  db.collection("elec").onSnapshot(s=>{S.elecDb=s.docs.map(d=>({id:d.id,...d.data()}));mergeElec();bgr()},()=>toast("تعذّر تحميل الكهربائيين"));
   render();
 }
 async function names(ids){
@@ -332,9 +332,16 @@ const pname=id=>id==="rep_link"?"المندوب (رابط واتساب)":id==="v
 
 /* ---------- shell ---------- */
 /* keep the place on the page (window + scrolling tables) when the same screen is drawn again, e.g. after saving a note */
+/* data arriving in the background (other users' changes) redraws the screen: keep what the user is typing (unsaved fields, focus, cursor) */
+function bgr(){S._bg=1;try{render()}finally{S._bg=0}}
+function fieldKeys(root){const seen={};return [...root.querySelectorAll("input,textarea,select")].map(e=>{const d=Object.entries(e.dataset).map(([k,v])=>k+"="+v).join("&");const k=e.tagName+"|"+(e.id||"")+"|"+(e.name||"")+"|"+d+"|"+(e.type==="radio"||e.type==="checkbox"?e.value:"");seen[k]=(seen[k]||0)+1;return [k+"#"+seen[k],e]})}
 function render(){const key=JSON.stringify((S.nav||[]).slice(-1));const same=S._rkey===key;S._rkey=key;
+  const app0=document.getElementById("app"),keepF=S._bg&&same&&app0?fieldKeys(app0).filter(([k,e])=>e.type==="radio"||e.type==="checkbox"?e.checked!==e.defaultChecked:e.tagName==="SELECT"?[...e.options].some(o=>o.selected!==o.defaultSelected):e.type!=="file"&&e.value!==e.defaultValue).map(([k,e])=>[k,e.type==="radio"||e.type==="checkbox"?e.checked:e.value]):[];
+  const ae=document.activeElement,af=S._bg&&same&&app0&&ae&&app0.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)?(fieldKeys(app0).find(([k,e])=>e===ae)||[])[0]:null;let sel=null;try{if(af&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd]}catch(e){}
   const T=same?[...document.querySelectorAll("#app .tbl")].map(e=>[e.scrollTop,e.scrollLeft]):null;const wy=scrollY;
   _render();
+  if(keepF.length||af){const app1=document.getElementById("app"),M=new Map(fieldKeys(app1));keepF.forEach(([k,v])=>{const e=M.get(k);if(!e)return;if(e.type==="radio"||e.type==="checkbox")e.checked=v;else e.value=v});
+    const e=af&&M.get(af);if(e){try{e.focus({preventScroll:true});if(sel&&e.setSelectionRange)e.setSelectionRange(sel[0],sel[1])}catch(x){}}}
   if(same&&T&&T.length){const N=[...document.querySelectorAll("#app .tbl")];if(N.length===T.length)N.forEach((e,i)=>{e.scrollTop=T[i][0];e.scrollLeft=T[i][1]});if(Math.abs(scrollY-wy)>2)scrollTo(0,wy)}}
 function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null;
   if(!S.D)return;
