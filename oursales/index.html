@@ -977,7 +977,7 @@ const cvLink=n=>n?`<a href="#" class="cvl" data-cv="${esc(n)}" title="عروض �
 function custReps(name){const k=(name||"").trim().toLowerCase();const c={};quoteList().forEach(x=>{if((x.customer||"").trim().toLowerCase()===k&&x.sales)c[x.sales]=(c[x.sales]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])}
 function openCust(name){const top=S.nav[S.nav.length-1]||{};if(top.t!=="projects")S.nav.push({t:"projects"});S.opt={ptab:"cust",cv:name};S.lastPtab="cust";render();window.scrollTo(0,0)}
 if(!window._stgL){window._stgL=1;document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-stg],[data-cv]");if(!b)return;e.preventDefault();e.stopPropagation();
-  if(b.dataset.stg){const q=(S.quote||{})[b.dataset.stg];if(q)stageDialog(q)}else openCust(b.dataset.cv)},true)}
+  if(b.dataset.stg){const k=b.dataset.stg;const q=k.startsWith("calc:")?calcAsQ((S.calc||{})[k.slice(5)]):(S.quote||{})[k];if(q)stageDialog(q)}else openCust(b.dataset.cv)},true)}
 const P_MAT=["لوحات Load Center","مراوح شفط","أنظمة تهوية","MDB","HVAC","قواطع","أخرى"];
 const P_KIND=["مول","فلل","شقق","برج","مطعم","مستشفى/مدرسة","أخرى"];
 const P_WHY=["وقت التسليم","وقت عرض السعر","مواصفات وماركات مختلفة","أسعار أعلى منا","سوء تفاهم بيننا وبينه","أخرى"];
@@ -1005,7 +1005,7 @@ function cityLetter(q){const k=repKey(q.sales);if(k)return BR_L[brOf(k)]||"R";  
   const c=String(q.city||"")+" "+String(q.projName||"");for(const [re,l] of CITY_L)if(re.test(c))return l;return "R"}
 function repLetter(q){const n=String(q.sales||"").replace(/^(Mr\.|Ms\.|Mrs\.|Engr?\.|م\.|أ\.)\s*/i,"").trim();if(!n)return "X";const c=personCode(n);return (c&&c!=="XX"?c[0]:"X")}
 const qType=q=>q.qtype||(q.projName||q.projId?"P":"R");
-const qRef=q=>(q.qno&&String(q.src||"").startsWith("Quotations archive")?q.qno:"")||(q.ref&&/^Q\d\d-[A-Z]{2}[PR]-\d+$/.test(q.ref)?q.ref:"")||"Q"+String((q.date||todayR()).slice(2,4))+"-"+cityLetter(q)+repLetter(q)+qType(q)+"-"+String(q.no||0).padStart(4,"0");
+const qRef=q=>(q._col==="calc"&&q.qno)||(q.qno&&String(q.src||"").startsWith("Quotations archive")?q.qno:"")||(q.ref&&/^Q\d\d-[A-Z]{2}[PR]-\d+$/.test(q.ref)?q.ref:"")||"Q"+String((q.date||todayR()).slice(2,4))+"-"+cityLetter(q)+repLetter(q)+qType(q)+"-"+String(q.no||0).padStart(4,"0");
 const QPM=["م. محمد العطاس","أ. ندى الحازمي","م. سيد نجف"];
 /* the three sections: HVAC, MDB, United Products */
 const Q_CATS=["HVAC","MDB","United Products"];
@@ -1513,7 +1513,7 @@ function projectsView(app){
       <button class="btn" id="qdir" style="align-self:flex-end" title="ترتيب حسب التاريخ">${qasc?"↑ الأقدم أولاً":"↓ الأحدث أولاً"}</button>${qd1||qd2?`<button class="btn sm" id="qdclr" style="align-self:flex-end">✕ مسح التاريخ</button>`:""}
       <span class="small muted" style="align-self:flex-end">${L.length} عرض · ${fmt(sum(L.map(qv)))}</span></div>
      ${ymTree("q",L,{autoOpen:!!(fsp||fcu||q)&&L.length<=80,group:x=>x.sales||"",year:x=>x.calc?(x.date||"").slice(0,4):qYear(x),val:qv,cols:8,empty:"لا توجد عروض أسعار",head:"<th>رقم العرض</th><th>التاريخ</th>"+thSel("qfcu","العميل",Lcu,"customer",fcu,"بدون عميل")+"<th>المشروع</th>"+thSel("qfsp","المندوب",Lsp,"sales",fsp,"بدون مندوب")+"<th>الأصناف</th><th>الحالة</th><th>الإجمالي شامل الضريبة</th>",
-       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div></td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":"—"}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
+       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div></td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":qpill({id:"calc:"+x.id,status:(S.calc[x.id]||{}).status||"s1"})}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
   }else if(tab==="team"&&canTeam(role))body=teamHtml();
   else if(tab==="charts")body=pchartsHtml();
   else if(tab==="over")body=pwOverHtml(role);
@@ -2307,10 +2307,12 @@ ${ymTree("r",L,{group:sp?null:(x=>x.sales||""),year:qYear,val:x=>qTotal(x).total
       row:x=>{const h=(x.hist||[]).slice(-1)[0];return `<tr data-qst="${esc(x.id)}" style="cursor:pointer" title="اضغط لتحديث المرحلة"><td class="ltr">${esc(qRef(x))}</td><td>${fd(x.date)}</td><td>${esc(x.projName||x.customer||"")}</td><td>${esc(x.sales||"—")}</td><td>${esc(pname(x.by))}</td><td>${qpill(x)}</td><td class="small">${h?esc(h.t)+`<div class="muted">${esc(tmFmt(h.at))}</div>`:"—"}</td><td><b>${fmt(qTotal(x).total)}</b></td></tr>`}})}
    </div>`;
 }
-function stageDialog(q){
+/* Calc Sheet offers (projects team) use the same stages and rep link as quotations */
+function calcAsQ(c){if(!c)return null;const h=c.hdr||{};return {...c,_col:"calc",qno:cRef(c),projName:h.project||"",customer:h.to||"",sales:c.sales||"",status:c.status||"s1",_tot:(c.offer||{}).net||0}}
+function stageDialog(q){const COL=q._col||"quote",base=()=>COL==="calc"?(S.calc||{})[q.id]:((S.quote||{})[q.id]||q);
   const d=document.createElement("dialog");d.style.cssText="max-width:640px;width:calc(100% - 24px)";const g=q.stg||{};let st=q.status||"s1";
   const card=(k,t,sub)=>`<button type="button" class="tile" data-sv="${k}" style="padding:10px 12px;${st===k?"border:2px solid var(--accent);background:var(--info-bg)":""}"><b>${t}</b><span class="small muted">${sub}</span></button>`;
-  const draw=()=>{d.innerHTML=`<form method="dialog" class="stack"><div class="row"><h2 style="margin:0;margin-inline-end:auto">${esc(qNo(q))} — ${esc(q.projName||q.customer||"")}</h2><span class="small muted">${fmt(qTotal(q).total)} ريال</span></div>
+  const draw=()=>{d.innerHTML=`<form method="dialog" class="stack"><div class="row"><h2 style="margin:0;margin-inline-end:auto">${esc(qNo(q))} — ${esc(q.projName||q.customer||"")}</h2><span class="small muted">${fmt(COL==="calc"?q._tot:qTotal(q).total)} ريال</span></div>
    <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${card("s1","١ التحقيق","جمع معلومات المشروع والأطراف")}${card("s2","٢ التقييم","تقييم المقاول: جيد")}${card("left","٢ التقييم — سيء","نتركه")}${card("s3","٣ المتابعة","متابعة حسب حاجته للمواد")}${card("won","٤ فزنا","أخذنا المشروع")}${card("lost","٤ ما فزنا","راح لمنافس")}</div>
    ${st==="s3"?`<label class="f">المتابعة<select name="follow"><option value="">—</option>${Object.entries(P_FOLLOW).map(([k,v])=>`<option value="${k}" ${g.follow===k?"selected":""}>${v}</option>`).join("")}</select></label><label class="f">موعد المتابعة الجاية<input type="date" name="nextDate" value="${esc(g.nextDate||"")}"></label>`:""}
    ${st==="won"?`<div class="small muted">نستمر نتابعهم على المشاريع الجديدة ونزورهم كأصدقاء.</div>`:""}
@@ -2322,15 +2324,15 @@ function stageDialog(q){
    ${(q.hist||[]).length?`<div class="small" style="max-height:140px;overflow:auto;border-top:1px solid var(--line);padding-top:6px">${q.hist.slice().reverse().map(h=>`<div>${esc(tmFmt(h.at))} — ${esc(pname(h.by))}: ${esc(h.t)}</div>`).join("")}</div>`:""}
    <div class="row"><button class="btn pri" value="ok">💾 حفظ المرحلة</button><button type="button" class="btn" id="sdLink" title="رابط يفتحه المندوب مرة وحدة ويحدّث المشروع">📲 رابط للمندوب</button><button type="button" class="btn" id="sdOpen">فتح العرض</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
    d.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{st=b.dataset.sv;draw()});
-   d.querySelector("#sdOpen").onclick=()=>{d.close();go({t:"quote",id:q.id})};
-   d.querySelector("#sdLink").onclick=async()=>{const cur=(S.quote||{})[q.id]||q;const a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
-     try{await S.db.doc("quote/"+q.id).set({...cur,stok:t,stokRef:qRef(cur),stokAt:nowIso(),stokBy:S.uid});logAct("quote_edit",qNo(q)+" — رابط تحديث للمندوب")}catch(e){toast("تعذّر إنشاء الرابط");return}
-     d.close();repLinkDialog({...cur,stok:t},UPD_BASE+t)};
+   d.querySelector("#sdOpen").onclick=()=>{d.close();if(COL==="calc"){const c=base();if(c)vecSave(()=>offerPdfBlob(c),"Offer "+cRef(c),null)}else go({t:"quote",id:q.id})};
+   d.querySelector("#sdLink").onclick=async()=>{const cur=base()||q;const a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+     try{await S.db.doc(COL+"/"+q.id).set({...cur,stok:t,stokRef:COL==="calc"?cRef(cur):qRef(cur),stokAt:nowIso(),stokBy:S.uid});logAct("quote_edit",qNo(q)+" — رابط تحديث للمندوب")}catch(e){toast("تعذّر إنشاء الرابط");return}
+     d.close();repLinkDialog(COL==="calc"?{...calcAsQ(cur),stok:t}:{...cur,stok:t},UPD_BASE+t)};
    d.querySelector("form").onsubmit=async e=>{if(e.submitter&&e.submitter.value!=="ok")return;e.preventDefault();const F=new FormData(e.target);
      const ng={...g,follow:F.get("follow")??g.follow,nextDate:F.get("nextDate")??g.nextDate,who:F.get("who")??g.who,price:F.get("price")??g.price,cmp:F.get("cmp")??g.cmp,why:st==="lost"?F.getAll("why"):g.why,act:F.get("act")??g.act};
      const note=(F.get("note")||"").trim();const t=(q.status!==st?`المرحلة: ${P_ST[q.status]?P_ST[q.status][1]:""} ← ${P_ST[st][1]}`:"تحديث "+P_ST[st][1])+(note?" — "+note:"");
-     const nq={...q,status:st,stg:ng,updatedAt:nowIso(),updBy:S.uid,hist:[...(q.hist||[]),{at:nowIso(),by:S.uid,t}]};
-     try{await S.db.doc("quote/"+q.id).set(nq);const pj=q.projId&&(S.proj||{})[q.projId];
+     const b0=COL==="calc"?(base()||{}):q;const nq={...b0,status:st,stg:ng,updatedAt:nowIso(),updBy:S.uid,hist:[...(b0.hist||[]),{at:nowIso(),by:S.uid,t}]};
+     try{await S.db.doc(COL+"/"+q.id).set(nq);const pj=q.projId&&(S.proj||{})[q.projId];
        if(pj&&pj.status!==st)await S.db.doc("proj/"+pj.id).set({...pj,status:st,updatedAt:nowIso(),updBy:S.uid,notes:[...(pj.notes||[]),{at:nowIso(),by:S.uid,text:"من عرض "+qNo(q)+": "+t}]});
        logAct("quote_edit",qNo(q)+" — "+(q.projName||q.customer||"")+" — "+t);toast("تم تحديث المرحلة");d.close()}catch(err){toast("تعذّر الحفظ")}};
   };
@@ -2582,7 +2584,7 @@ const UPD_BASE="https://oursales-sak2.onrender.com/update.html?t=";
 let _pdfjs=null;function pdfjsLoad(){if(_pdfjs)return _pdfjs;const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
   _pdfjs=new Promise((ok,no)=>{const s=document.createElement("script");s.src=B+"pdf.min.js";s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";ok(window.pdfjsLib)};s.onerror=()=>{_pdfjs=null;no(new Error("pdfjs"))};document.head.append(s)});return _pdfjs}
 /* the quotation PDF (same file the customer gets) → page images on the server, for the rep's one-time link */
-async function quoteImgsUpload(q){const lib=await pdfjsLoad();const blob=await quotePdfBlob(q);const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+async function quoteImgsUpload(q){const lib=await pdfjsLoad();const blob=q._col==="calc"?await offerPdfBlob((S.calc||{})[q.id]||q):await quotePdfBlob(q);const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2});const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
     await pg.render({canvasContext:x,viewport:vp}).promise;const r=await fetch("api/qimg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:q.stok,i:i-1,data:c.toDataURL("image/jpeg",.82)})});if(!r.ok)throw new Error("upload")}
   return doc.numPages}
