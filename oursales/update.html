@@ -17,10 +17,16 @@ button.send{background:linear-gradient(90deg,#7B0D0D,#B3261E);color:#fff;border:
 .res{padding:16px;border-radius:12px;font-weight:700;font-size:17px;background:#E7F5EC;color:#1E7B3E}.err{background:#FDECEA;color:#B42318}
 </style></head>
 <body><div class="wrap">
-<div class="top"><img src="img/logo.png" alt="United"><div><b>تحديث حالة المشروع</b><div class="muted">شركة المصنع المتحد للمستلزمات الكهربائية</div></div></div>
+<div class="top"><img src="img/logo.png" alt="United"><div style="flex:1"><b>تحديث حالة المشروع</b><div class="muted">شركة المصنع المتحد للمستلزمات الكهربائية</div></div><a id="lng" href="#" style="font-weight:700;color:#1F4E79;text-decoration:none;border:1px solid #cfd8e3;border-radius:9px;padding:6px 10px">English</a></div>
 <div id="msg" class="card">جاري التحميل…</div><div id="app"></div></div>
 <script src="api.js"></script>
 <script>
+const EN=new URLSearchParams(location.search).get("l")==="en";const DICT={"تحديث حالة المشروع": "Project status update", "شركة المصنع المتحد للمستلزمات الكهربائية": "United Electrical Supplies Factory", "جاري التحميل…": "Loading…", "عرض السعر": "Quotation", "العميل": "Customer", "المشروع": "Project", "المندوب": "Sales rep", "الإجمالي شامل الضريبة": "Total incl. VAT", "👁 شوف عرض السعر": "👁 View quotation", "🙈 إخفاء عرض السعر": "🙈 Hide quotation", "جاري تحميل عرض السعر…": "Loading the quotation…", "تعذّر تحميل عرض السعر": "Could not load the quotation", "هذا الرابط يُستخدم مرة وحدة فقط. عبّ البيانات واضغط إرسال.": "This link works only once. Fill in the details and press Send.", "١. وش صار في المشروع؟": "1. What happened in the project?", "اكتب آخر الأخبار: مين قابلت، وش قالوا، وش المطلوب…": "Latest news: who you met, what they said, what they need…", "لازم تكتب وش صار في المشروع قبل الإرسال (10 أحرف على الأقل)": "Write what happened before sending (at least 10 characters)", "٢. حالة المشروع في الموقع": "2. Site status", "ما بدأ": "Not started", "بداية الحفر والعظم": "Excavation / structure", "تحت الإنشاء": "Under construction", "مرحلة التشطيب": "Finishing stage", "منتهي": "Completed", "متوقف": "Stopped", "٣. المرحلة": "3. Stage", "١ التحقيق": "1 Investigation", "٢ التقييم": "2 Evaluation", "٣ المتابعة": "3 Follow-up", "متروك (تقييم سيء)": "Dropped (bad evaluation)", "موعد المتابعة الجاية (اختياري)": "Next follow-up date (optional)", "٤. النتيجة — فزنا ولا لا؟": "4. Result — did we win?", "لسا ما انحسم": "Not decided yet", "✅ فزنا بالمشروع": "✅ We won the project", "❌ ما فزنا": "❌ We lost", "سبب الخسارة *": "Reason for losing *", "ليش ما أخذنا المشروع؟": "Why didn't we get the project?", "راح المشروع لأي شركة؟ *": "Which company got the project? *", "القيمة اللي راحت لهم (ريال) *": "Value they got it for (SAR) *", "إذا ما فزنا لازم تكتب السبب والشركة والقيمة": "If we lost, write the reason, the company and the value", "إرسال": "Send", "جاري الإرسال…": "Sending…", "لازم تكتب وش صار في المشروع قبل الإرسال": "Write what happened in the project before sending", "إذا ما فزنا لازم تكتب سبب الخسارة، والشركة اللي راح لها المشروع، والقيمة": "If we lost, write the reason, the company that got the project, and the value", "هذا الرابط انستخدم قبل.": "This link has already been used.", "تعذّر الإرسال، حاول مرة ثانية": "Could not send, please try again", "هذا الرابط انستخدم قبل، وما يمديك تستخدمه مرة ثانية. اطلب رابط جديد.": "This link has already been used and can't be used again. Ask for a new link.", "الرابط غير صحيح أو انتهت صلاحيته": "The link is not valid or has expired"};
+const x=s=>EN&&DICT[s]?DICT[s]:s;
+function trAll(root){if(!EN)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(t&&DICT[t])n.data=n.data.replace(t,DICT[t])}
+  root.querySelectorAll("[placeholder]").forEach(e=>{const t=e.getAttribute("placeholder");if(DICT[t])e.setAttribute("placeholder",DICT[t])})}
+if(EN){document.documentElement.lang="en";document.documentElement.dir="ltr";document.title="Project update — United"}
+document.addEventListener("DOMContentLoaded",()=>trAll(document.body));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const T=new URLSearchParams(location.search).get("t")||"";
 const STAGE=[["s1","١ التحقيق"],["s2","٢ التقييم"],["s3","٣ المتابعة"],["left","متروك (تقييم سيء)"]];
@@ -28,6 +34,7 @@ const SITE=[["notyet","ما بدأ"],["start","بداية الحفر والعظ�
 const RES=[["open","لسا ما انحسم"],["won","✅ فزنا بالمشروع"],["lost","❌ ما فزنا"]];
 const rad=(n,L,sel,cls="")=>`<div class="opt ${cls}">${L.map(([v,l])=>`<label><input type="radio" name="${n}" value="${v}" ${sel===v?"checked":""}>${l}</label>`).join("")}</div>`;
 let Q=null;
+{const a=document.querySelector("#lng");a.textContent=EN?"عربي":"English";a.onclick=e=>{e.preventDefault();const u=new URL(location.href);if(EN)u.searchParams.delete("l");else u.searchParams.set("l","en");location.replace(u.toString())}}
 function draw(){const a=document.querySelector("#app");const fx=v=>Number(v||0).toLocaleString("en-US",{maximumFractionDigits:2});
  const st=Q.status||"s1",res=st==="won"||st==="lost"?st:"open",stage=["s1","s2","s3","left"].includes(st)?st:"s3";
  a.innerHTML=`<div class="card"><h2>عرض السعر <span dir="ltr">${esc(Q.ref)}</span></h2><div class="sum"><div><span>العميل</span><b>${esc(Q.customer||"—")}</b></div><div><span>المشروع</span><b>${esc(Q.projName||"—")}</b></div><div><span>المندوب</span><b>${esc(Q.sales||"—")}</b></div><div><span>الإجمالي شامل الضريبة</span><b dir="ltr">SR ${fx(Q.total)}</b></div></div>
@@ -41,21 +48,22 @@ function draw(){const a=document.querySelector("#app");const fx=v=>Number(v||0).
   <div class="grid"><div><label class="l">راح المشروع لأي شركة؟ *</label><input name="who"></div><div><label class="l">القيمة اللي راحت لهم (ريال) *</label><input name="price" inputmode="decimal" dir="ltr"></div></div><div class="need" id="lneed">إذا ما فزنا لازم تكتب السبب والشركة والقيمة</div></div></div>
  <div class="card"><label class="l" style="margin-top:0">المندوب</label><div style="padding:10px;border:1px solid #cfd8e3;border-radius:9px;background:#F7F7F8;font-weight:700">${esc(Q.sales||"—")}</div></div>
  <button type="submit" class="send" disabled>إرسال</button></form>`;
+ trAll(a);
  const ta=a.querySelector("[name=what]"),nd=a.querySelector("#need"),sb=a.querySelector(".send");const lostOK=()=>{if((a.querySelector("[name=result]:checked")||{}).value!=="lost")return true;const v=n=>(a.querySelector(`[name=${n}]`).value||"").trim();return v("why").length>=3&&v("who").length>=2&&+v("price").replace(/[^\d.]/g,"")>0};
  const chk=()=>{const ok=ta.value.trim().length>=10,lo=lostOK();sb.disabled=!(ok&&lo);nd.hidden=ok;a.querySelector("#lneed").hidden=lo};a.querySelector("#f").addEventListener("input",chk);a.querySelector("#f").addEventListener("change",chk);chk();
- const eye=a.querySelector("#eye");if(eye)eye.onclick=async()=>{const box=a.querySelector("#pages");if(!box.hidden){box.hidden=true;eye.textContent="👁 شوف عرض السعر";return}
-  box.hidden=false;eye.textContent="🙈 إخفاء عرض السعر";if(box.dataset.ok)return;box.innerHTML='<div class="muted">جاري تحميل عرض السعر…</div>';
+ const eye=a.querySelector("#eye");if(eye)eye.onclick=async()=>{const box=a.querySelector("#pages");if(!box.hidden){box.hidden=true;eye.textContent=x("👁 شوف عرض السعر");return}
+  box.hidden=false;eye.textContent=x("🙈 إخفاء عرض السعر");if(box.dataset.ok)return;box.innerHTML='<div class="muted">'+x("جاري تحميل عرض السعر…")+'</div>';
   try{const urls=[];for(let i=0;i<Q.pages;i++){const r=await fetch("api/pub/qs/img?t="+encodeURIComponent(T)+"&i="+i);if(!r.ok)throw 0;urls.push(URL.createObjectURL(await r.blob()))}
-   box.innerHTML=urls.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="صفحة ${i+1} من عرض السعر"></a>`).join("");box.dataset.ok=1}catch(e){box.innerHTML='<div class="need">تعذّر تحميل عرض السعر</div>'}};
+   box.innerHTML=urls.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="صفحة ${i+1} من عرض السعر"></a>`).join("");box.dataset.ok=1}catch(e){box.innerHTML='<div class="need">'+x("تعذّر تحميل عرض السعر")+'</div>'}};
  const f=a.querySelector("#f"),lb=a.querySelector("#lost");const sync=()=>{lb.style.display=(f.querySelector("[name=result]:checked")||{}).value==="lost"?"block":"none"};
  f.querySelectorAll("[name=result]").forEach(r=>r.onchange=sync);sync();
- f.onsubmit=async e=>{e.preventDefault();const F=new FormData(f);const what=(F.get("what")||"").trim();if(what.length<10){alert("لازم تكتب وش صار في المشروع قبل الإرسال");ta.focus();return}if(!lostOK()){alert("إذا ما فزنا لازم تكتب سبب الخسارة، والشركة اللي راح لها المشروع، والقيمة");return}
-  const btn=f.querySelector(".send");btn.disabled=true;btn.textContent="جاري الإرسال…";
+ f.onsubmit=async e=>{e.preventDefault();const F=new FormData(f);const what=(F.get("what")||"").trim();if(what.length<10){alert(x("لازم تكتب وش صار في المشروع قبل الإرسال"));ta.focus();return}if(!lostOK()){alert(x("إذا ما فزنا لازم تكتب سبب الخسارة، والشركة اللي راح لها المشروع، والقيمة"));return}
+  const btn=f.querySelector(".send");btn.disabled=true;btn.textContent=x("جاري الإرسال…");
   try{const r=await fetch("api/pub/qs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,what,site:F.get("site")||"",stage:F.get("stage")||"",result:F.get("result")||"open",nextDate:F.get("nextDate")||"",who:F.get("who")||"",price:F.get("price")||"",why:F.get("why")||""})});
-   if(r.status===410){a.innerHTML='<div class="card res err">هذا الرابط انستخدم قبل.</div>';return}
-   if(!r.ok)throw 0;a.innerHTML=`<div class="card res">✓ وصل التحديث — شكراً لك. انحفظ في عرض السعر ${esc(Q.ref)}.</div>`;scrollTo(0,0)}
-  catch(e){btn.disabled=false;btn.textContent="إرسال";alert("تعذّر الإرسال، حاول مرة ثانية")}}}
+   if(r.status===410){a.innerHTML='<div class="card res err">'+x("هذا الرابط انستخدم قبل.")+'</div>';return}
+   if(!r.ok)throw 0;a.innerHTML=EN?`<div class="card res">✓ Update received — thank you. Saved to quotation ${esc(Q.ref)}.</div>`:`<div class="card res">✓ وصل التحديث — شكراً لك. انحفظ في عرض السعر ${esc(Q.ref)}.</div>`;scrollTo(0,0)}
+  catch(e){btn.disabled=false;btn.textContent=x("إرسال");alert(x("تعذّر الإرسال، حاول مرة ثانية"))}}}
 (async()=>{const m=document.querySelector("#msg");try{const r=await fetch("api/pub/qs?t="+encodeURIComponent(T));
-  if(r.status===410){m.className="card res err";m.textContent="هذا الرابط انستخدم قبل، وما يمديك تستخدمه مرة ثانية. اطلب رابط جديد.";return}
-  if(!r.ok)throw 0;Q=(await r.json()).q;m.remove();draw()}catch(e){m.textContent="الرابط غير صحيح أو انتهت صلاحيته"}})();
+  if(r.status===410){m.className="card res err";m.textContent=x("هذا الرابط انستخدم قبل، وما يمديك تستخدمه مرة ثانية. اطلب رابط جديد.");return}
+  if(!r.ok)throw 0;Q=(await r.json()).q;m.remove();draw()}catch(e){m.textContent=x("الرابط غير صحيح أو انتهت صلاحيته")}})();
 </script></body></html>
