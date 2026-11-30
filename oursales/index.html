@@ -593,6 +593,10 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
   const pickO=f.oid?allO.find(c=>c.id===f.oid):(f.cn?allO.find(c=>vNorm(c.n)===vNorm(f.cn)):null);
   const tc=f.cn?(o.cust.find(c=>vNorm(c.n)===vNorm(f.cn))||(f.oid?o.cust.find(c=>c.oid===f.oid):null)):null;const k=f.cn?vKey(n.br,tc?tc.n:f.cn):"";const r0=k?((((S.vrate||{})[k])||(pickO?(S.vrate||{})[vKey(n.br,pickO.n)]:null)||{}).r||0):0;
   const linked=new Set(o.cust.filter(c=>c.oid).map(c=>c.oid));
+  const CITY=(()=>{const cnt={},sp={},k=c=>c.replace(/[ةه]$/,"ه").replace(/ى/g,"ي").replace(/[أإآ]/g,"ا").replace(/\s/g,"");
+    const add=c=>{c=String(c||"").replace(/\s+/g," ").trim();if(c.includes(" - "))c=c.split(" - ").pop().trim();if(!c||c.length>=40)return;const kk=k(c);cnt[kk]=(cnt[kk]||0)+1;(sp[kk]=sp[kk]||{})[c]=(sp[kk][c]||0)+1};
+    o.cust.forEach(c=>add(c.city));allO.forEach(c=>add(c.city||(c.x&&c.x[2])));Object.values(S.vnew||{}).filter(x=>x.br===n.br).forEach(x=>add(x.city));
+    return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(kk=>Object.entries(sp[kk]).sort((a,b)=>b[1]-a[1])[0][0])})();
   const U=[...o.cust.map(c=>({k:"t:"+c.n,n:c.n,t:c,oid:c.oid||"",sys:c.oid?((vSys(c.oid)||[])[1]||""):"",city:c.city||""})),...oCust.filter(c=>!linked.has(c.id)&&!tIdx[vNorm(c.n)]).map(c=>({k:"o:"+c.id,n:c.n,t:null,oid:c.id,sys:"",city:c.city||""}))].sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"));
   const selU=f.uk?U.find(u=>u.k===f.uk):null;const r=f.r||r0;
   const info=pickO?(()=>{const x=pickO.x,ci=(S.D.cinfo||{})[pickO.id]||{};const C=S.D.custCols,gi=nm=>x[C.indexOf(nm)];
@@ -613,13 +617,13 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
     ${f.cn?`<div class="card" style="background:var(--info-bg,rgba(31,92,139,.08))"><b>${esc(f.cn)}</b>
       <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="small muted">التقييم:</span><span style="font-size:22px">${[1,2,3,4,5].map(i=>`<button type="button" data-vfr="${i}" aria-label="${i} من 5" style="background:none;border:0;padding:0 1px;cursor:pointer;color:${i<=r?"#E0A100":"var(--line,#bbb)"}">${i<=r?"★":"☆"}</button>`).join("")}</span></div>
       ${info}${prevV?`<div style="margin-top:8px"><b>📅 آخر زيارة: ${MON_AR[prevV[1]-1]} ${prevV[0]}</b>${prevV[2]?` <span class="small muted">· ${esc(prevV[2])}</span>`:""}<div class="small">${esc(prevV[3])}</div></div>`:(tc?'<div style="margin-top:8px"><b>📅 آخر زيارة:</b> <span class="muted">لم تتم زيارته</span></div>':"")}</div>`:""}
-    <div class="row" style="gap:10px;flex-wrap:wrap"><label class="stack" style="gap:2px">المدينة<input id="vfc" value="${esc(f.city)}" style="min-width:160px"></label></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><label class="stack" style="gap:2px">المدينة<select id="vfc" style="min-width:200px"><option value="">— اختر المدينة —</option>${(()=>{const L=[...CITY];if(f.city&&!f.cityO&&!L.includes(f.city))L.unshift(f.city);return L.map(c=>`<option ${!f.cityO&&c===f.city?"selected":""}>${esc(c)}</option>`).join("")})()}<option value="__o" ${f.cityO?"selected":""}>✏️ مدينة ثانية (اكتبها)</option></select></label>${f.cityO?`<label class="stack" style="gap:2px">اسم المدينة<input id="vfco" value="${esc(f.city)}" style="min-width:160px" placeholder="اكتب اسم المدينة"></label>`:""}</div>
     <div class="stack" style="gap:4px"><span>المسؤول وجواله</span>${f.ct.map((c,i)=>`<div class="row" style="gap:6px;flex-wrap:wrap"><input data-vfct="${i}" data-p="0" placeholder="الاسم — الصفة (مثلاً: شهاب — مشتريات)" value="${esc(c[0])}" style="min-width:230px"><input data-vfct="${i}" data-p="1" placeholder="الجوال" inputmode="tel" dir="ltr" value="${esc(c[1])}" style="width:150px"></div>`).join("")}<button class="btn sm" id="vfadd" style="align-self:flex-start">+ مسؤول آخر</button></div>
     <label class="stack" style="gap:2px">وش صار في الزيارة<textarea id="vfn" rows="5" placeholder="الملاحظة">${esc(f.note)}</textarea></label>
     <div class="row" style="gap:8px"><button class="btn pri" id="vfsave">💾 حفظ الزيارة</button><button class="btn" id="vfclr">مسح</button></div></div>
    ${mine.length?`<div class="card"><h2 style="margin:0 0 6px">زيارات مسجّلة من التطبيق (${mine.length})</h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>المندوب</th><th>الملاحظة</th><th></th></tr></thead><tbody>${mine.map(x=>`<tr><td style="white-space:nowrap">${MON_AR[x.m-1]} ${x.y}</td><td class="wrap">${esc(x.n)}</td><td>${esc(repN(x.rep))}</td><td class="wrap small">${S.opt.vfe===x.id&&vToday(x)?`<textarea id="vfen" rows="3" style="width:100%;min-width:180px">${esc(x.note||"")}</textarea><div style="display:flex;gap:6px;margin-top:4px"><button class="btn sm pri" id="vfes">حفظ</button><button class="btn sm" id="vfec">إلغاء</button></div>`:esc(x.note||"")}</td><td style="white-space:nowrap">${vToday(x)&&S.opt.vfe!==x.id?`<button class="btn sm" data-vfed="${x.id}" aria-label="تعديل الملاحظة" title="التعديل متاح اليوم فقط">✏️</button> `:""}<button class="btn sm" data-vfdel="${x.id}" aria-label="حذف الزيارة">🗑</button></td></tr>`).join("")}</tbody></table></div></div>`:""}
    </div>`;
-  const keep=()=>{f.city=$("#vfc").value;f.note=$("#vfn").value;app.querySelectorAll("[data-vfct]").forEach(e=>f.ct[+e.dataset.vfct][+e.dataset.p]=e.value)};
+  const keep=()=>{const cs=$("#vfc").value;f.cityO=cs==="__o";f.city=f.cityO?(($("#vfco")||{}).value||"").trim():cs;f.note=$("#vfn").value;app.querySelectorAll("[data-vfct]").forEach(e=>f.ct[+e.dataset.vfct][+e.dataset.p]=e.value)};
   $("#vfm").onchange=e=>{keep();f.m=+e.target.value};$("#vfy").onchange=e=>{keep();f.y=+e.target.value};
   $("#vfrep").onchange=e=>{keep();f.rep=e.target.value;if(f.src==="o"&&f.oid&&!(S.D.reps[f.rep]?.customers||[]).some(x=>String(x[0])===f.oid)&&f.rep){f.src="";f.oid="";f.cn="";f.uk=""}render()};
   const fillCt=c=>{if(c&&c.ct&&c.ct.length&&!f.ct.some(x=>x[0]||x[1]))f.ct=c.ct.map(x=>[x[0],x[1]])};
@@ -634,6 +638,7 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
   app.querySelectorAll("[data-vfr]").forEach(b=>b.onclick=()=>{keep();const v=+b.dataset.vfr;f.r=(f.r||r0)===v?0:v;if(!f.r)f.r=-1;render()});
   $("#vfadd").onclick=()=>{keep();f.ct.push(["",""]);render()};
   $("#vfclr").onclick=()=>{S.opt.vf=null;render()};
+  $("#vfc").onchange=()=>{keep();render();if(f.cityO){const e=$("#vfco");if(e)e.focus()}};
   $("#vfsave").onclick=async()=>{keep();if(!f.rep)return toast("اختر المندوب");if(!f.cn)return toast("اختر العميل");if(!f.note.trim())return toast("اكتب وش صار في الزيارة");
     if(!S.db||S.offline)return toast("الحفظ يحتاج اتصال");const id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const d={br:n.br,n:f.cn,oid:f.oid||"",city:f.city.trim(),rep:f.rep,y:f.y,m:f.m,note:f.note.trim(),ct:f.ct.map(c=>[c[0].trim(),c[1].trim()]).filter(c=>c[0]||c[1]),by:S.uid||"",at:new Date().toISOString()};
