@@ -284,8 +284,12 @@ function go(n){S.nav.push(n);S.opt={};render();window.scrollTo(0,0)}
 function back(i){S.nav=S.nav.slice(0,i+1);S.opt={};render();window.scrollTo(0,0)}
 const PB={1:"RI",25:"RI",64:"RI",30:"JE",36:"JE",31:"KH",32:"DA",35:"DA",27:"SA",28:"TA",29:"MA",26:"QA"};
 const prodOf=b=>S.prod?(S.prod.items||[]).filter(x=>PB[x.branch]===b):(S.D.branches[b].prod||[]);
-const brLabel=b=>(b==="DP"?"":"فرع ")+S.D.branches[b].name;
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?"المشاريع":n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const brLabel=b=>b==="PJ"?"المقاولين":(b==="DP"?"":"فرع ")+S.D.branches[b].name;
+/* contractor visits & cards (المشاريع) use the pseudo-branch «PJ»; its reps are the projects team */
+let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).filter(([u,m])=>m&&isProj(m.role));const k=pm.map(x=>x[0]).join(",");if(_vrp&&_vrp.__d===S.D&&_vrpK===k)return _vrp;
+  const o=Object.assign({},S.D.reps);pm.forEach(([u])=>{o["pj_"+u]={name:pname(u),br:"PJ",customers:[]}});Object.defineProperty(o,"__d",{value:S.D,enumerable:false});_vrp=o;_vrpK=k;return o}
+const vR=id=>vReps()[id];
+const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -507,8 +511,8 @@ const vKey=(br,n)=>{let h=5381;const t=String(n).replace(/\s+/g,"");for(let i=0;
 /* rep of a visited customer: the branch's only rep, else the branch rep whose Odoo customer matches the name, else the rep named on the trip sheet */
 const VSHEET={"الغالي":"2739","خالد":"1877","محمود عوني":"2717","وليد":"2728"};
 const vNorm=t=>String(t||"").replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\(.*?\)/g,"").replace(/[^\p{L}\p{N}]/gu,"").replace(/^(شركه|مؤسسه|موسسه|محلات|محل)/,"");
-let _vrep=null;function vRepOf(br,c){if(!_vrep)_vrep={};if(!_vrep[br]){const ids=Object.keys(S.D.reps).filter(k=>S.D.reps[k].br===br);
-    _vrep[br]={ids,cands:ids.flatMap(k=>(S.D.reps[k].customers||[]).map(x=>[vNorm(x[1]),k]))}}
+let _vrep=null;function vRepOf(br,c){if(!_vrep)_vrep={};if(!_vrep[br]){const ids=Object.keys(vReps()).filter(k=>vReps()[k].br===br);
+    _vrep[br]={ids,cands:ids.flatMap(k=>(vReps()[k].customers||[]).map(x=>[vNorm(x[1]),k]))}}
   const o=_vrep[br];if(o.ids.length===1)return o.ids[0];const n=vNorm(c.n);
   if(n.length>=3){const ks=new Set(o.cands.filter(([cn])=>cn&&(cn===n||(n.length>=4&&cn.includes(n))||(cn.length>=4&&n.includes(cn)))).map(x=>x[1]));if(ks.size===1)return [...ks][0]}
   const sh=c.v.map(v=>v[2]).filter(Boolean).pop();if(sh&&VSHEET[sh])return VSHEET[sh];return ""}
@@ -528,7 +532,7 @@ const VCTREN=[["احمد الدخيل","احمد دخيل الرثيع"]];const 
 const VALIAS={"DA":{"فهد المنقور Z":"فهد المنقور","شركة عالم الكهرباء Z":"شركة عالم الكهرباء"}};
 /* contacts: phones matched on their last 9 digits; same phone → names joined, nothing dropped */
 const vPh=t=>{const d=String(t||"").replace(/\D/g,"");return d.length>=9?d.slice(-9):d};
-let _vsys=null,_vsysD=null;const vSys=id=>{if(_vsysD!==S.D){_vsysD=S.D;_vsys={};for(const k in S.D.reps)(S.D.reps[k].customers||[]).forEach(z=>{if(!_vsys[String(z[0])])_vsys[String(z[0])]=z})}return id?_vsys[String(id)]:null};
+let _vsys=null,_vsysD=null;const vSys=id=>{if(_vsysD!==S.D){_vsysD=S.D;_vsys={};for(const k in vReps())(vReps()[k].customers||[]).forEach(z=>{if(!_vsys[String(z[0])])_vsys[String(z[0])]=z})}return id?_vsys[String(id)]:null};
 function vSysCt(id){if(!id)return[];const ci=(S.D.cinfo||{})[id]||{},x=vSys(id);return vCtMerge([],[ci.ph,ci.ph2,x&&x[3]].flatMap(p=>String(p||"").split(/[\/,،;]|\s{2,}/)).map(t=>t.trim()).filter(t=>vPh(t).length>=7).map(t=>[ci.ct||"",t]))}
 function vCtMerge(a,b){const out=(a||[]).map(c=>[c[0]||"",c[1]||""]);(b||[]).forEach(([nm,ph])=>{nm=(nm||"").trim();ph=(ph||"").trim();const k=vPh(ph);
   const e=k?out.find(z=>vPh(z[1])===k):(nm?out.find(z=>z[0]===nm||z[0].split(" / ").includes(nm)):null);
@@ -541,7 +545,7 @@ function vMerge(br){const o0=(S.D.visits||{})[br]||{trips:[],cust:[]};const add=
   add.sort((a,b)=>(a.y*100+a.m)-(b.y*100+b.m)||String(a.at).localeCompare(String(b.at))).forEach(x=>{const k=vNorm(al[x.n]||x.n);const ii=idx[k]!=null?idx[k]:(x.oid&&oidx[x.oid]!=null?oidx[x.oid]:null);let c=ii!=null?cust[ii]:null;
     if(!c){c={n:x.n,city:x.city||"",ct:x.oid?vSysCt(x.oid):[],v:[],oid:x.oid||""};idx[k]=cust.length;if(x.oid&&oidx[x.oid]==null)oidx[x.oid]=cust.length;cust.push(c)}else if(!c.city&&x.city)c.city=x.city;
     c.ct=vCtMerge(c.ct,vCtFix(x.ct));
-    c.v.push([x.y,x.m,x.rep&&S.D.reps[x.rep]?R(x.rep).name:"",x.note||"",x.id]);c.v.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    c.v.push([x.y,x.m,x.rep&&vReps()[x.rep]?vR(x.rep).name:"",x.note||"",x.id]);c.v.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     if(!trips.some(t=>t[0]===x.y&&t[1]===x.m))trips.push([x.y,x.m,""])});
   return {trips,cust}}
 /* ===== كروت المحلات: scanner, AI reading (OCR + matching), link to customer, groups, PDF ===== */
@@ -659,14 +663,14 @@ const cNorm=t=>String(t||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أ
 const cToks=t=>cNorm(t).split(/[^a-zء-ي0-9]+/).map(w=>w.replace(/^ال(?=..)/,"")).filter(w=>w.length>=3&&!CSTOP.has(w)&&!CSTOP.has("ال"+w));
 function brCustList(br){const o=vMerge(br),linked=new Set(o.cust.filter(c=>c.oid).map(c=>String(c.oid))),tN=new Set(o.cust.map(c=>vNorm(c.n)));const L=[];
   o.cust.forEach(c=>{const x=c.oid?vSys(c.oid):null;L.push({k:"t:"+c.n,n:c.n,vn:c.n,oid:c.oid?String(c.oid):"",sys:x?x[1]:"",city:c.city||"",ph:[...c.ct.map(z=>z[1]),...(c.oid?vSysCt(c.oid).map(z=>z[1]):[])]})});
-  Object.entries(S.D.reps||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const id=String(x[0]);if(linked.has(id)||tN.has(vNorm(x[1]))||L.some(u=>u.oid===id))return;L.push({k:"o:"+id,n:x[1],vn:"",oid:id,sys:"",city:x[2]||"",ph:vSysCt(id).map(z=>z[1])})})});
+  Object.entries(vReps()||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const id=String(x[0]);if(linked.has(id)||tN.has(vNorm(x[1]))||L.some(u=>u.oid===id))return;L.push({k:"o:"+id,n:x[1],vn:"",oid:id,sys:"",city:x[2]||"",ph:vSysCt(id).map(z=>z[1])})})});
   Object.values(S.vcust||{}).filter(x=>x.br===br).forEach(x=>L.push({k:"n:"+x.id,n:x.n,vn:"",oid:"",nc:x.id,sys:"",city:x.city||"",ph:[x.ph||""],rep:x.rep||""}));
   L.forEach(u=>u.br=br);return L.sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"))}
 /* the rep of a customer: system customer → its rep in the system; visit-table customer → its rep there; card-added customer → the rep chosen */
-function allCustList(skip){const bs=new Set([...Object.keys(S.D.visits||{}),...Object.values(S.D.reps||{}).map(r=>r.br).filter(Boolean)]);const L=[],seen=new Set();bs.forEach(b=>{if(b===skip)return;brCustList(b).forEach(u=>{const k=u.oid||(b+"|"+u.n);if(!seen.has(k)){seen.add(k);L.push(u)}})});return L}
+function allCustList(skip){const bs=new Set([...Object.keys(S.D.visits||{}),...Object.values(vReps()||{}).map(r=>r.br).filter(Boolean)]);const L=[],seen=new Set();bs.forEach(b=>{if(b===skip)return;brCustList(b).forEach(u=>{const k=u.oid||(b+"|"+u.n);if(!seen.has(k)){seen.add(k);L.push(u)}})});return L}
 /* the rep most of the branch's customers in that city belong to */
-function repByCity(br,city){const c=vNorm(city||"");if(!c)return "";const n={};Object.entries(S.D.reps||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const xc=vNorm(x[2]||"");if(xc&&(xc.includes(c)||c.includes(xc)))n[rid]=(n[rid]||0)+1})});return Object.entries(n).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
-function cardRepOf(u,br){br=(u&&u.br)||br;if(!u)return "";if(u.oid){for(const [rid,r] of Object.entries(S.D.reps||{}))if((r.customers||[]).some(x=>String(x[0])===String(u.oid)))return rid}
+function repByCity(br,city){const c=vNorm(city||"");if(!c)return "";const n={};Object.entries(vReps()||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const xc=vNorm(x[2]||"");if(xc&&(xc.includes(c)||c.includes(xc)))n[rid]=(n[rid]||0)+1})});return Object.entries(n).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
+function cardRepOf(u,br){br=(u&&u.br)||br;if(!u)return "";if(u.oid){for(const [rid,r] of Object.entries(vReps()||{}))if((r.customers||[]).some(x=>String(x[0])===String(u.oid)))return rid}
   if(u.rep)return u.rep;if(u.vn){const o=vMerge(br),c=o.cust.find(z=>z.n===u.vn);const rr=((S.vrate||{})[vKey(br,u.vn)]||{}).rep;return rr||(c&&typeof vRepOf==="function"?vRepOf(br,c):"")||""}return ""}
 const AR2L={"ب":"b","ت":"t","ث":"t","ج":"j","ح":"h","خ":"k","د":"d","ذ":"d","ر":"r","ز":"z","س":"s","ش":"s","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"","غ":"g","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"w","ي":"y"};
 const skelAr=w=>{w=cNorm(w).replace(/^ال(?=..)/,"");let o="";for(const ch of w){o+=AR2L[ch]??""}return o.replace(/(.)\1+/g,"$1").replace(/y+$/,"")};
@@ -693,7 +697,7 @@ async function cardJpg(c){const ld=u=>new Promise((ok,no)=>{const im=new Image()
   const ims=[];for(const sd of c.back?["f","b"]:["f"]){const u=await cardImg(c.id,sd);if(u)ims.push(await ld(u))}if(!ims.length)throw new Error("img");
   /* like a printed sheet: light grey page, each face a white rounded card with a soft shadow */
   const W=1200,m=60,gap=56,cw=W-2*m,r=26;const boxes=ims.map(im=>{const a=im.naturalWidth/im.naturalHeight;return Math.round(cw/Math.min(2.2,Math.max(1.45,a)))});
-  const t1=c.cname||"",t2=[c.city,c.rep&&S.D.reps[c.rep]?"المندوب: "+R(c.rep).name:""].filter(Boolean).join("  •  ");const head=t1?(t2?120:86):0;
+  const t1=c.cname||"",t2=[c.city,c.rep&&vReps()[c.rep]?"المندوب: "+vR(c.rep).name:""].filter(Boolean).join("  •  ");const head=t1?(t2?120:86):0;
   const cv=document.createElement("canvas");cv.width=W;cv.height=m+head+boxes.reduce((a,b)=>a+b,0)+gap*(boxes.length-1)+m;const x=cv.getContext("2d");
   x.fillStyle="#eef0f3";x.fillRect(0,0,cv.width,cv.height);x.direction="rtl";x.textAlign="center";
   if(t1){x.fillStyle="#16181d";x.font="800 44px system-ui,Tahoma,Arial";x.fillText(t1,W/2,m+40,cw);if(t2){x.fillStyle="#5b6270";x.font="500 28px system-ui,Tahoma,Arial";x.fillText(t2,W/2,m+86,cw)}}
@@ -761,10 +765,10 @@ function cardCapture(br,grp){return new Promise(done=>{const d=document.createEl
   const linkSave=async(u,isAi)=>{const rep=cardRepOf(u,br);saved={...(S.vcard[saved.id]||saved),oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:saved.city||u.city||"",rep,ai:!!isAi,linkedBy:S.uid,linkedAt:nowIso()};await S.db.doc("vcard/"+saved.id).set(saved);return rep};
   const linked=async(u,isAi,ai)=>{const rep=await linkSave(u,isAi);const b=d.querySelector("#clink");
     b.innerHTML=`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><div class="small muted">✅ انربط الكارت تلقائياً بالعميل</div><div style="font-size:19px;font-weight:800;color:${u.vn?"var(--ok)":"var(--ink)"}">${u.vn?"📋 ":""}${esc(u.n)}</div>
-      ${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys)}</div>`:""}<div class="small">👤 المندوب: <b>${rep&&S.D.reps[rep]?esc(R(rep).name):"—"}</b>${u.city?` · ${esc(u.city)}`:""}</div>${ai&&ai.M&&ai.M[0]&&ai.M[0].why?`<div class="small muted">${esc(ai.M[0].why)}</div>`:""}
+      ${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys)}</div>`:""}<div class="small">👤 المندوب: <b>${rep&&vReps()[rep]?esc(vR(rep).name):"—"}</b>${u.city?` · ${esc(u.city)}`:""}</div>${ai&&ai.M&&ai.M[0]&&ai.M[0].why?`<div class="small muted">${esc(ai.M[0].why)}</div>`:""}
       <div class="row"><button class="btn pri" id="cok">تمام ✓</button><button class="btn" id="cother">🔗 عميل ثاني</button><button class="btn" id="cnewc">🆕 عميل جديد</button></div></div>`;
     b.querySelector("#cok").onclick=()=>end(saved);b.querySelector("#cother").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#cnewc").onclick=()=>newCust(ai||{})};
-  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(S.D.reps||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const repAuto=(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
+  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const repAuto=(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
     b.innerHTML=`<div class="card stack" style="gap:8px;border:2px solid var(--warn,#d9a400)"><b style="font-size:17px">🆕 هذا عميل جديد — ما لقيناه في عملاء الفرع</b><div class="small muted">تبغى تضيفه كعميل جديد، أو تربطه يدوي بعميل موجود؟</div>
       ${sug.length?`<div class="small">يمكن يكون: ${sug.map((m,i)=>`<button class="btn sm" data-sg="${i}">${esc(m.u.n)}</button>`).join(" ")}</div>`:""}
       <label class="f">اسم العميل<input id="ncn" value="${esc(ai.shop||"")}" placeholder="اسم المحل أو الشركة"></label>
@@ -792,7 +796,7 @@ async function cardsPdfBlob(list,title){await loadLibs();const {jsPDF}=window.js
   return pdf.output("blob")}
 /* --- views --- */
 function cardsView(app,n){const all=Object.values(S.vcard||{});
-  if(!n.br){const bs=Object.keys(S.D.branches||{}).filter(b=>(S.D.visits||{})[b]||Object.values(S.D.reps||{}).some(r=>r.br===b));
+  if(!n.br){const bs=Object.keys(S.D.branches||{}).filter(b=>(S.D.visits||{})[b]||Object.values(vReps()||{}).some(r=>r.br===b));
     app.innerHTML=`<div class="stack"><h1>🪪 كروت المحلات</h1><p class="muted small" style="margin:0">اختر الفرع، وصوّر كارت المحل من قدّام ومن ورا، والذكاء الاصطناعي يقرأه ويقترح العميل.</p>
      <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const k=all.filter(c=>c.br===b),ok=k.filter(c=>c.oid||c.vn).length;return `<button class="tile" data-cb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${k.length} كارت${k.length?` · ${ok} مربوط بعميل`:""}</span></button>`}).join("")}</div></div>`;
     app.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>go({t:"visits",k:"cards",br:b.dataset.cb}));return}
@@ -806,7 +810,7 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
     <button class="btn sm" id="cpdf">⬇️ PDF</button><button class="btn sm" id="cshare">📤 إرسال PDF</button></div>
    <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${V.map(c=>`<div class="tile" style="align-items:stretch;gap:6px;cursor:default">
       <div class="row" style="align-items:flex-start;gap:6px"><input type="checkbox" data-csel="${c.id}" ${sel.has(c.id)?"checked":""} style="width:auto;margin-top:4px"><div style="flex:1"><b style="color:${c.vn?"var(--ok)":"var(--ink)"}">${c.cname?(c.vn?"📋 ":"")+esc(c.cname):'<span style="color:var(--bad)">غير مربوط بعميل</span>'}</b>${c.city?`<div class="small muted">${esc(c.city)}</div>`:""}
-       ${c.rep&&S.D.reps[c.rep]?`<div class="small">👤 ${esc(R(c.rep).name)}</div>`:""}${c.nc?'<div class="small" style="color:var(--warn,#d9a400)">🆕 عميل جديد</div>':""}<div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
+       ${c.rep&&vReps()[c.rep]?`<div class="small">👤 ${esc(vR(c.rep).name)}</div>`:""}${c.nc?'<div class="small" style="color:var(--warn,#d9a400)">🆕 عميل جديد</div>':""}<div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap"><img data-cimg="${c.id}_f" alt="الوجه الأمامي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"><img data-cimg="${c.id}_b" alt="الوجه الخلفي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"></div>
       <div class="row" style="gap:4px"><button class="btn sm" data-cview="${c.id}">👁 عرض</button><button class="btn sm" data-clink="${c.id}">🔗 ${c.cname?"تغيير العميل":"ربط بعميل"}</button><button class="btn sm" data-cback="${c.id}">📷 ${c.back?"إعادة الخلفي":"صوّر الخلفي"}</button><button class="btn sm" data-cwa="${c.id}">🟢 واتساب</button><button class="btn sm" data-cdel="${c.id}" aria-label="حذف الكارت">🗑</button></div></div>`).join("")||'<div class="empty">ما فيه كروت بعد — اضغط «📷 كارت جديد»</div>'}</div></div>`;
   app.querySelectorAll("[data-cimg]").forEach(im=>{const [id,s]=im.dataset.cimg.split(/_(?=[fb]$)/);const c=S.vcard[id];if(s==="b"&&!c.back){im.replaceWith(Object.assign(document.createElement("div"),{className:"small muted",style:"width:50%;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:6px",textContent:"بدون خلفي"}));return}cardImg(id,s).then(u=>{if(u)im.src=u})});
@@ -828,7 +832,7 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
     document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();d.querySelector("#vwa").onclick=e=>cardSendWa(S.vcard[c.id]||c,e.currentTarget);cardImg(c.id,"f").then(u=>{if(u)d.querySelector("#vf").src=u});if(c.back)cardImg(c.id,"b").then(u=>{const x=d.querySelector("#vb");if(u&&x)x.src=u});
     d.querySelectorAll("[data-vrot]").forEach(bt=>bt.onclick=async()=>{const sd=bt.dataset.vrot,im=d.querySelector(sd==="f"?"#vf":"#vb");if(!im||!im.naturalWidth)return;bt.disabled=true;
       try{const cv0=document.createElement("canvas");cv0.width=im.naturalWidth;cv0.height=im.naturalHeight;cv0.getContext("2d").drawImage(im,0,0);const r=scanRotate(cv0);const cur=S.vcard[c.id]||c;const ex=await cardUpload(c.id,sd,r);await save({...cur,...ex});im.src=r.toDataURL("image/jpeg",.82)}catch(e){toast("تعذّر التدوير")}bt.disabled=false})});
-  const linkTo=async(c,res)=>{if(!res)return;const u=res.u;const rep=cardRepOf(u,br);await save({...c,oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:c.city||u.city||"",rep,ai:!!res.ai,linkedBy:S.uid,linkedAt:nowIso()});toast("انربط الكارت مع «"+u.n+"»"+(rep&&S.D.reps[rep]?" — المندوب "+R(rep).name:""))};
+  const linkTo=async(c,res)=>{if(!res)return;const u=res.u;const rep=cardRepOf(u,br);await save({...c,oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:c.city||u.city||"",rep,ai:!!res.ai,linkedBy:S.uid,linkedAt:nowIso()});toast("انربط الكارت مع «"+u.n+"»"+(rep&&vReps()[rep]?" — المندوب "+vR(rep).name:""))};
   app.querySelectorAll("[data-clink]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.clink];const u=await custChooser(br,"اختر عميل الكارت");if(u)await linkTo(c,{u,ai:false})});
   app.querySelectorAll("[data-cwa]").forEach(b=>b.onclick=()=>cardSendWa(S.vcard[b.dataset.cwa],b));
   app.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cdel];if(!confirm("تحذف هذا الكارت"+(c.cname?" («"+c.cname+"»)":"")+"؟ ما يرجع بعد الحذف."))return;
@@ -838,7 +842,7 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
   $("#cnew").onclick=async()=>{if(!S.db||S.offline)return toast("التصوير يحتاج اتصال");await cardCapture(br,g&&g!=="__none"?g:"");R_()};
 }
 
-function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&S.D.branches[x.br])V[x.br]=vMerge(x.br)});
+function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&(S.D.branches[x.br]||x.br==="PJ"))V[x.br]=vMerge(x.br)});
   if(myRole()!=="sales_mgr"){app.innerHTML='<div class="empty">هذي الصفحة لمدير المبيعات.</div>';return}
   if(n.k==="cards")return cardsView(app,n);
   if(!n.br&&!n.k){const nc=Object.keys(S.vcard||{}).length;
@@ -846,7 +850,7 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
       <button class="tile" data-vk="br" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🏢</span><b style="font-size:18px">الفروع</b><span class="small muted">رحلات زيارة العملاء في كل فرع، والزيارات الجديدة</span></button>
       <button class="tile" data-vk="cards" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🪪</span><b style="font-size:18px">كروت المحلات</b><span class="small muted">صوّر كارت المحل، والذكاء الاصطناعي يقرأه ويربطه بالعميل${nc?` · ${nc} كارت`:""}</span></button></div></div>`;
     app.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>go({t:"visits",k:b.dataset.vk}));return}
-  if(!n.br){const bs=Object.keys(V);
+  if(!n.br){const bs=Object.keys(V).filter(b=>b!=="PJ");
     app.innerHTML=`<div class="stack"><h1>زيارات الفروع</h1><p class="muted small" style="margin:0">رحلات زيارة العملاء في الفروع من 2022 لين 2026. اضغط الفرع تشوف كل عميل ووش صار معه في كل سنة.</p>
      <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const o=V[b];const ys=[...new Set(o.trips.map(t=>t[0]))].sort((x,y)=>y-x);
       return `<button class="tile" data-vb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${o.cust.length} عميل · ${new Set(o.trips.map(t=>t[0]+"-"+t[1])).size} رحلة</span><span class="small">${ys.join(" · ")}</span></button>`}).join("")}</div></div>`;
@@ -858,7 +862,7 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
     app.querySelectorAll("[data-vm]").forEach(b=>b.onclick=()=>go({t:"visits",br:n.br,m:b.dataset.vm}));return}
   if(n.m==="new")return vNewView(app,n,V[n.br]||{trips:[],cust:[]});
   const o=V[n.br]||{trips:[],cust:[]};const YS=[...new Set([new Date().getFullYear(),2022,2023,2024,2025,2026,...o.cust.flatMap(c=>c.v.map(v=>v[0]))])].sort((a,b)=>b-a);const q=(S.opt.vq||"").trim(),vc=S.opt.vcity||"",vr=S.opt.vrf||"",vp=S.opt.vrep||"";
-  const brIds=Object.keys(S.D.reps).filter(k=>S.D.reps[k].br===n.br);const vdoc=c=>(S.vrate||{})[vKey(n.br,c.n)]||{};const rp=c=>{const d=vdoc(c);return d.rep!=null?d.rep:vRepOf(n.br,c)};const repN=id=>id&&S.D.reps[id]?R(id).name:"غير محدد";const repIds=[...new Set(o.cust.map(rp))].sort((a,b)=>repN(a).localeCompare(repN(b),"ar"));
+  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===n.br);const vdoc=c=>(S.vrate||{})[vKey(n.br,c.n)]||{};const rp=c=>{const d=vdoc(c);return d.rep!=null?d.rep:vRepOf(n.br,c)};const repN=id=>id&&vReps()[id]?vR(id).name:"غير محدد";const repIds=[...new Set(o.cust.map(rp))].sort((a,b)=>repN(a).localeCompare(repN(b),"ar"));
   const trips=[...new Set(o.trips.map(t=>t[0]*100+t[1]))].sort((x,y)=>y-x);
   const rt=c=>((S.vrate||{})[vKey(n.br,c.n)]||{}).r||0;
   const cities=[...new Set(o.cust.map(c=>c.city||""))].filter(Boolean).sort();
@@ -894,13 +898,13 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
     try{await S.db.doc("vrate/"+k).set(S.vrate[k])}catch(e){toast("ما انحفظ المندوب")}})}
 /* new branch visit: rep of the branch, customer from the visits table or from the system, info shown only here */
 function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:"",src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0});
-  const brIds=Object.keys(S.D.reps).filter(k=>S.D.reps[k].br===n.br).sort((a,b)=>R(a).name.localeCompare(R(b).name,"ar"));
-  const repN=id=>id&&S.D.reps[id]?R(id).name:"";
+  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===n.br).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
+  const repN=id=>id&&vReps()[id]?vR(id).name:"";
   const tCust=[...o.cust].sort((a,b)=>a.n.localeCompare(b.n,"ar"));
   const lastV=c=>{const v=c&&c.v.filter(x=>x[3]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).pop();return v?MON_AR[v[1]-1]+" "+v[0]:""};
   const tIdx={};o.cust.forEach(c=>tIdx[vNorm(c.n)]=c);const lvTxt=c=>{const t=lastV(c);return t?" · آخر زيارة "+t:" · لم تتم زيارته"};
-  const oCust=(f.rep?[f.rep]:brIds).flatMap(id=>(S.D.reps[id].customers||[]).map(x=>({id:String(x[0]),n:x[1],city:x[2]||"",rep:id,x}))).sort((a,b)=>a.n.localeCompare(b.n,"ar"));
-  const allO=brIds.flatMap(id=>(S.D.reps[id].customers||[]).map(x=>({id:String(x[0]),n:x[1],rep:id,x})));
+  const oCust=(f.rep?[f.rep]:brIds).flatMap(id=>(vReps()[id].customers||[]).map(x=>({id:String(x[0]),n:x[1],city:x[2]||"",rep:id,x}))).sort((a,b)=>a.n.localeCompare(b.n,"ar"));
+  const allO=brIds.flatMap(id=>(vReps()[id].customers||[]).map(x=>({id:String(x[0]),n:x[1],rep:id,x})));
   const pickO=f.oid?allO.find(c=>c.id===f.oid):(f.cn?allO.find(c=>vNorm(c.n)===vNorm(f.cn)):null);
   const tc=f.cn?(o.cust.find(c=>vNorm(c.n)===vNorm(f.cn))||(f.oid?o.cust.find(c=>c.oid===f.oid):null)):null;const k=f.cn?vKey(n.br,tc?tc.n:f.cn):"";const r0=k?((((S.vrate||{})[k])||(pickO?(S.vrate||{})[vKey(n.br,pickO.n)]:null)||{}).r||0):0;
   const linked=new Set(o.cust.filter(c=>c.oid).map(c=>c.oid));
@@ -908,7 +912,9 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
     const add=c=>{c=String(c||"").replace(/\s+/g," ").trim();if(c.includes(" - "))c=c.split(" - ").pop().trim();if(!c||c.length>=40)return;const kk=k(c);cnt[kk]=(cnt[kk]||0)+1;(sp[kk]=sp[kk]||{})[c]=(sp[kk][c]||0)+1};
     o.cust.forEach(c=>add(c.city));allO.forEach(c=>add(c.city||(c.x&&c.x[2])));Object.values(S.vnew||{}).filter(x=>x.br===n.br).forEach(x=>add(x.city));
     return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(kk=>Object.entries(sp[kk]).sort((a,b)=>b[1]-a[1])[0][0])})();
-  const U=[...o.cust.map(c=>({k:"t:"+c.n,n:c.n,t:c,oid:c.oid||"",sys:c.oid?((vSys(c.oid)||[])[1]||""):"",city:c.city||""})),...oCust.filter(c=>!linked.has(c.id)&&!tIdx[vNorm(c.n)]).map(c=>({k:"o:"+c.id,n:c.n,t:null,oid:c.id,sys:"",city:c.city||""})),...Object.values(S.vcust||{}).filter(x=>x.br===n.br&&!tIdx[vNorm(x.n)]).map(x=>({k:"n:"+x.id,n:x.n,t:null,oid:"",sys:"",city:x.city||""}))].sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"));
+  const U=[...o.cust.map(c=>({k:"t:"+c.n,n:c.n,t:c,oid:c.oid||"",sys:c.oid?((vSys(c.oid)||[])[1]||""):"",city:c.city||""})),...oCust.filter(c=>!linked.has(c.id)&&!tIdx[vNorm(c.n)]).map(c=>({k:"o:"+c.id,n:c.n,t:null,oid:c.id,sys:"",city:c.city||""})),...Object.values(S.vcust||{}).filter(x=>x.br===n.br&&!tIdx[vNorm(x.n)]).map(x=>({k:"n:"+x.id,n:x.n,t:null,oid:"",sys:"",city:x.city||""})),
+    ...(n.br==="PJ"?(()=>{const seen=new Set([...Object.keys(tIdx),...Object.values(S.vcust||{}).filter(x=>x.br==="PJ").map(x=>vNorm(x.n))]),L=[];
+      Object.values(S.quote||{}).map(q=>[q.customer,q.city]).concat(Object.values(S.proj||{}).map(p=>[p.contractor,p.location])).forEach(([nm,ci])=>{nm=String(nm||"").replace(/\s+/g," ").trim();const k=vNorm(nm);if(nm.length<2||seen.has(k))return;seen.add(k);L.push({k:"p:"+k,n:nm,t:null,oid:"",sys:"",city:String(ci||"").trim()})});return L})():[])].sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"));
   const selU=f.uk?U.find(u=>u.k===f.uk):null;const r=f.r||r0;
   const info=pickO?(()=>{const x=pickO.x,ci=(S.D.cinfo||{})[pickO.id]||{};const C=S.D.custCols,gi=nm=>x[C.indexOf(nm)];
     return `<div class="row" style="gap:18px;flex-wrap:wrap"><div><span class="small muted">المبيعات هذي السنة</span><br><b>${fmt(gi("net")||0)}</b></div><div><span class="small muted">التحصيل هذي السنة</span><br><b>${fmt(ci.col||0)}</b></div><div><span class="small muted">المديونية</span><br><b>${fmt(gi("recv")||0)}</b></div><div><span class="small muted">تصنيف النظام</span><br><b>${esc(String(gi("score")??"—"))} · ${esc(gi("rating")||"")}</b></div><div><span class="small muted">مندوبه في النظام</span><br><b>${esc(repN(pickO.rep))}</b></div><div><span class="small muted">آخر شراء</span><br><b>${esc(gi("lastBuy")||"—")}</b></div></div>`})():(f.cn?'<span class="small muted">العميل مو موجود في عملاء النظام لهذا الفرع، فما فيه مبيعات وتحصيل.</span>':"");
@@ -924,7 +930,7 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
      <label class="stack" style="gap:2px">المندوب<select id="vfrep"><option value="">— اختر المندوب —</option>${brIds.map(id=>`<option value="${id}" ${id===f.rep?"selected":""}>${esc(repN(id))}</option>`).join("")}</select></label></div>
     <div class="stack" style="gap:4px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:baseline"><span>العميل (${U.length})</span><span class="small"><b style="color:var(--ok)">📋 من جدول الزيارات</b> · <span class="muted">بدون علامة: من عملاء النظام</span></span></div>
      <button type="button" class="btn" id="vfpick" style="width:100%;justify-content:space-between;text-align:start;${selU&&selU.t?"color:var(--ok);font-weight:700":""}">${selU?(selU.t?"📋 ":"")+esc(selU.n):(f.cn?esc(f.cn):"— اختر العميل —")} <span aria-hidden="true">▾</span></button>
-     ${S.opt.vfp?`<div class="card" style="padding:8px;max-height:430px;overflow:auto"><input id="vfq" placeholder="ابحث باسم العميل أو المدينة" style="width:100%;margin-bottom:6px">${U.map((u,i)=>`<button type="button" data-vfu="${i}" data-q="${esc(vNorm(u.n+" "+u.sys+" "+u.city))}" style="display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;color:${u.t?"var(--ok)":"var(--ink)"}${u.k===f.uk?";background:var(--sunk)":""}">${u.t?"📋 <b>"+esc(u.n)+"</b>":esc(u.n)}${u.city?` <span class="small muted">— ${esc(u.city)}</span>`:""}${u.t?`<span class="small muted">${esc(lvTxt(u.t))}</span>`:""}${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys.trim())}</div>`:""}</button>`).join("")}</div>`:""}</div>
+     ${S.opt.vfp?`<div class="card" style="padding:8px;max-height:430px;overflow:auto"><input id="vfq" placeholder="${n.br==="PJ"?"ابحث باسم المقاول — أو اكتب اسم مقاول جديد":"ابحث باسم العميل أو المدينة"}" style="width:100%;margin-bottom:6px">${n.br==="PJ"?'<button type="button" class="btn sm" id="vfnewc" style="display:none;width:100%;margin-bottom:6px"></button>':""}${U.map((u,i)=>`<button type="button" data-vfu="${i}" data-q="${esc(vNorm(u.n+" "+u.sys+" "+u.city))}" style="display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;color:${u.t?"var(--ok)":"var(--ink)"}${u.k===f.uk?";background:var(--sunk)":""}">${u.t?"📋 <b>"+esc(u.n)+"</b>":esc(u.n)}${u.city?` <span class="small muted">— ${esc(u.city)}</span>`:""}${u.t?`<span class="small muted">${esc(lvTxt(u.t))}</span>`:""}${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys.trim())}</div>`:""}</button>`).join("")}</div>`:""}</div>
     ${f.cn?`<div class="card" style="background:var(--info-bg,rgba(31,92,139,.08))"><b>${esc(f.cn)}</b>
       <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="small muted">التقييم:</span><span style="font-size:22px">${[1,2,3,4,5].map(i=>`<button type="button" data-vfr="${i}" aria-label="${i} من 5" style="background:none;border:0;padding:0 1px;cursor:pointer;color:${i<=r?"#E0A100":"var(--line,#bbb)"}">${i<=r?"★":"☆"}</button>`).join("")}</span></div>
       ${info}${prevV?`<div style="margin-top:8px"><b>📅 آخر زيارة: ${MON_AR[prevV[1]-1]} ${prevV[0]}</b>${prevV[2]?` <span class="small muted">· ${esc(prevV[2])}</span>`:""}<div class="small">${esc(prevV[3])}</div></div>`:(tc?'<div style="margin-top:8px"><b>📅 آخر زيارة:</b> <span class="muted">لم تتم زيارته</span></div>':"")}</div>`:""}
@@ -936,10 +942,11 @@ function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear
    </div>`;
   const keep=()=>{const cs=$("#vfc").value;f.cityO=cs==="__o";f.city=f.cityO?(($("#vfco")||{}).value||"").trim():cs;f.note=$("#vfn").value;app.querySelectorAll("[data-vfct]").forEach(e=>f.ct[+e.dataset.vfct][+e.dataset.p]=e.value)};
   $("#vfm").onchange=e=>{keep();f.m=+e.target.value};$("#vfy").onchange=e=>{keep();f.y=+e.target.value};
-  $("#vfrep").onchange=e=>{keep();f.rep=e.target.value;if(f.src==="o"&&f.oid&&!(S.D.reps[f.rep]?.customers||[]).some(x=>String(x[0])===f.oid)&&f.rep){f.src="";f.oid="";f.cn="";f.uk=""}render()};
+  $("#vfrep").onchange=e=>{keep();f.rep=e.target.value;if(f.src==="o"&&f.oid&&!(vReps()[f.rep]?.customers||[]).some(x=>String(x[0])===f.oid)&&f.rep){f.src="";f.oid="";f.cn="";f.uk=""}render()};
   const fillCt=c=>{if(c&&c.ct&&c.ct.length&&!f.ct.some(x=>x[0]||x[1]))f.ct=c.ct.map(x=>[x[0],x[1]])};
   $("#vfpick").onclick=()=>{keep();S.opt.vfp=!S.opt.vfp;render();if(S.opt.vfp){const q=$("#vfq");if(q)q.focus()}};
-  if($("#vfq"))$("#vfq").oninput=e=>{const q=vNorm(e.target.value);app.querySelectorAll("[data-vfu]").forEach(b=>b.style.display=!q||b.dataset.q.includes(q)?"block":"none")};
+  if($("#vfnewc"))$("#vfnewc").onclick=()=>{const nm=$("#vfq").value.replace(/\s+/g," ").trim();if(!nm)return;keep();S.opt.vfp=0;f.uk="";f.cn=nm;f.oid="";f.src="n";f.r=0;render()};
+  if($("#vfq"))$("#vfq").oninput=e=>{const q=vNorm(e.target.value);{const nb=$("#vfnewc");if(nb){const raw=e.target.value.trim();nb.style.display=raw.length>=2&&!U.some(u=>vNorm(u.n)===q)?"block":"none";nb.textContent="➕ مقاول جديد: «"+raw+"»"}}app.querySelectorAll("[data-vfu]").forEach(b=>b.style.display=!q||b.dataset.q.includes(q)?"block":"none")};
   app.querySelectorAll("[data-vfu]").forEach(b=>b.onclick=()=>{keep();const u=U[+b.dataset.vfu],c=u.t;S.opt.vfp=0;f.uk=u.k;f.cn=u.n;f.oid=u.oid;f.src=c?"t":"o";f.r=0;
     const po=u.oid?allO.find(z=>z.id===u.oid):null,ci=u.oid?((S.D.cinfo||{})[u.oid]||{}):{};
     if(!f.rep){if(po)f.rep=po.rep;else if(c){const rr=((S.vrate||{})[vKey(n.br,c.n)]||{}).rep;f.rep=rr||vRepOf(n.br,c)||""}}
@@ -1863,8 +1870,14 @@ function pwWire(app,tab,role){
     app.querySelectorAll("[data-tmrm]").forEach(b=>b.onclick=()=>{ps.terms.splice(+b.dataset.tmrm,1);save()});}
 }
 
-function projectsView(app){
+function projectsView(app,n){
   const role=myRole();if(!canProj(role)){S.nav=[{t:"home"}];return render()}
+  if(role==="sales_mgr"&&n&&n.t==="projects"&&n.k!=="q"){const T=(k,ic,t,d)=>`<button class="tile" data-pk="${k}" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">${ic}</span><b style="font-size:18px">${t}</b><span class="small muted">${d}</span></button>`;
+    if(n.k==="cv"){const nv=Object.values(S.vnew||{}).filter(x=>x.br==="PJ").length,nc=Object.values(S.vcard||{}).filter(c=>c.br==="PJ").length;
+      app.innerHTML=`<div class="stack"><h1>🦺 زيارات المقاولين</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("cvv","👷","المقاولين","زيارات المقاولين وتقاريرها — نفس زيارات المحلات في الفروع"+(nv?` · ${nv} زيارة`:""))}${T("cvc","🪪","الكروت","صوّر كارت المقاول، والذكاء الاصطناعي يقرأه ويربطه"+(nc?` · ${nc} كارت`:""))}</div></div>`;
+      app.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>go(b.dataset.pk==="cvv"?{t:"visits",br:"PJ"}:{t:"visits",k:"cards",br:"PJ"}));return}
+    app.innerHTML=`<div class="stack"><h1>🏗️ المشاريع</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("q","🧾","عروض الأسعار","المشاريع وعروض الأسعار وCalculation Sheet والمتابعات")}${T("cv","🦺","زيارات المقاولين","زيارات المقاولين وكروتهم")}</div></div>`;
+    app.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>go({t:"projects",k:b.dataset.pk}));return}
   pwCss();const tab=S.opt.ptab||S.lastPtab||"over";S.lastPtab=tab;const q=(S.opt.pq||"").trim();const fs=S.opt.pst||"";
   let body="";
   if(tab==="proj"){
