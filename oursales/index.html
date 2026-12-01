@@ -285,7 +285,7 @@ function back(i){S.nav=S.nav.slice(0,i+1);S.opt={};render();window.scrollTo(0,0)
 const PB={1:"RI",25:"RI",64:"RI",30:"JE",36:"JE",31:"KH",32:"DA",35:"DA",27:"SA",28:"TA",29:"MA",26:"QA"};
 const prodOf=b=>S.prod?(S.prod.items||[]).filter(x=>PB[x.branch]===b):(S.D.branches[b].prod||[]);
 const brLabel=b=>(b==="DP"?"":"فرع ")+S.D.branches[b].name;
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?"المشاريع":n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"?(n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br?"زيارات "+brLabel(n.br):"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?"المشاريع":n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -321,6 +321,7 @@ async function boot(){
   db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());bgr()},()=>{});
   db.collection("msal").onSnapshot(s=>{S.msal={};s.docs.forEach(d=>S.msal[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("daily").onSnapshot(s=>{S.daily=s.docs.map(d=>({id:d.id,...d.data()}));bgr()},()=>{});
   db.collection("elec").onSnapshot(s=>{S.elecDb=s.docs.map(d=>({id:d.id,...d.data()}));mergeElec();bgr()},()=>toast("تعذّر تحميل الكهربائيين"));
   render();
@@ -542,8 +543,171 @@ function vMerge(br){const o0=(S.D.visits||{})[br]||{trips:[],cust:[]};const add=
     c.v.push([x.y,x.m,x.rep&&S.D.reps[x.rep]?R(x.rep).name:"",x.note||"",x.id]);c.v.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     if(!trips.some(t=>t[0]===x.y&&t[1]===x.m))trips.push([x.y,x.m,""])});
   return {trips,cust}}
+/* ===== كروت المحلات: scanner, AI reading (OCR + matching), link to customer, groups, PDF ===== */
+const CARD_OCR_LIB="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+const _cimg={};
+function cardImg(id,side){const k=id+"_"+side;if(_cimg[k])return _cimg[k];
+  _cimg[k]=fetch("api/cardimg?id="+encodeURIComponent(id)+"&s="+side).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{delete _cimg[k];return ""});return _cimg[k]}
+async function cardUpload(id,side,canvas){const data=canvas.toDataURL("image/jpeg",.82);const r=await fetch("api/cardimg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,s:side,data})});if(!r.ok)throw new Error("upload");
+  _cimg[id+"_"+side]=Promise.resolve(data);return data}
+/* --- scanner: find the card's four corners, straighten it, make it crisp --- */
+function scanLoad(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=2000,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=no;im.src=u})}
+function scanRotate(c){const r=document.createElement("canvas");r.width=c.height;r.height=c.width;const x=r.getContext("2d");x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return r}
+function scanDetect(c){const S0=360,s=Math.min(1,S0/Math.max(c.width,c.height)),w=Math.max(2,Math.round(c.width*s)),h=Math.max(2,Math.round(c.height*s));
+  const t=document.createElement("canvas");t.width=w;t.height=h;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const R=[],G=[],B=[];for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){if(xx>3&&xx<w-4&&yy>3&&yy<h-4)continue;const i=(yy*w+xx)*4;R.push(d[i]);G.push(d[i+1]);B.push(d[i+2])}
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};const mr=med(R),mg=med(G),mb=med(B);
+  const D=new Uint16Array(w*h),hist=new Array(256).fill(0);for(let i=0;i<w*h;i++){const v=Math.abs(d[i*4]-mr)+Math.abs(d[i*4+1]-mg)+Math.abs(d[i*4+2]-mb);D[i]=v;hist[Math.min(255,v/3|0)]++}
+  let tot=w*h,sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=20;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=i}}
+  th=Math.max(th,10);const M=new Uint8Array(w*h);for(let i=0;i<w*h;i++)M[i]=D[i]/3>th?2:D[i]/3>Math.max(8,th*.35)?1:0;
+  const L=new Int32Array(w*h);let bestId=0,bestN=0,lab=0;const q=new Int32Array(w*h);
+  for(let i=0;i<w*h;i++){if(M[i]!==2||L[i])continue;lab++;let qh=0,qt=0,n=0;q[qt++]=i;L[i]=lab;while(qh<qt){const p=q[qh++];n++;const px=p%w,py=(p/w)|0;
+      if(px>0&&M[p-1]&&!L[p-1]){L[p-1]=lab;q[qt++]=p-1}if(px<w-1&&M[p+1]&&!L[p+1]){L[p+1]=lab;q[qt++]=p+1}if(py>0&&M[p-w]&&!L[p-w]){L[p-w]=lab;q[qt++]=p-w}if(py<h-1&&M[p+w]&&!L[p+w]){L[p+w]=lab;q[qt++]=p+w}}
+    if(n>bestN){bestN=n;bestId=lab}}
+  const fb=()=>{const m=.04;return [[c.width*m,c.height*m],[c.width*(1-m),c.height*m],[c.width*(1-m),c.height*(1-m)],[c.width*m,c.height*(1-m)]]};
+  if(bestN<w*h*.08)return fb();
+  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
+  for(let i=0;i<w*h;i++){if(L[i]!==bestId)continue;const px=i%w,py=(i/w)|0,a=px+py,b=px-py;if(a<tl[2])tl=[px,py,a];if(a>br[2])br=[px,py,a];if(b>tr[2])tr=[px,py,b];if(b<bl[2])bl=[px,py,b]}
+  return [tl,tr,br,bl].map(p=>[p[0]/s,p[1]/s])}
+function homography(src,dst){const A=[],bb=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);bb.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);bb.push(v)}
+  const n=8;for(let i=0;i<n;i++){let mx=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[mx][i]))mx=r;[A[i],A[mx]]=[A[mx],A[i]];[bb[i],bb[mx]]=[bb[mx],bb[i]];
+    for(let r=0;r<n;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let k=i;k<n;k++)A[r][k]-=f*A[i][k];bb[r]-=f*bb[i]}}
+  const h=bb.map((v,i)=>v/A[i][i]);return [...h,1]}
+function scanWarp(c,P){const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(P[0],P[1]),dd(P[3],P[2])),H=Math.max(dd(P[0],P[3]),dd(P[1],P[2]));
+  const k=1200/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);
+  const Hm=homography([[0,0],[W,0],[W,H],[0,H]],P);const sx=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height),S_=sx.data,cw=c.width,ch=c.height;
+  const o=document.createElement("canvas");o.width=W;o.height=H;const ox=o.getContext("2d");const od=ox.createImageData(W,H),O=od.data;
+  for(let v=0;v<H;v++)for(let u=0;u<W;u++){const z=Hm[6]*u+Hm[7]*v+1,x=(Hm[0]*u+Hm[1]*v+Hm[2])/z,y=(Hm[3]*u+Hm[4]*v+Hm[5])/z;const x0=Math.max(0,Math.min(cw-2,x|0)),y0=Math.max(0,Math.min(ch-2,y|0)),fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0));
+    const i00=(y0*cw+x0)*4,i10=i00+4,i01=i00+cw*4,i11=i01+4,j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++)O[j+ch_]=(S_[i00+ch_]*(1-fx)+S_[i10+ch_]*fx)*(1-fy)+(S_[i01+ch_]*(1-fx)+S_[i11+ch_]*fx)*fy;O[j+3]=255}
+  // clearer: stretch each colour channel (1%–99%) and sharpen lightly
+  {const hi=new Array(256).fill(0),n=W*H;for(let i=0;i<O.length;i+=4)hi[(O[i]*.3+O[i+1]*.59+O[i+2]*.11)|0]++;let a=0,lo=0,up=255;for(let i=0;i<256;i++){a+=hi[i];if(a>n*.005){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hi[i];if(a>n*.005){up=i;break}}
+    if(up-lo<110)lo=Math.max(0,up-110);const r=Math.max(1,up-lo);for(let i=0;i<O.length;i+=4)for(let ch_=0;ch_<3;ch_++)O[i+ch_]=Math.max(0,Math.min(255,(O[i+ch_]-lo)*255/r))}
+  const C=new Uint8ClampedArray(O);for(let v=1;v<H-1;v++)for(let u=1;u<W-1;u++){const j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++){const s5=5*C[j+ch_]-C[j-4+ch_]-C[j+4+ch_]-C[j-W*4+ch_]-C[j+W*4+ch_];O[j+ch_]=Math.max(0,Math.min(255,C[j+ch_]*.45+s5*.55))}}
+  ox.putImageData(od,0,0);return o}
+/* editor: the photo with four handles the user can drag; ↻ turns it; ✓ straightens and cleans it */
+function scanEdit(file,title){return new Promise(async(done)=>{let src;try{src=await scanLoad(file)}catch(e){toast("تعذّر فتح الصورة");return done(null)}
+  let P=scanDetect(src);const d=document.createElement("dialog");d.style.cssText="max-width:760px;width:calc(100% - 16px);padding:12px";
+  d.innerHTML=`<div class="stack" style="gap:8px"><h2 style="margin:0">${esc(title)}</h2><p class="small muted" style="margin:0">حرّك النقاط الأربع على زوايا الكارت إذا ما ضبطت تلقائياً، وبعدين اضغط ✓.</p>
+   <div style="position:relative;touch-action:none;background:#000;border-radius:8px;overflow:hidden"><canvas id="sc" style="display:block;width:100%;height:auto"></canvas><canvas id="so" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+   <div class="row"><button class="btn pri" id="sok">✓ قص وتوضيح</button><button class="btn" id="srot">↻ تدوير</button><button class="btn" id="sauto">🎯 كشف تلقائي</button><button class="btn" id="sfull">⬜ الصورة كاملة</button><button class="btn" id="sx">إلغاء</button></div></div>`;
+  document.body.append(d);d.showModal();const cv=d.querySelector("#sc"),ov=d.querySelector("#so");
+  const draw=()=>{cv.width=src.width;cv.height=src.height;cv.getContext("2d").drawImage(src,0,0);ov.width=src.width;ov.height=src.height;const x=ov.getContext("2d");x.clearRect(0,0,ov.width,ov.height);
+    const r=Math.max(src.width,src.height)/40;x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.rect(0,0,ov.width,ov.height);x.moveTo(P[0][0],P[0][1]);for(const p of [P[3],P[2],P[1]])x.lineTo(p[0],p[1]);x.closePath();x.fill("evenodd");
+    x.strokeStyle="#22c55e";x.lineWidth=r/4;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();
+    P.forEach(p=>{x.fillStyle="#22c55e";x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(p[0],p[1],r/2.5,0,7);x.fill()})};
+  draw();let drag=-1;const pos=e=>{const b=ov.getBoundingClientRect();return [(e.clientX-b.left)*ov.width/b.width,(e.clientY-b.top)*ov.height/b.height]};
+  ov.onpointerdown=e=>{const p=pos(e);let bi=-1,bd=1e9;P.forEach((q,i)=>{const dd=Math.hypot(q[0]-p[0],q[1]-p[1]);if(dd<bd){bd=dd;bi=i}});if(bd<Math.max(ov.width,ov.height)/6){drag=bi;ov.setPointerCapture(e.pointerId)}};
+  ov.onpointermove=e=>{if(drag<0)return;const p=pos(e);P[drag]=[Math.max(0,Math.min(ov.width,p[0])),Math.max(0,Math.min(ov.height,p[1]))];draw()};ov.onpointerup=()=>{drag=-1};
+  d.querySelector("#srot").onclick=()=>{src=scanRotate(src);P=scanDetect(src);draw()};d.querySelector("#sauto").onclick=()=>{P=scanDetect(src);draw()};
+  d.querySelector("#sfull").onclick=()=>{P=[[0,0],[src.width,0],[src.width,src.height],[0,src.height]];draw()};
+  let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end(null));d.querySelector("#sx").onclick=()=>end(null);
+  d.querySelector("#sok").onclick=async e=>{e.target.disabled=true;e.target.textContent="جاري التوضيح…";await new Promise(r=>setTimeout(r,30));let o=scanWarp(src,P);if(o.height>o.width*1.15)o=scanRotate(o);end(o)}})}
+function pickPhoto(){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>ok(i.files[0]||null);i.click()})}
+/* --- AI reading: read the card's text (Arabic + English), then match phones and names against the branch's customers --- */
+let _ocr=null;function ocrWorker(){if(_ocr)return _ocr;_ocr=(async()=>{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CARD_OCR_LIB;s.onload=ok;s.onerror=no;document.head.append(s)});
+  return Tesseract.createWorker(["ara","eng"],1,{langPath:"https://tessdata.projectnaptha.com/4.0.0_fast"})})().catch(e=>{_ocr=null;throw e});return _ocr}
+async function cardRead(canvases){const w=await ocrWorker();let t="";for(const c of canvases){if(!c)continue;const r=await w.recognize(c);t+="\n"+(r.data.text||"")}return t.trim()}
+const CSTOP=new Set(["مؤسسه","موسسه","شركه","محل","محلات","للتجاره","التجاريه","تجاريه","للادوات","الكهربائيه","الكهربائيات","للكهرباء","كهرباء","والمقاولات","للمقاولات","المحدوده","وشركاه","وشريكه","للاناره","الاناره","لمواد","البناء","التجاره","ادوات","كهربائيه","trading","est","establishment","company","co","electric","electrical","electricals","ltd","for","and","the","lighting"]);
+const cNorm=t=>String(t||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const cToks=t=>cNorm(t).split(/[^a-zء-ي0-9]+/).map(w=>w.replace(/^ال(?=..)/,"")).filter(w=>w.length>=3&&!CSTOP.has(w)&&!CSTOP.has("ال"+w));
+function brCustList(br){const o=vMerge(br),linked=new Set(o.cust.filter(c=>c.oid).map(c=>String(c.oid))),tN=new Set(o.cust.map(c=>vNorm(c.n)));const L=[];
+  o.cust.forEach(c=>{const x=c.oid?vSys(c.oid):null;L.push({k:"t:"+c.n,n:c.n,vn:c.n,oid:c.oid?String(c.oid):"",sys:x?x[1]:"",city:c.city||"",ph:[...c.ct.map(z=>z[1]),...(c.oid?vSysCt(c.oid).map(z=>z[1]):[])]})});
+  Object.entries(S.D.reps||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const id=String(x[0]);if(linked.has(id)||tN.has(vNorm(x[1]))||L.some(u=>u.oid===id))return;L.push({k:"o:"+id,n:x[1],vn:"",oid:id,sys:"",city:x[2]||"",ph:vSysCt(id).map(z=>z[1])})})});
+  return L.sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"))}
+function cardMatch(text,L){const T=cNorm(text),tk=new Set(cToks(text)),flat=T.replace(/\s+/g,"");const phones=(T.match(/\d[\d\s\-]{7,}\d/g)||[]).map(p=>p.replace(/\D/g,"")).filter(p=>p.length>=9).map(p=>p.slice(-9));
+  return L.map(u=>{let s=0;if(u.ph.some(p=>{const k=vPh(p);return k.length>=9&&phones.includes(k)}))s+=100;const nt=[...new Set([...cToks(u.n),...cToks(u.sys)])];
+    if(nt.length){const hit=nt.filter(w=>tk.has(w)||(w.length>=4&&flat.includes(w))).length;s+=hit*12+(hit/nt.length)*40}return {u,s}}).filter(x=>x.s>=20).sort((a,b)=>b.s-a.s).slice(0,5)}
+/* --- customer chooser (search list), same list as the new-visit form --- */
+function custChooser(br,title){return new Promise(done=>{const L=brCustList(br);const d=document.createElement("dialog");d.style.cssText="max-width:620px;width:calc(100% - 16px)";
+  d.innerHTML=`<div class="stack" style="gap:6px"><h2 style="margin:0">${esc(title||"اختر العميل")}</h2><input id="ccq" placeholder="ابحث بالاسم أو الجوال أو المدينة"><div style="max-height:60vh;overflow:auto">${L.map((u,i)=>`<button type="button" data-cci="${i}" data-q="${esc(vNorm(u.n+" "+u.sys+" "+u.city)+" "+u.ph.map(vPh).join(" "))}" style="display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;color:${u.vn?"var(--ok)":"var(--ink)"}">${u.vn?"📋 <b>"+esc(u.n)+"</b>":esc(u.n)}${u.city?` <span class="small muted">— ${esc(u.city)}</span>`:""}${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys.trim())}</div>`:""}</button>`).join("")}</div><div class="row"><button class="btn" id="ccx">إلغاء</button></div></div>`;
+  document.body.append(d);d.showModal();let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end(null));d.querySelector("#ccx").onclick=()=>end(null);
+  d.querySelector("#ccq").oninput=e=>{const q=vNorm(cNorm(e.target.value));const qd=e.target.value.replace(/\D/g,"");d.querySelectorAll("[data-cci]").forEach(b=>b.style.display=!q||b.dataset.q.includes(q)||(qd.length>=4&&b.dataset.q.includes(qd.slice(-9)))?"block":"none")};
+  d.querySelectorAll("[data-cci]").forEach(b=>b.onclick=()=>end(L[+b.dataset.cci]));setTimeout(()=>d.querySelector("#ccq").focus(),50)})}
+/* --- AI confirm: "هذا العميل؟ صح / لا", next guess, or search the list --- */
+async function cardConfirm(br,text){const L=brCustList(br);const M=cardMatch(text,L);
+  for(const m of M){const ok=await new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:520px;width:calc(100% - 16px)";
+      d.innerHTML=`<div class="stack" style="gap:8px"><h2 style="margin:0">🤖 قراءة الكارت</h2><div class="small muted">الذكاء الاصطناعي يقول هذا الكارت للعميل:</div>
+       <div style="font-size:19px;font-weight:800;color:${m.u.vn?"var(--ok)":"var(--ink)"}">${m.u.vn?"📋 ":""}${esc(m.u.n)}</div>${m.u.sys&&vNorm(m.u.sys)!==vNorm(m.u.n)?`<div class="small muted">في النظام: ${esc(m.u.sys)}</div>`:""}${m.u.city?`<div class="small muted">${esc(m.u.city)}</div>`:""}
+       <div class="small muted">${m.s>=100?"📞 رقم الجوال في الكارت مطابق":"🔤 تطابق في الاسم"}</div>
+       <div class="row"><button class="btn pri" data-a="y">✅ صح</button><button class="btn" data-a="n">❌ لا</button><button class="btn" data-a="s">🔎 أدوّره في القائمة</button></div></div>`;
+      document.body.append(d);d.showModal();let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end("s"));d.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>end(b.dataset.a))});
+    if(ok==="y")return {u:m.u,ai:true};if(ok==="s")break}
+  if(!M.length)toast("ما قدر الذكاء الاصطناعي يحدد العميل — اختره من القائمة");
+  const u=await custChooser(br,"اختر عميل الكارت");return u?{u,ai:false}:null}
+/* --- PDF of a set of cards: name on top, front and back side by side, three cards a page --- */
+function txtImg(lines,w){const c=document.createElement("canvas");c.width=w;c.height=26*lines.length+14;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.direction="rtl";x.textAlign="right";
+  lines.forEach((l,i)=>{x.font=(i?"400 18px":"700 22px")+" system-ui,Tahoma,Arial";x.fillStyle=i?"#555":"#111";x.fillText(l,w-6,24+i*26)});return c}
+async function cardsPdfBlob(list,title){await loadLibs();const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"p",unit:"mm",format:"a4",compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=10;
+  const hd=txtImg([title,`${list.length} كارت · ${new Date().toLocaleDateString("en-GB")}`],1600);pdf.addImage(hd.toDataURL("image/png"),"PNG",m,m,W-2*m,(W-2*m)*hd.height/hd.width);
+  let y=m+(W-2*m)*hd.height/hd.width+4;const cw=(W-3*m)/2,chh=cw*0.6;
+  for(const c of list){const blk=12+chh+6;if(y+blk>H-m){pdf.addPage();y=m}
+    const t=txtImg([c.cname||"غير مربوط بعميل",[brLabel(c.br),c.city].filter(Boolean).join(" · ")],1600);pdf.addImage(t.toDataURL("image/png"),"PNG",m,y,W-2*m,(W-2*m)*t.height/t.width);y+=(W-2*m)*t.height/t.width+1;
+    for(const [i,s] of [[0,"f"],[1,"b"]]){if(s==="b"&&!c.back)continue;const src=await cardImg(c.id,s);if(!src)continue;const im=await new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=src});if(!im)continue;
+      const r=Math.min(cw/im.width,chh/im.height),iw=im.width*r,ih=im.height*r;const x0=W-m-(i+1)*cw-i*m+(cw-iw)/2;const cc=document.createElement("canvas");cc.width=im.width;cc.height=im.height;cc.getContext("2d").drawImage(im,0,0);
+      pdf.addImage(cc.toDataURL("image/jpeg",.85),"JPEG",x0,y,iw,ih);pdf.setDrawColor(200);pdf.rect(x0,y,iw,ih)}
+    y+=chh+6}
+  return pdf.output("blob")}
+/* --- views --- */
+function cardsView(app,n){const all=Object.values(S.vcard||{});
+  if(!n.br){const bs=Object.keys(S.D.branches||{}).filter(b=>(S.D.visits||{})[b]||Object.values(S.D.reps||{}).some(r=>r.br===b));
+    app.innerHTML=`<div class="stack"><h1>🪪 كروت المحلات</h1><p class="muted small" style="margin:0">اختر الفرع، وصوّر كارت المحل من قدّام ومن ورا، والذكاء الاصطناعي يقرأه ويقترح العميل.</p>
+     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const k=all.filter(c=>c.br===b),ok=k.filter(c=>c.oid||c.vn).length;return `<button class="tile" data-cb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${k.length} كارت${k.length?` · ${ok} مربوط بعميل`:""}</span></button>`}).join("")}</div></div>`;
+    app.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>go({t:"visits",k:"cards",br:b.dataset.cb}));return}
+  const br=n.br,K=all.filter(c=>c.br===br).sort((a,b)=>String(b.at).localeCompare(String(a.at)));const grps=[...new Set(K.flatMap(c=>c.grps||[]))].sort((a,b)=>a.localeCompare(b,"ar"));
+  const g=S.opt.cgrp||"",q=S.opt.cq||"",sel=S.opt.csel||(S.opt.csel=new Set());
+  const V=K.filter(c=>(!g||(g==="__none"?!(c.grps||[]).length:(c.grps||[]).includes(g)))&&(!q||vNorm((c.cname||"")+" "+(c.city||"")).includes(vNorm(q))));
+  app.innerHTML=`<div class="stack"><h1>🪪 كروت ${esc(brLabel(br))}</h1>
+   <div class="row"><button class="btn pri" id="cnew">📷 كارت جديد</button><input type="search" id="cq" placeholder="ابحث باسم العميل" value="${esc(q)}" style="flex:1;min-width:160px"></div>
+   <div class="row"><span class="small muted">المجموعات:</span><div class="seg"><button data-cg="" aria-pressed="${!g}">الكل (${K.length})</button>${grps.map(x=>`<button data-cg="${esc(x)}" aria-pressed="${g===x}">📁 ${esc(x)} (${K.filter(c=>(c.grps||[]).includes(x)).length})</button>`).join("")}<button data-cg="__none" aria-pressed="${g==="__none"}">بدون مجموعة</button></div></div>
+   <div class="row"><span class="small muted">${sel.size?`محدد ${sel.size}`:"حدد كروت (☑) لتضيفها لمجموعة أو تطلعها PDF"}</span><button class="btn sm" id="csall">☑ تحديد الظاهر</button>${sel.size?`<button class="btn sm" id="csnone">إلغاء التحديد</button><button class="btn sm" id="cgadd">📁 إضافة لمجموعة</button><button class="btn sm" id="cgrem">➖ إزالة من المجموعة</button>`:""}
+    <button class="btn sm" id="cpdf">⬇️ PDF</button><button class="btn sm" id="cshare">📤 إرسال PDF</button></div>
+   <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${V.map(c=>`<div class="tile" style="align-items:stretch;gap:6px;cursor:default">
+      <div class="row" style="align-items:flex-start;gap:6px"><input type="checkbox" data-csel="${c.id}" ${sel.has(c.id)?"checked":""} style="width:auto;margin-top:4px"><div style="flex:1"><b style="color:${c.vn?"var(--ok)":"var(--ink)"}">${c.cname?(c.vn?"📋 ":"")+esc(c.cname):'<span style="color:var(--bad)">غير مربوط بعميل</span>'}</b>${c.city?`<div class="small muted">${esc(c.city)}</div>`:""}
+       <div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap"><img data-cimg="${c.id}_f" alt="الوجه الأمامي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"><img data-cimg="${c.id}_b" alt="الوجه الخلفي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"></div>
+      <div class="row" style="gap:4px"><button class="btn sm" data-cview="${c.id}">👁 عرض</button><button class="btn sm" data-clink="${c.id}">🔗 ${c.cname?"تغيير العميل":"ربط بعميل"}</button><button class="btn sm" data-cback="${c.id}">📷 ${c.back?"إعادة الخلفي":"صوّر الخلفي"}</button><button class="btn sm" data-cdel="${c.id}" aria-label="حذف الكارت">🗑</button></div></div>`).join("")||'<div class="empty">ما فيه كروت بعد — اضغط «📷 كارت جديد»</div>'}</div></div>`;
+  app.querySelectorAll("[data-cimg]").forEach(im=>{const [id,s]=im.dataset.cimg.split(/_(?=[fb]$)/);const c=S.vcard[id];if(s==="b"&&!c.back){im.replaceWith(Object.assign(document.createElement("div"),{className:"small muted",style:"width:50%;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:6px",textContent:"بدون خلفي"}));return}cardImg(id,s).then(u=>{if(u)im.src=u})});
+  const R_=()=>render();
+  $("#cq").oninput=e=>{S.opt.cq=e.target.value;clearTimeout(window._cqT);window._cqT=setTimeout(()=>{const p=e.target.selectionStart;R_();const x=$("#cq");if(x){x.focus();try{x.setSelectionRange(p,p)}catch(_){}}},350)};
+  app.querySelectorAll("[data-cg]").forEach(b=>b.onclick=()=>{S.opt.cgrp=b.dataset.cg;R_()});
+  app.querySelectorAll("[data-csel]").forEach(b=>b.onchange=()=>{b.checked?sel.add(b.dataset.csel):sel.delete(b.dataset.csel);R_()});
+  $("#csall").onclick=()=>{V.forEach(c=>sel.add(c.id));R_()};if($("#csnone"))$("#csnone").onclick=()=>{sel.clear();R_()};
+  const save=c=>S.db.doc("vcard/"+c.id).set(c);
+  if($("#cgadd"))$("#cgadd").onclick=async()=>{const nm=await new Promise(done=>{const d=document.createElement("dialog");d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">📁 إضافة ${sel.size} كارت لمجموعة</h2>${grps.length?`<div class="row">${grps.map(x=>`<button type="button" class="btn sm" data-pg="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}<label class="f">أو مجموعة جديدة<input name="g" placeholder="مثلاً: رحلة القصيم ديسمبر"></label><div class="row"><button class="btn pri" value="ok">إضافة</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+      document.body.append(d);d.showModal();d.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{d.querySelector("[name=g]").value=b.dataset.pg});d.addEventListener("close",()=>{const v=d.returnValue==="ok"?d.querySelector("[name=g]").value.trim():"";d.remove();done(v)})});
+    if(!nm)return;for(const id of sel){const c=S.vcard[id];if(c&&!(c.grps||[]).includes(nm))await save({...c,grps:[...(c.grps||[]),nm]})}toast("انضافت للمجموعة «"+nm+"»");sel.clear();S.opt.cgrp=nm;R_()};
+  if($("#cgrem"))$("#cgrem").onclick=async()=>{if(!g||g==="__none"){toast("اختر المجموعة من فوق أول");return}for(const id of sel){const c=S.vcard[id];if(c)await save({...c,grps:(c.grps||[]).filter(x=>x!==g)})}sel.clear();toast("انشالت من «"+g+"»");R_()};
+  const pdfList=()=>{const L=sel.size?K.filter(c=>sel.has(c.id)):V;return L};const pdfTitle=()=>"كروت "+brLabel(br)+(g&&g!=="__none"?" — "+g:"");
+  $("#cpdf").onclick=e=>{const L=pdfList();if(!L.length)return toast("ما فيه كروت");vecSave(()=>cardsPdfBlob(L,pdfTitle()),pdfTitle(),e.currentTarget)};
+  $("#cshare").onclick=e=>{const L=pdfList();if(!L.length)return toast("ما فيه كروت");vecSave(()=>cardsPdfBlob(L,pdfTitle()),pdfTitle(),e.currentTarget,true,pdfTitle())};
+  app.querySelectorAll("[data-cview]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cview];const d=document.createElement("dialog");d.style.cssText="max-width:900px;width:calc(100% - 16px)";
+    d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">${esc(c.cname||"كارت")}</h2><img id="vf" style="width:100%;border-radius:8px">${c.back?'<img id="vb" style="width:100%;border-radius:8px">':""}${c.ocr?`<details><summary class="small muted">النص اللي قرأه الذكاء الاصطناعي</summary><pre class="small" style="white-space:pre-wrap">${esc(c.ocr)}</pre></details>`:""}<div class="row"><button class="btn">إغلاق</button></div></form>`;
+    document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();cardImg(c.id,"f").then(u=>{if(u)d.querySelector("#vf").src=u});if(c.back)cardImg(c.id,"b").then(u=>{const x=d.querySelector("#vb");if(u&&x)x.src=u})});
+  const linkTo=async(c,res)=>{if(!res)return;const u=res.u;await save({...c,oid:u.oid||"",vn:u.vn||"",cname:u.n,city:c.city||u.city||"",ai:!!res.ai,linkedBy:S.uid,linkedAt:nowIso()});toast("انربط الكارت مع «"+u.n+"»")};
+  app.querySelectorAll("[data-clink]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.clink];const u=await custChooser(br,"اختر عميل الكارت");if(u)await linkTo(c,{u,ai:false})});
+  app.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cdel];if(!confirm("تحذف هذا الكارت"+(c.cname?" («"+c.cname+"»)":"")+"؟ ما يرجع بعد الحذف."))return;
+    try{await fetch("api/cardimg/del",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id})});await S.db.doc("vcard/"+c.id).delete();sel.delete(c.id);toast("انحذف الكارت")}catch(e){toast("تعذّر الحذف")}});
+  app.querySelectorAll("[data-cback]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cback];const f=await pickPhoto();if(!f)return;const o=await scanEdit(f,"الوجه الخلفي");if(!o)return;
+    try{await cardUpload(c.id,"b",o);await save({...c,back:true});toast("انحفظ الوجه الخلفي")}catch(e){toast("تعذّر الحفظ")}});
+  $("#cnew").onclick=async e=>{if(!S.db||S.offline)return toast("التصوير يحتاج اتصال");
+    const f1=await pickPhoto();if(!f1)return;const front=await scanEdit(f1,"① الوجه الأمامي للكارت");if(!front)return;
+    let back=null;if(confirm("تصوّر الوجه الخلفي للكارت الحين؟\n(إلغاء = بدون خلفي، وتقدر تصوّره بعدين)")){const f2=await pickPhoto();if(f2)back=await scanEdit(f2,"② الوجه الخلفي للكارت")}
+    const id="vc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    try{toast("جاري حفظ الصور…");await cardUpload(id,"f",front);if(back)await cardUpload(id,"b",back)}catch(err){toast("تعذّر رفع الصور");return}
+    const c={id,br,at:nowIso(),by:S.uid,back:!!back,oid:"",vn:"",cname:"",city:"",grps:g&&g!=="__none"?[g]:[]};await save(c);
+    let text="";
+    try{toast("🤖 الذكاء الاصطناعي يقرأ الكارت… (أول مرة تاخذ شوي)");text=await cardRead([front,back])}catch(err){toast("ما قدرنا نقرأ الكارت — اختر العميل من القائمة")}
+    const res=await cardConfirm(br,text);await save({...(S.vcard[id]||c),ocr:text.slice(0,2000)});if(res)await linkTo({...(S.vcard[id]||c),ocr:text.slice(0,2000)},res);R_()};
+}
+
 function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&S.D.branches[x.br])V[x.br]=vMerge(x.br)});
   if(myRole()!=="sales_mgr"){app.innerHTML='<div class="empty">هذي الصفحة لمدير المبيعات.</div>';return}
+  if(n.k==="cards")return cardsView(app,n);
+  if(!n.br&&!n.k){const nc=Object.keys(S.vcard||{}).length;
+    app.innerHTML=`<div class="stack"><h1>زيارات الفروع</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
+      <button class="tile" data-vk="br" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🏢</span><b style="font-size:18px">الفروع</b><span class="small muted">رحلات زيارة العملاء في كل فرع، والزيارات الجديدة</span></button>
+      <button class="tile" data-vk="cards" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🪪</span><b style="font-size:18px">كروت المحلات</b><span class="small muted">صوّر كارت المحل، والذكاء الاصطناعي يقرأه ويربطه بالعميل${nc?` · ${nc} كارت`:""}</span></button></div></div>`;
+    app.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>go({t:"visits",k:b.dataset.vk}));return}
   if(!n.br){const bs=Object.keys(V);
     app.innerHTML=`<div class="stack"><h1>زيارات الفروع</h1><p class="muted small" style="margin:0">رحلات زيارة العملاء في الفروع من 2022 لين 2026. اضغط الفرع تشوف كل عميل ووش صار معه في كل سنة.</p>
      <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const o=V[b];const ys=[...new Set(o.trips.map(t=>t[0]))].sort((x,y)=>y-x);
