@@ -285,7 +285,7 @@ function back(i){S.nav=S.nav.slice(0,i+1);S.opt={};render();window.scrollTo(0,0)
 const PB={1:"RI",25:"RI",64:"RI",30:"JE",36:"JE",31:"KH",32:"DA",35:"DA",27:"SA",28:"TA",29:"MA",26:"QA"};
 const prodOf=b=>S.prod?(S.prod.items||[]).filter(x=>PB[x.branch]===b):(S.D.branches[b].prod||[]);
 const brLabel=b=>(b==="DP"?"":"فرع ")+S.D.branches[b].name;
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?"المشاريع":n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="visits"?(n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br?"زيارات "+brLabel(n.br):"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?"المشاريع":n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"?(n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br?"زيارات "+brLabel(n.br):"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -373,7 +373,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   if(["projects","proj","quote","calc","pdoc","subm"].includes(n.t)&&!canProj(role)||["forecast","exports"].includes(n.t)&&role!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const ok=allowedBranches();
   if((n.t==="branch"&&!ok.includes(n.id))||(n.t==="rep"&&!ok.includes(brOf(n.id)))||(n.t==="items"&&!ok.includes(n.scope.t==="rep"?brOf(n.scope.id):n.scope.id))||(n.t==="area"&&!areasFor(role).includes(n.id))){S.nav=[{t:"home"}];return render()}
-  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
+  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
 }
 
 /* ---------- join ---------- */
@@ -933,8 +933,88 @@ function mainMenuView(app){
     ${BIG("forecast","📈","فوركاستنج","التوقع والفعلي ونسبة التحقق لكل سنة")}
     ${BIG("exports","🚢","الصادرات","قريباً",1)}
     ${myRole()==="sales_mgr"?BIG("mz","⚖️","ميزان المتحد","مبيعات وتكاليف ومصاريف الفروع والربح"):""}
+    ${myRole()==="sales_mgr"?BIG("bmsg","📨","الرسائل الجماعية المؤقتة","رسائل جاهزة للمناديب بالواتساب"):""}
    </div></div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));
+}
+/* ---------- «الرسائل الجماعية المؤقتة» (sales manager only): ready WhatsApp messages for the reps ----------
+   رسائل الربع: quarter sales per month (excl. VAT) from S.D.reps[].dSale, quarter target = annual target ÷ 4 (راتب شهر), 125% = راتب شهرين.
+   Overrides / skipped reps / language are kept in this browser only (localStorage "bmsg"). */
+const BM_EN=[1858,1859,2706,2807,2799]; /* صابر، أزهر، نجف، هشام، حمزة → English */
+const BM_ME=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const bmSt=()=>{if(!S._bm){let x={};try{x=JSON.parse(localStorage.getItem("bmsg")||"{}")}catch(e){}S._bm=Object.assign({skip:{},ov:{},lang:{},br:"all"},x)}return S._bm};
+const bmSave=()=>{try{localStorage.setItem("bmsg",JSON.stringify(S._bm))}catch(e){}};
+const bmF=n=>Math.round(n).toLocaleString("en-US");
+const bmEn=id=>{const L=bmSt().lang;return L[id]!==undefined?L[id]==="en":BM_EN.includes(+id)};
+function bmCtx(ds){const [y,m,d]=ds.split("-").map(Number),mi=m-1,q0=mi-mi%3;
+  const left=Math.round((Date.UTC(y,q0+3,0)-Date.UTC(y,mi,d))/864e5)+1;
+  return{y,mi,d,q0,qi:q0/3,left,lastM:mi===q0+2,months:[0,1,2].map(i=>q0+i).filter(x=>x<=mi)}}
+function bmCalc(id,r,c){const ov=bmSt().ov[id]||{};const qt=ov.t!=null?ov.t:((r.perf&&r.perf.annualTarget)||0)/4;
+  const ms={};Object.entries(r.dSale||{}).forEach(([k,v])=>{ms[k.slice(0,7)]=(ms[k.slice(0,7)]||0)+v});
+  const rows=c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");const v=ov[k]!=null?ov[k]:(ms[k]||0);return{mi,k,v,part:mi===c.mi}}).filter(x=>!(x.part&&x.v===0));
+  const tot=rows.reduce((a,x)=>a+x.v,0);return{qt,rows,tot,pct:qt?tot/qt:0,allRows:c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");return{mi,k,v:ov[k]!=null?ov[k]:(ms[k]||0)}})}}
+function bmMsg(id,c,k){const en=bmEn(id),t1=k.qt,t2=k.qt*1.25,r1=t1-k.tot,r2=t2-k.tot,L=[];
+  if(en){const qn=`the ${["first","second","third","final"][c.qi]} quarter of ${c.y}`;
+    L.push(c.lastM&&c.d===1?`Today is the first day of the last month of ${qn}. This is crunch time 💪`:c.lastM?`${c.left} days left until the end of ${qn}. This is crunch time 💪`:`${c.left} days left until the end of ${qn}, and every day counts 💪`,"","📊 *Your sales this quarter (excl. VAT):*");
+    k.rows.forEach(x=>L.push(`${BM_ME[x.mi]}${x.part?" (so far)":""}: ${bmF(x.v)} SAR`));
+    const end="Keep pushing, every deal brings you closer 🚀";
+    if(!k.qt){L.push(`*Total: ${bmF(k.tot)} SAR*`,"",end);return L.join("\n")}
+    L.push(`*Total: ${bmF(k.tot)} SAR* (${Math.round(k.pct*100)}% of the quarterly target)`,"");const day=v=>`about *${bmF(v/c.left)} SAR per day*`;
+    if(r2<=0)L.push(`🥇 *Two-month salary target (${bmF(t2)}):* achieved 🎉`,"","Outstanding work, you are one of this quarter's champions 🏆","Keep up the momentum, every extra deal is yours 🚀");
+    else if(r1<=0)L.push(`🥈 *One-month salary target (${bmF(t1)}):* achieved 🎉`,`🥇 *Two-month salary target (${bmF(t2)}):* *${bmF(r2)} SAR* to go, ${day(r2)}`,"",`Only ${bmF(r2)} SAR more and you earn an extra month's salary 💰`,end);
+    else L.push(`🥈 *One-month salary target (${bmF(t1)}):* *${bmF(r1)} SAR* to go, ${day(r1)}`,`🥇 *Two-month salary target (${bmF(t2)}):* *${bmF(r2)} SAR* to go, ${day(r2)}`,"",`The gap between the two bonuses is only ${bmF(t2-t1)} SAR, and an extra month's salary is within reach 💰`,end);
+    return L.join("\n")}
+  const qn=`الربع ${["الأول","الثاني","الثالث","الأخير"][c.qi]} لعام ${c.y}`;
+  L.push(c.lastM&&c.d===1?`اليوم أول يوم في الشهر الأخير من ${qn}، وهذا وقت الحسم 💪`:c.lastM?`باقي ${c.left} يوم على نهاية ${qn}، وهذا وقت الحسم 💪`:`باقي ${c.left} يوم على نهاية ${qn}، وكل يوم يفرق 💪`,"","📊 *مبيعاتك في الربع (بدون ضريبة):*");
+  k.rows.forEach(x=>L.push(`${AR_MON[x.mi]}${x.part?" (حتى الآن)":""}: ${bmF(x.v)} ريال`));
+  const end="شدّ الحيل، وكل صفقة تقرّبك 🚀";
+  if(!k.qt){L.push(`*الإجمالي: ${bmF(k.tot)} ريال*`,"",end);return L.join("\n")}
+  L.push(`*الإجمالي: ${bmF(k.tot)} ريال* (${Math.round(k.pct*100)}% من هدف الربع)`,"");const day=v=>`يعني تقريباً *${bmF(v/c.left)} ريال يومياً*`;
+  if(r2<=0)L.push(`🥇 *هدف راتب شهرين (${bmF(t2)}):* حققته 🎉`,"","ما شاء الله عليك، أنت من أبطال الربع 🏆","كمّل بنفس القوة، وكل صفقة زيادة لك 🚀");
+  else if(r1<=0)L.push(`🥈 *هدف راتب شهر (${bmF(t1)}):* حققته 🎉`,`🥇 *هدف راتب شهرين (${bmF(t2)}):* باقي *${bmF(r2)} ريال*، ${day(r2)}`,"",`باقي لك ${bmF(r2)} ريال بس وتاخذ راتب شهر إضافي 💰`,end);
+  else L.push(`🥈 *هدف راتب شهر (${bmF(t1)}):* باقي *${bmF(r1)} ريال*، ${day(r1)}`,`🥇 *هدف راتب شهرين (${bmF(t2)}):* باقي *${bmF(r2)} ريال*، ${day(r2)}`,"",`الفرق بين المكافأتين ${bmF(t2-t1)} ريال بس، وقدّامك راتب شهر إضافي 💰`,end);
+  return L.join("\n")}
+async function bmCopy(txt,b){const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent="✓ تم النسخ"}catch(e){b.textContent="انسخ يدوياً"}setTimeout(()=>b.textContent=o,1500)}
+function bmsgView(app,n){
+  if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><h2>هذا القسم لمدير المبيعات فقط</h2></div>`;return}
+  if(n.k!=="q"){app.innerHTML=`<div class="stack"><h1>📨 الرسائل الجماعية المؤقتة</h1><p class="small muted" style="margin:0">رسائل جاهزة تنسخها أو ترسلها للمناديب بالواتساب.</p>
+    <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${BIG("q","📊","رسائل الربع للمناديب","مبيعات الربع والباقي على راتب شهر وراتب شهرين")}</div></div>`;
+    app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:"bmsg",k:b.dataset.go}));return}
+  const st=bmSt();if(!st.dt)st.dt=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
+  const c=bmCtx(st.dt);
+  const all=Object.entries(S.D.reps).filter(([id,r])=>(r.perf&&r.perf.annualTarget)||BM_EN.includes(+id));
+  const brs=Object.keys(S.D.branches).filter(b=>all.some(([id,r])=>r.br===b));
+  if(st.br!=="all"&&!brs.includes(st.br))st.br="all";
+  const vis=all.filter(([id,r])=>st.br==="all"||r.br===st.br);
+  let sT=0,sQ=0,n1=0,nOn=0;
+  const cards=vis.map(([id,r])=>{const k=bmCalc(id,r,c),off=!!st.skip[id],m=bmMsg(id,c,k),en=bmEn(id);
+    if(!off){sT+=k.tot;sQ+=k.qt;nOn++;if(k.qt&&k.pct>=1)n1++}
+    const w=Math.min(k.pct/1.25,1)*100;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px;${off?"opacity:.45":""}">
+     <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><div><b style="font-size:17px">${esc(r.name)}</b><div class="small muted">${esc(brLabel(r.br))}</div></div><b style="font-size:20px">${k.qt?Math.round(k.pct*100)+"%":"—"}</b></div>
+     <div><div style="position:relative;height:12px;border-radius:6px;background:var(--done-bg)"><i style="position:absolute;inset-block:0;inset-inline-start:0;width:${w}%;border-radius:6px;background:var(--accent)"></i><i style="position:absolute;top:-3px;bottom:-3px;inset-inline-start:80%;width:2px;background:var(--bad)"></i></div>
+      <div class="small muted row" style="justify-content:space-between">${k.qt?`<span>${bmF(k.tot)} ريال</span><span>شهر ${bmF(k.qt)} · شهرين ${bmF(k.qt*1.25)}</span>`:`<span style="color:var(--bad)">ما له هدف — اكتبه من «تعديل الأرقام»</span>`}</div></div>
+     <pre dir="${en?"ltr":"rtl"}" style="white-space:pre-wrap;margin:0;background:var(--ok-bg);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;line-height:1.7;text-align:start">${esc(m)}</pre>
+     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn pri" data-bmc="${esc(id)}">نسخ الرسالة</button><a class="btn" style="background:#25d366;border-color:#25d366;color:#062b14;text-decoration:none" href="https://api.whatsapp.com/send?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">واتساب</a><button class="btn" data-bml="${esc(id)}">${en?"عربي":"English"}</button><button class="btn" data-bms="${esc(id)}" style="margin-inline-start:auto">${off?"إرجاع":"استبعاد"}</button></div>
+     <details><summary class="small muted" style="cursor:pointer">تعديل الأرقام</summary><div class="row small" style="gap:8px;flex-wrap:wrap;margin-top:6px">
+      <label>هدف الربع<br><input type="number" data-bmo="${esc(id)}" data-k="t" value="${Math.round(k.qt)}" style="width:9em"></label>
+      ${k.allRows.map(x=>`<label>${AR_MON[x.mi]}<br><input type="number" data-bmo="${esc(id)}" data-k="${x.k}" value="${Math.round(x.v)}" style="width:9em"></label>`).join("")}
+      <button class="btn sm" data-bmr="${esc(id)}" style="align-self:end">رجّع أرقام النظام</button></div></details></div>`}).join("");
+  app.innerHTML=`<div class="stack"><h1>📊 رسائل الربع للمناديب</h1>
+   <p class="small muted" style="margin:0">الربع ${["الأول","الثاني","الثالث","الرابع"][c.qi]} ${c.y} · باقي ${c.left} يوم · البيانات حتى ${esc((S.D.asof||"").split("-").reverse().join("-"))} · هدف الربع = الهدف السنوي ÷ 4 (راتب شهر)، وراتب شهرين عند 125%</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="small">تاريخ الرسالة <input type="date" id="bmdt" value="${esc(st.dt)}"></label><button class="btn pri" id="bmall">نسخ كل الرسائل${st.br==="all"?"":" — "+esc(brLabel(st.br))}</button></div>
+   <div class="row" style="gap:6px;flex-wrap:wrap">${[["all","الكل"],...brs.map(b=>[b,S.D.branches[b].name])].map(([b,nm])=>`<button class="btn sm${st.br===b?" pri":""}" data-bmb="${b}">${esc(nm)}</button>`).join("")}</div>
+   <div class="row small" style="gap:20px;flex-wrap:wrap"><span>مبيعات الربع: <b>${bmF(sT)}</b></span><span>من الأهداف: <b>${sQ?Math.round(sT/sQ*100):0}%</b></span><span>حققوا راتب شهر: <b>${n1} من ${nOn}</b></span></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px">${cards||'<div class="empty">لا يوجد مناديب</div>'}</div></div>`;
+  const re=()=>{bmSave();render()};
+  app.querySelector("#bmdt").onchange=e=>{if(e.target.value){st.dt=e.target.value;re()}};
+  app.querySelectorAll("[data-bmb]").forEach(b=>b.onclick=()=>{st.br=b.dataset.bmb;re()});
+  app.querySelectorAll("[data-bms]").forEach(b=>b.onclick=()=>{const i=b.dataset.bms;st.skip[i]=!st.skip[i];re()});
+  app.querySelectorAll("[data-bml]").forEach(b=>b.onclick=()=>{const i=b.dataset.bml;st.lang[i]=bmEn(i)?"ar":"en";re()});
+  app.querySelectorAll("[data-bmr]").forEach(b=>b.onclick=()=>{delete st.ov[b.dataset.bmr];re()});
+  app.querySelectorAll("[data-bmo]").forEach(i=>i.onchange=()=>{const o=st.ov[i.dataset.bmo]=st.ov[i.dataset.bmo]||{};if(i.value==="")delete o[i.dataset.k];else o[i.dataset.k]=Number(i.value);re()});
+  app.querySelectorAll("[data-bmc]").forEach(b=>b.onclick=()=>{const i=b.dataset.bmc;bmCopy(bmMsg(i,c,bmCalc(i,S.D.reps[i],c)),b)});
+  app.querySelector("#bmall").onclick=e=>bmCopy(vis.filter(([id])=>!st.skip[id]).map(([id,r])=>`— ${r.name} —\n`+bmMsg(id,c,bmCalc(id,r,c))).join("\n\n"),e.currentTarget);
 }
 function exportsView(app){app.innerHTML=`<div class="card empty"><span style="font-size:44px">🚢</span><h2>الصادرات</h2><p>هذا القسم يتجهّز — بيضاف لما يوصل جدول الصادرات.</p></div>`}
 
