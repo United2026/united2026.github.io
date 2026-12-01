@@ -587,6 +587,18 @@ function scanWarp(c,P){const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Mat
   for(let v=0;v<H;v++)for(let u=0;u<W;u++){const z=Hm[6]*u+Hm[7]*v+1,x=(Hm[0]*u+Hm[1]*v+Hm[2])/z,y=(Hm[3]*u+Hm[4]*v+Hm[5])/z;const x0=Math.max(0,Math.min(cw-2,x|0)),y0=Math.max(0,Math.min(ch-2,y|0)),fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0));
     const i00=(y0*cw+x0)*4,i10=i00+4,i01=i00+cw*4,i11=i01+4,j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++)O[j+ch_]=(S_[i00+ch_]*(1-fx)+S_[i10+ch_]*fx)*(1-fy)+(S_[i01+ch_]*(1-fx)+S_[i11+ch_]*fx)*fy;O[j+3]=255}
   // clearer: stretch each colour channel (1%–99%) and sharpen lightly
+  // no shadow: estimate the light falling on the card (bright paper, max-filter over a wide area, then blur) and even it out
+  {const f=8,sw=Math.max(4,Math.ceil(W/f)),sh=Math.max(4,Math.ceil(H/f)),Lm=new Float32Array(sw*sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let mx=0;for(let yy=y*f;yy<Math.min(H,y*f+f);yy+=2)for(let xx=x*f;xx<Math.min(W,x*f+f);xx+=2){const j=(yy*W+xx)*4,l=O[j]*.3+O[j+1]*.59+O[j+2]*.11;if(l>mx)mx=l}Lm[y*sw+x]=mx}
+    const R=Math.max(2,Math.round(Math.min(sw,sh)/5)),tmp=new Float32Array(sw*sh),D2=new Float32Array(sw*sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let k=Math.max(0,x-R);k<=Math.min(sw-1,x+R);k++)m=Math.max(m,Lm[y*sw+k]);tmp[y*sw+x]=m}
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let k=Math.max(0,y-R);k<=Math.min(sh-1,y+R);k++)m=Math.max(m,tmp[k*sw+x]);D2[y*sw+x]=m}
+    for(let pass=0;pass<3;pass++){for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let k=Math.max(0,x-R);k<=Math.min(sw-1,x+R);k++){s+=D2[y*sw+k];n++}tmp[y*sw+x]=s/n}
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let k=Math.max(0,y-R);k<=Math.min(sh-1,y+R);k++){s+=tmp[k*sw+x];n++}D2[y*sw+x]=s/n}}
+    let ref=0;for(let i=0;i<D2.length;i++)if(D2[i]>ref)ref=D2[i];ref=Math.max(ref,1);
+    for(let v=0;v<H;v++){const fy=Math.min(sh-1.001,Math.max(0,v/f-.5)),y0=fy|0,ty=fy-y0;for(let u=0;u<W;u++){const fx=Math.min(sw-1.001,Math.max(0,u/f-.5)),x0=fx|0,tx=fx-x0;
+      const il=(D2[y0*sw+x0]*(1-tx)+D2[y0*sw+x0+1]*tx)*(1-ty)+(D2[(y0+1)*sw+x0]*(1-tx)+D2[(y0+1)*sw+x0+1]*tx)*ty;const gn=Math.min(1.9,Math.max(1,ref/Math.max(il,1)));if(gn<1.01)continue;
+      const j=(v*W+u)*4;for(let c=0;c<3;c++)O[j+c]=Math.min(255,O[j+c]*gn)}}}
   {const hi=new Array(256).fill(0),n=W*H;for(let i=0;i<O.length;i+=4)hi[(O[i]*.3+O[i+1]*.59+O[i+2]*.11)|0]++;let a=0,lo=0,up=255;for(let i=0;i<256;i++){a+=hi[i];if(a>n*.005){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hi[i];if(a>n*.005){up=i;break}}
     if(up-lo<110)lo=Math.max(0,up-110);const r=Math.max(1,up-lo);for(let i=0;i<O.length;i+=4)for(let ch_=0;ch_<3;ch_++)O[i+ch_]=Math.max(0,Math.min(255,(O[i+ch_]-lo)*255/r))}
   const C=new Uint8ClampedArray(O);for(let v=1;v<H-1;v++)for(let u=1;u<W-1;u++){const j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++){const s5=5*C[j+ch_]-C[j-4+ch_]-C[j+4+ch_]-C[j-W*4+ch_]-C[j+W*4+ch_];O[j+ch_]=Math.max(0,Math.min(255,C[j+ch_]*.45+s5*.55))}}
@@ -643,13 +655,19 @@ function brCustList(br){const o=vMerge(br),linked=new Set(o.cust.filter(c=>c.oid
   o.cust.forEach(c=>{const x=c.oid?vSys(c.oid):null;L.push({k:"t:"+c.n,n:c.n,vn:c.n,oid:c.oid?String(c.oid):"",sys:x?x[1]:"",city:c.city||"",ph:[...c.ct.map(z=>z[1]),...(c.oid?vSysCt(c.oid).map(z=>z[1]):[])]})});
   Object.entries(S.D.reps||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const id=String(x[0]);if(linked.has(id)||tN.has(vNorm(x[1]))||L.some(u=>u.oid===id))return;L.push({k:"o:"+id,n:x[1],vn:"",oid:id,sys:"",city:x[2]||"",ph:vSysCt(id).map(z=>z[1])})})});
   Object.values(S.vcust||{}).filter(x=>x.br===br).forEach(x=>L.push({k:"n:"+x.id,n:x.n,vn:"",oid:"",nc:x.id,sys:"",city:x.city||"",ph:[x.ph||""],rep:x.rep||""}));
-  return L.sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"))}
+  L.forEach(u=>u.br=br);return L.sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"))}
 /* the rep of a customer: system customer → its rep in the system; visit-table customer → its rep there; card-added customer → the rep chosen */
-function cardRepOf(u,br){if(!u)return "";if(u.oid){for(const [rid,r] of Object.entries(S.D.reps||{}))if((r.customers||[]).some(x=>String(x[0])===String(u.oid)))return rid}
+function allCustList(skip){const bs=new Set([...Object.keys(S.D.visits||{}),...Object.values(S.D.reps||{}).map(r=>r.br).filter(Boolean)]);const L=[],seen=new Set();bs.forEach(b=>{if(b===skip)return;brCustList(b).forEach(u=>{const k=u.oid||(b+"|"+u.n);if(!seen.has(k)){seen.add(k);L.push(u)}})});return L}
+/* the rep most of the branch's customers in that city belong to */
+function repByCity(br,city){const c=vNorm(city||"");if(!c)return "";const n={};Object.entries(S.D.reps||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const xc=vNorm(x[2]||"");if(xc&&(xc.includes(c)||c.includes(xc)))n[rid]=(n[rid]||0)+1})});return Object.entries(n).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
+function cardRepOf(u,br){br=(u&&u.br)||br;if(!u)return "";if(u.oid){for(const [rid,r] of Object.entries(S.D.reps||{}))if((r.customers||[]).some(x=>String(x[0])===String(u.oid)))return rid}
   if(u.rep)return u.rep;if(u.vn){const o=vMerge(br),c=o.cust.find(z=>z.n===u.vn);const rr=((S.vrate||{})[vKey(br,u.vn)]||{}).rep;return rr||(c&&typeof vRepOf==="function"?vRepOf(br,c):"")||""}return ""}
-function cardMatch(text,L){const T=cNorm(text),tk=new Set(cToks(text)),flat=T.replace(/\s+/g,"");const phones=(T.match(/\d[\d\s\-]{7,}\d/g)||[]).map(p=>p.replace(/\D/g,"")).filter(p=>p.length>=9).map(p=>p.slice(-9));
+const AR2L={"ب":"b","ت":"t","ث":"t","ج":"j","ح":"h","خ":"k","د":"d","ذ":"d","ر":"r","ز":"z","س":"s","ش":"s","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"","غ":"g","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"w","ي":"y"};
+const skelAr=w=>{w=cNorm(w).replace(/^ال(?=..)/,"");let o="";for(const ch of w){o+=AR2L[ch]??""}return o.replace(/(.)\1+/g,"$1").replace(/y+$/,"")};
+const skelEn=w=>w.toLowerCase().replace(/^al(?=...)/,"").replace(/ph/g,"f").replace(/[qc]/g,"k").replace(/v/g,"f").replace(/[aeiou]/g,"").replace(/(.)\1+/g,"$1").replace(/y+$/,"");
+function cardMatch(text,L){const enSk=new Set((String(text).match(/[A-Za-z]{3,}/g)||[]).filter(w=>!CSTOP.has(w.toLowerCase())&&!["shop","tel","mob","mobile","fax","email","www","com","sales","manager"].includes(w.toLowerCase())).map(skelEn).filter(x=>x.length>=2));const T=cNorm(text),tk=new Set(cToks(text)),flat=T.replace(/\s+/g,"");const phones=(T.match(/\d[\d\s\-]{7,}\d/g)||[]).map(p=>p.replace(/\D/g,"")).filter(p=>p.length>=9).map(p=>p.slice(-9));
   return L.map(u=>{let s=0;if(u.ph.some(p=>{const k=vPh(p);return k.length>=9&&phones.includes(k)}))s+=100;const nt=[...new Set([...cToks(u.n),...cToks(u.sys)])];
-    if(nt.length){const hit=nt.filter(w=>tk.has(w)||(w.length>=4&&flat.includes(w))).length;s+=hit*12+(hit/nt.length)*40}return {u,s}}).filter(x=>x.s>=20).sort((a,b)=>b.s-a.s).slice(0,5)}
+    if(nt.length){const hit=nt.filter(w=>tk.has(w)||(w.length>=4&&flat.includes(w))||(/[\u0621-\u064a]/.test(w)&&skelAr(w).length>=2&&enSk.has(skelAr(w)))).length;s+=hit*12+(hit/nt.length)*40}return {u,s}}).filter(x=>x.s>=20).sort((a,b)=>b.s-a.s).slice(0,5)}
 async function cardAI(br,canvases){const L=brCustList(br);const sm=await capUse("sample");
   if(sm){let lim=null;try{lim=await sm.limits()}catch(e){}if(lim&&lim.images){const imgs=[];for(const c of canvases)if(c)imgs.push(await new Promise(r=>c.toBlob(r,"image/jpeg",.85)));
     const list=L.map((u,i)=>`${i}|${u.n}${u.sys&&u.sys!==u.n?" / "+u.sys:""}|${u.city||""}|${u.ph.map(vPh).filter(Boolean).join(",")}`).join("\n");
@@ -715,19 +733,21 @@ function cardCapture(br,grp){return new Promise(done=>{const d=document.createEl
     saved={id,br,at:nowIso(),by:S.uid,back:!!st.b,oid:"",vn:"",nc:"",cname:"",city:"",rep:"",grps:grp?[grp]:[],...ex};await S.db.doc("vcard/"+id).set(saved);
     box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>🤖 الذكاء الاصطناعي يقرأ الكارت ويدوّر العميل…</b><div class="small muted">أول مرة تاخذ شوي</div></div>';
     const ai=await cardAI(br,[st.f.out,st.b&&st.b.out]);saved={...saved,ocr:(ai.text||"").slice(0,2000)};await S.db.doc("vcard/"+id).set(saved);
-    const top=ai.M[0];const auto=top&&(ai.claude||top.s>=60)?top:null;if(auto)return linked(auto.u,true,ai);newCust(ai)};
+    let top=ai.M[0];let auto=top&&(ai.claude||top.s>=60)?top:null;
+    if(!auto&&ai.text){const G=cardMatch(ai.text,allCustList(br));if(G[0]&&G[0].s>=60){auto={...G[0],why:(G[0].s>=100?"📞 رقم الجوال مطابق":"🔤 تطابق في الاسم")+" — عميل "+brLabel(G[0].u.br)};ai.M=[auto,...ai.M]}}
+    if(auto)return linked(auto.u,true,ai);newCust(ai)};
   const linkSave=async(u,isAi)=>{const rep=cardRepOf(u,br);saved={...(S.vcard[saved.id]||saved),oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:saved.city||u.city||"",rep,ai:!!isAi,linkedBy:S.uid,linkedAt:nowIso()};await S.db.doc("vcard/"+saved.id).set(saved);return rep};
   const linked=async(u,isAi,ai)=>{const rep=await linkSave(u,isAi);const b=d.querySelector("#clink");
     b.innerHTML=`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><div class="small muted">✅ انربط الكارت تلقائياً بالعميل</div><div style="font-size:19px;font-weight:800;color:${u.vn?"var(--ok)":"var(--ink)"}">${u.vn?"📋 ":""}${esc(u.n)}</div>
       ${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys)}</div>`:""}<div class="small">👤 المندوب: <b>${rep&&S.D.reps[rep]?esc(R(rep).name):"—"}</b>${u.city?` · ${esc(u.city)}`:""}</div>${ai&&ai.M&&ai.M[0]&&ai.M[0].why?`<div class="small muted">${esc(ai.M[0].why)}</div>`:""}
       <div class="row"><button class="btn pri" id="cok">تمام ✓</button><button class="btn" id="cother">🔗 عميل ثاني</button><button class="btn" id="cnewc">🆕 عميل جديد</button></div></div>`;
     b.querySelector("#cok").onclick=()=>end(saved);b.querySelector("#cother").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#cnewc").onclick=()=>newCust(ai||{})};
-  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(S.D.reps||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);
+  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(S.D.reps||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const repAuto=(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
     b.innerHTML=`<div class="card stack" style="gap:8px;border:2px solid var(--warn,#d9a400)"><b style="font-size:17px">🆕 هذا عميل جديد — ما لقيناه في عملاء الفرع</b><div class="small muted">تبغى تضيفه كعميل جديد، أو تربطه يدوي بعميل موجود؟</div>
       ${sug.length?`<div class="small">يمكن يكون: ${sug.map((m,i)=>`<button class="btn sm" data-sg="${i}">${esc(m.u.n)}</button>`).join(" ")}</div>`:""}
       <label class="f">اسم العميل<input id="ncn" value="${esc(ai.shop||"")}" placeholder="اسم المحل أو الشركة"></label>
       <div class="row"><label class="f" style="flex:1">الجوال<input id="ncp" dir="ltr" value="${esc(ph)}"></label><label class="f" style="flex:1">المدينة<input id="ncc" value="${esc(ai.city||"")}"></label></div>
-      <label class="f">المندوب<select id="ncr"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}">${esc(r.name)}</option>`).join("")}</select></label>
+      <label class="f">المندوب <span class="small muted">${repAuto?"(اخترناه تلقائياً"+(sug[0]?" من أقرب عميل":ai.city?" من المدينة":"")+")":""}</span><select id="ncr"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}" ${k===repAuto?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
       <div class="row"><button class="btn pri" id="ncadd">➕ إضافة العميل</button><button class="btn" id="ncman">🔗 ربط يدوي بعميل ثاني</button><button class="btn" id="nclater">لاحقاً</button></div></div>`;
     b.querySelectorAll("[data-sg]").forEach(x=>x.onclick=()=>linked(sug[+x.dataset.sg].u,false,null));
     b.querySelector("#ncman").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#nclater").onclick=()=>end(saved);
