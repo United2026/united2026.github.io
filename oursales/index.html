@@ -691,12 +691,16 @@ ${list}`;
 /* one JPG: name on top, front then back under it — for sending on WhatsApp */
 async function cardJpg(c){const ld=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u});
   const ims=[];for(const sd of c.back?["f","b"]:["f"]){const u=await cardImg(c.id,sd);if(u)ims.push(await ld(u))}if(!ims.length)throw new Error("img");
-  const W=1400,pad=24,head=[c.cname||"كارت محل",[c.city,c.rep&&S.D.reps[c.rep]?"المندوب: "+R(c.rep).name:""].filter(Boolean).join(" · ")].filter(Boolean);
-  const hs=ims.map(im=>Math.round(im.naturalHeight*(W-2*pad)/im.naturalWidth));const H0=head.length*44+pad;const cv=document.createElement("canvas");cv.width=W;cv.height=H0+hs.reduce((a,b)=>a+b+pad,0)+pad;
-  const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.direction="rtl";x.textAlign="right";x.fillStyle="#111";
-  head.forEach((t,i)=>{x.font=(i?"500 28px":"800 36px")+" system-ui,Tahoma,Arial";x.fillText(t,W-pad,pad+34+i*44)});
-  let y=H0+pad;ims.forEach((im,i)=>{x.drawImage(im,pad,y,W-2*pad,hs[i]);y+=hs[i]+pad});
-  return await new Promise(r=>cv.toBlob(r,"image/jpeg",.9))}
+  /* like a printed sheet: light grey page, each face a white rounded card with a soft shadow */
+  const W=1200,m=60,gap=56,cw=W-2*m,r=26;const boxes=ims.map(im=>{const a=im.naturalWidth/im.naturalHeight;return Math.round(cw/Math.min(2.2,Math.max(1.45,a)))});
+  const t1=c.cname||"",t2=[c.city,c.rep&&S.D.reps[c.rep]?"المندوب: "+R(c.rep).name:""].filter(Boolean).join("  •  ");const head=t1?(t2?120:86):0;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=m+head+boxes.reduce((a,b)=>a+b,0)+gap*(boxes.length-1)+m;const x=cv.getContext("2d");
+  x.fillStyle="#eef0f3";x.fillRect(0,0,cv.width,cv.height);x.direction="rtl";x.textAlign="center";
+  if(t1){x.fillStyle="#16181d";x.font="800 44px system-ui,Tahoma,Arial";x.fillText(t1,W/2,m+40,cw);if(t2){x.fillStyle="#5b6270";x.font="500 28px system-ui,Tahoma,Arial";x.fillText(t2,W/2,m+86,cw)}}
+  const rr=(X,Y,w,h)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  let y=m+head;ims.forEach((im,i)=>{const h=boxes[i];x.save();x.shadowColor="rgba(0,0,0,.18)";x.shadowBlur=34;x.shadowOffsetY=10;x.fillStyle="#fff";rr(m,y,cw,h);x.fill();x.restore();
+    x.save();rr(m,y,cw,h);x.clip();const s=Math.max(cw/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;x.drawImage(im,m+(cw-dw)/2,y+(h-dh)/2,dw,dh);x.restore();y+=h+gap});
+  return await new Promise(res=>cv.toBlob(res,"image/jpeg",.92))}
 async function cardSendWa(c,btn){await busy(btn,async()=>{let b;try{b=await cardJpg(c)}catch(e){return toast("ما قدرنا نجهز صورة الكارت")}
   const fn=fname("كارت "+(c.cname||"محل"))+".jpg";await shareFile(new File([b],fn,{type:"image/jpeg"}),"كارت "+(c.cname||"محل")+(c.city?" — "+c.city:""))})}
 /* --- customer chooser (search list), same list as the new-visit form --- */
