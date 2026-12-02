@@ -1979,12 +1979,17 @@ async function pbuyDialog(col,id){const d=(S[col]||{})[id];if(!d)return;const L=
     bt.textContent="⏳ جاري الإرسال…";
     const body={kind,ref:ref0,att,project:col==="calc"?(d.hdr||{}).project||"":d.projName||"",company:col==="calc"?(d.hdr||{}).to||"":d.customer||"",rep:d.sales||"",needBy:g("#pbd").value||"",note:g("#pbnote").value.trim(),by:myName(),items};
     try{const r=await fetch("api/projreq",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.no)throw new Error(j.error||r.status);
-      const cur=(S[col]||{})[id]||d;await S.db.doc(col+"/"+id).set({...cur,preq:[...(cur.preq||[]),{no:j.no,rid:j.id,ref:ref0,att,kind,at:nowIso(),by:S.uid,n:items.length}]});
+      const cur=(S[col]||{})[id]||d;const wt=`المرحلة: ${P_ST[cur.status||"s1"]?P_ST[cur.status||"s1"][1]:""} ← ${P_ST.won[1]} — تلقائي: طلب شراء ${j.no}`;
+      await S.db.doc(col+"/"+id).set({...cur,preq:[...(cur.preq||[]),{no:j.no,rid:j.id,ref:ref0,att,kind,at:nowIso(),by:S.uid,n:items.length}],...(cur.status!=="won"?{status:"won",updatedAt:nowIso(),updBy:S.uid,hist:[...(cur.hist||[]),{at:nowIso(),by:S.uid,t:wt}]}:{})});
+      try{const pj=cur.projId&&(S.proj||{})[cur.projId];if(pj&&pj.status!=="won")await S.db.doc("proj/"+pj.id).set({...pj,status:"won",updatedAt:nowIso(),updBy:S.uid,notes:[...(pj.notes||[]),{at:nowIso(),by:S.uid,text:"فزنا تلقائياً — طلب شراء مواد "+j.no}]})}catch(_){}
       logAct("pbuy",`${j.no} — ${body.company||""} — ${items.length} مادة (${kind})`,{});toast(`✅ انرسل طلب الشراء ${j.no} لقسم المشتريات (${kind})`);dl.close();render()}
     catch(err){bt.disabled=false;bt.textContent="📤 إرسال للمشتريات";toast(String(err.message)==="no_purchasing"||/40[34]|503/.test(err.message)?"طلب الشراء يشتغل من التطبيق — افتح التطبيق وأرسل من هناك":"تعذّر الإرسال — حاول مرة ثانية")}};
   dl.showModal()}
+async function preqWonFix(){if(S._pwf||myRole()!=="sales_mgr"||S.preview)return;S._pwf=1;
+  for(const col of ["quote","calc"])for(const x of Object.values(S[col]||{}))if((x.preq||[]).length&&x.status!=="won"&&!x.void){const r=x.preq[0];
+    try{await S.db.doc(col+"/"+x.id).set({...x,status:"won",updatedAt:nowIso(),updBy:S.uid,hist:[...(x.hist||[]),{at:nowIso(),by:S.uid,t:`المرحلة: ${P_ST[x.status||"s1"]?P_ST[x.status||"s1"][1]:""} ← ${P_ST.won[1]} — تلقائي: طلب شراء ${r.no||""}`}]})}catch(_){}}}
 function projectsView(app,n){
-  const role=myRole();if(!canProj(role)){S.nav=[{t:"home"}];return render()}
+  const role=myRole();if(!canProj(role)){S.nav=[{t:"home"}];return render()}preqWonFix();
   if(role==="sales_mgr"&&n&&n.t==="projects"&&n.k!=="q"){const T=(k,ic,t,d)=>`<button class="tile" data-pk="${k}" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">${ic}</span><b style="font-size:18px">${t}</b><span class="small muted">${d}</span></button>`;
     if(n.k==="cv"){const nv=Object.values(S.vnew||{}).filter(x=>x.br==="PJ").length,nc=Object.values(S.vcard||{}).filter(c=>c.br==="PJ").length;
       app.innerHTML=`<div class="stack"><h1>🦺 زيارات المقاولين</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("cvv","👷","المقاولين","زيارات المقاولين وتقاريرها — نفس زيارات المحلات في الفروع"+(nv?` · ${nv} زيارة`:""))}${T("cvc","🪪","الكروت","صوّر كارت المقاول، والذكاء الاصطناعي يقرأه ويربطه"+(nc?` · ${nc} كارت`:""))}</div></div>`;
