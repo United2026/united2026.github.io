@@ -3353,14 +3353,8 @@ async function chartPdf(el,name,btn){
   let dl=null;try{dl=window.claude&&await claude.use("downloads")}catch(e){}
   if(!dl){toast("حفظ الملفات يعمل عند فتح التطبيق من رابطه");return}
   if(btn){btn.disabled=true;btn.textContent="جاري التجهيز…"}
-  try{await loadLibs();const c=await html2canvas(el,{scale:hqScale(el),backgroundColor:"#ffffff",useCORS:true});
-    const {jsPDF}=window.jspdf;const land=c.width>=c.height;const pdf=new jsPDF({orientation:land?"l":"p",unit:"mm",format:"a4"});
-    const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
-    if(!land&&c.height/c.width>(H-16)/(W-16)*1.15){const r=(W-16)/c.width,pagePx=Math.floor((H-16)/r);
-      for(let y=0,pg=0;y<c.height;y+=pagePx,pg++){const part=document.createElement("canvas");part.width=c.width;part.height=Math.min(pagePx,c.height-y);part.getContext("2d").drawImage(c,0,y,c.width,part.height,0,0,c.width,part.height);
-        if(pg)pdf.addPage();pdf.addImage(part.toDataURL("image/png"),"PNG",8,8,W-16,part.height*r)}}
-    else{const r=Math.min((W-16)/c.width,(H-16)/c.height);const w=c.width*r,h=c.height*r;pdf.addImage(c.toDataURL("image/png"),"PNG",(W-w)/2,8,w,h)}
-    await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,"-")+".pdf",data:pdf.output("blob")});toast("تم حفظ ملف PDF — افتحه للطباعة")}
+  try{const blob=await pdfBlobOf(el);
+    await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,"-")+".pdf",data:blob});toast("تم حفظ ملف PDF — افتحه للطباعة")}
   catch(e){if(!(e&&e.code==="declined"))toast("تعذّر إنشاء ملف PDF")}
   finally{if(btn){btn.disabled=false;btn.textContent="🖨️ طباعة / PDF"}}
 }
@@ -3372,14 +3366,26 @@ const waPh=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.s
 async function shareFile(file,txt,phone){
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e&&e.name==="AbortError")return}}
   await saveBlob(file,file.name);toast("نزل الملف — اسحبه لمحادثة واتساب");window.open("https://wa.me/"+waPh(phone)+"?text="+encodeURIComponent(txt),"_blank")}
-async function elCanvas(el){await loadLibs();return html2canvas(el,{scale:hqScale(el),backgroundColor:"#ffffff",useCORS:true})}
-async function pdfBlobOf(el){const c=await elCanvas(el);const {jsPDF}=window.jspdf;const land=c.width>=c.height;const pdf=new jsPDF({orientation:land?"l":"p",unit:"mm",format:"a4"});
-  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
-  if(!land&&c.height/c.width>(H-16)/(W-16)*1.15){const r=(W-16)/c.width,pagePx=Math.floor((H-16)/r);
-    for(let y=0,pg=0;y<c.height;y+=pagePx,pg++){const part=document.createElement("canvas");part.width=c.width;part.height=Math.min(pagePx,c.height-y);part.getContext("2d").drawImage(c,0,y,c.width,part.height,0,0,c.width,part.height);
-      if(pg)pdf.addPage();pdf.addImage(part.toDataURL("image/png"),"PNG",8,8,W-16,part.height*r)}}
-  else{const r=Math.min((W-16)/c.width,(H-16)/c.height);const w=c.width*r,h=c.height*r;pdf.addImage(c.toDataURL("image/png"),"PNG",(W-w)/2,8,w,h)}
+/* reports/statements are captured at a fixed desktop width, so a PDF made on a phone looks the same as on a computer */
+const CAP_W=900;
+async function capWide(el){await loadLibs();let host=null,src=el;
+  if((el.offsetWidth||0)<CAP_W-20){host=document.createElement("div");host.style.cssText=`position:fixed;left:-10000px;top:0;width:${CAP_W}px;background:#fff;z-index:-1;direction:${getComputedStyle(el).direction}`;
+    src=el.cloneNode(true);src.style.width=CAP_W+"px";src.style.maxWidth="none";host.append(src);document.body.append(host);
+    const a=el.querySelectorAll("canvas"),b=src.querySelectorAll("canvas");a.forEach((cv,i)=>{try{b[i].getContext("2d").drawImage(cv,0,0)}catch(x){}});
+    src.querySelectorAll(".tbl").forEach(t=>{t.style.overflow="visible";t.style.maxHeight="none"})}
+  try{const sc=Math.min(2.2,hqScale(src));const c=await html2canvas(src,{scale:sc,backgroundColor:"#ffffff",useCORS:true,windowWidth:Math.max(CAP_W,src.scrollWidth)});
+    const top=src.getBoundingClientRect().top;const rows=[...src.querySelectorAll("tr,h1,h2,h3,.kpis,.card,p")].map(r=>Math.round((r.getBoundingClientRect().bottom-top)*sc)).filter(y=>y>0).sort((x,y)=>x-y);
+    return {c,rows}}finally{if(host)host.remove()}}
+async function elCanvas(el){return (await capWide(el)).c}
+async function pdfOfCap({c,rows}){const {jsPDF}=window.jspdf;const land=c.width>=c.height*1.2;const pdf=new jsPDF({orientation:land?"l":"p",unit:"mm",format:"a4",compress:true});
+  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=8;const jp=cv=>cv.toDataURL("image/jpeg",.88);
+  if(!land&&c.height/c.width>(H-2*m)/(W-2*m)*1.05){const r=(W-2*m)/c.width,pagePx=Math.floor((H-2*m)/r);
+    for(let y=0,pg=0;y<c.height-2;pg++){let end=Math.min(c.height,y+pagePx);if(end<c.height){const cut=rows.filter(b=>b>y+pagePx*.5&&b<=end).pop();if(cut)end=cut}
+      const part=document.createElement("canvas");part.width=c.width;part.height=end-y;const px=part.getContext("2d");px.fillStyle="#fff";px.fillRect(0,0,part.width,part.height);px.drawImage(c,0,y,c.width,part.height,0,0,c.width,part.height);
+      if(pg)pdf.addPage();pdf.addImage(jp(part),"JPEG",m,m,W-2*m,part.height*r);y=end}}
+  else{const r=Math.min((W-2*m)/c.width,(H-2*m)/c.height);const w=c.width*r,h=c.height*r;pdf.addImage(jp(c),"JPEG",(W-w)/2,m,w,h)}
   return pdf.output("blob")}
+async function pdfBlobOf(el){return pdfOfCap(await capWide(el))}
 const fname=n=>n.replace(/[\\/:*?"<>|]/g,"-");
 async function busy(btn,fn){const old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent="⏳ جاري التجهيز…"}try{await fn()}catch(e){if(!(e&&e.code==="declined"))toast("تعذّر التجهيز")}finally{if(btn){btn.disabled=false;btn.textContent=old}}}
 const shareImg=(el,name,btn,txt,phone)=>busy(btn,async()=>{const c=await elCanvas(el);const blob=await new Promise(r=>c.toBlob(r,"image/png"));await shareFile(new File([blob],fname(name)+".png",{type:"image/png"}),txt||name,phone)});
