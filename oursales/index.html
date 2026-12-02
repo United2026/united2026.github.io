@@ -1481,7 +1481,9 @@ const QPM=["م. محمد العطاس","أ. ندى الحازمي","م. سيد �
 /* the three sections: HVAC, MDB, United Products */
 const Q_CATS=["HVAC","MDB","United Products"];
 const qCats=q=>{if(q.cat)return [q.cat];const s=new Set();(q.items||[]).forEach(it=>s.add(it.src==="mdb"?"MDB":it.src==="hvac"?"HVAC":"United Products"));return s.size?[...s]:["United Products"]};
-const salesNames=()=>[...new Set([...Object.values(S.quote||{}).map(x=>x.sales).filter(Boolean),...repNames()])].sort((a,b)=>a.localeCompare(b));
+/* area managers can also be the salesperson on a quotation */
+const Q_MGRS=["ندى الحازمي","نسرين الدوسري","عيدة القحطاني"];
+const salesNames=()=>[...new Set([...Object.values(S.quote||{}).map(x=>x.sales).filter(Boolean),...repNames(),...Q_MGRS])].sort((a,b)=>a.localeCompare(b));
 /* Irfan's calculation sheets as quotations (latest revision of each offer, cancelled ones left out) — for the reps' boxes */
 function calcAsQuotes(){const best={};if(projScope())return [];Object.values(S.calc||{}).filter(c=>!ownOnly()||c.by===meId()).forEach(c=>{const k=(c.prefix||"RD02")+"|"+c.series;if(!best[k]||(c.rev||0)>(best[k].rev||0))best[k]=c});
   return Object.values(best).filter(c=>!c.void).map(c=>({calc:1,id:c.id,by:c.by,date:c.date,sales:c.sales||"",cat:c.cat||"MDB",customer:(c.hdr||{}).to||"",total:(c.offer||{}).net||0,status:"s1"}))}
@@ -2272,7 +2274,7 @@ function quoteView(app,n){pwCss();
      ${I("qcontact","الشخص الذي يمكن الاتصال به / Contact Person",q.contact)}${I("qphone","رقم الجوال / Cellphone",q.phone,"tel")}${I("qemail","البريد الإلكتروني / Email",q.email,"email")}${I("qcode","كود العميل / Customer Code",q.custCode)}</div></div>
    <div class="card"><h2 style="margin-top:0">بيانات العرض</h2><div class="grid2">
      ${I("qdate","تاريخ عرض السعر / Quotation Date",q.date,"date")}<div class="f"><label class="f" style="margin:0">مدة الصلاحية (يوم) / Validity<input id="qvalid" type="number" value="${esc(q.valid||7)}"></label><div class="row" style="gap:6px;margin-top:4px">${[7,15,30,60].map(n=>`<button type="button" class="btn sm" data-qv="${n}" style="${(q.valid||7)==n?"background:#7B0D0D;color:#fff;border-color:#7B0D0D":""}">${n} يوم</button>`).join("")}<span class="pill s-warn">صالح حتى ${fd(addDays(q.date,q.valid||7))}</span></div></div>
-     <label class="f">مندوب المبيعات / Salesperson<select id="qsales"><option value="">— اختر المندوب —</option>${[...new Set([...repNames(),...(q.sales?[q.sales]:[])])].map(n=>`<option ${q.sales===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
+     <label class="f">مندوب المبيعات / Salesperson<select id="qsales"><option value="">— اختر المندوب —</option>${[...new Set([...repNames(),...Q_MGRS,...(q.sales?[q.sales]:[])])].map(n=>`<option ${q.sales===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
      <label class="f">نوع العرض / Type<select id="qtype"><option value="P" ${qType(q)==="P"?"selected":""}>P — مشروع (Project)</option><option value="R" ${qType(q)==="R"?"selected":""}>R — تجزئة (Retail)</option></select></label>
      <label class="f">إدارة المشاريع / Project Management<select id="qpm"><option value="">—</option>${QPM.map(n=>`<option ${q.pm===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
      <label class="f">أعدّه / Prepared By<input value="${esc(q.prep||pname(q.by||S.uid)||myName())}" disabled></label>${I("qpay","شروط الدفع / Payment Terms",q.pay,"text",'list="qptl"')}<datalist id="qptl">${(pset().terms||[]).map(t=>`<option value="${esc(t.name)}">`).join("")}<option value="100% Advance"><option value="50% Advance"></datalist>
