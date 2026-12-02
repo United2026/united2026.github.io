@@ -272,7 +272,11 @@ function elecSerials(){const base=((S.elecBase&&S.elecBase.items)||[]).map(e=>e.
     S.elecSN[id]=c+(r0&&RL[String(r0)]?RL[String(r0)]:"X")+"-"+cnt[c]});}
 const elecSN=e=>{if(!S.elecSN||S._snD!==S.D){elecSerials();S._snD=S.D}return S.elecSN[e.id]||""};
 const elecSave=async(e,patch)=>{const {id,...rest}=e;await S.db.doc("elec/"+id).set({...rest,...patch,updatedAt:new Date().toISOString()})};
-const elecOf=(ids,br)=>S.elec.filter(e=>ids.includes(String(e.rep))||(br&&!e.rep&&e.br===br));
+/* each branch shows the electricians of its own cities: an electrician whose city belongs to another branch shows in that branch (not the rep's) */
+const EL_BRCITY={JE:["جدة","مكة"],RI:["الرياض"],KH:["خميس مشيط","جازان"],DA:["الدمام"],QA:["القصيم"],MA:["المدينة"],TA:["تبوك"],SA:["سكاكا وعرعر"]};
+const EL_REG2BR=Object.fromEntries(Object.entries(EL_BRCITY).flatMap(([b,cs])=>cs.map(c=>[c,b])));
+const elecBrOf=e=>{const rb=e.rep&&S.D.reps[String(e.rep)]?brOf(String(e.rep)):e.br;const rg=e.region||"";if(!rg||!EL_BRCITY[rb]||EL_BRCITY[rb].includes(rg))return rb;return EL_REG2BR[rg]||rb};
+const elecOf=(ids,br)=>br?S.elec.filter(e=>elecBrOf(e)===br):S.elec.filter(e=>ids.includes(String(e.rep)));
 function elecCounts(ids,br){
   const t=new Date(S.D.asof+"T12:00:00");const day=864e5;
   const m0=S.D.asof.slice(0,8)+"01";
@@ -1985,7 +1989,7 @@ function projectsView(app,n){
       <button class="btn" id="qdir" style="align-self:flex-end" title="ترتيب حسب التاريخ">${qasc?"↑ الأقدم أولاً":"↓ الأحدث أولاً"}</button>${qd1||qd2?`<button class="btn sm" id="qdclr" style="align-self:flex-end">✕ مسح التاريخ</button>`:""}
       <span class="small muted" style="align-self:flex-end">${L.length} عرض · ${fmt(sum(L.map(qv)))}</span></div>
      ${ymTree("q",L,{autoOpen:!!(fsp||fcu||q)&&L.length<=80,group:x=>x.sales||"",year:x=>x.calc?(x.date||"").slice(0,4):qYear(x),val:qv,cols:8,empty:"لا توجد عروض أسعار",head:"<th>رقم العرض</th><th>التاريخ</th>"+thSel("qfcu","العميل",Lcu,"customer",fcu,"بدون عميل")+"<th>المشروع</th>"+thSel("qfsp","المندوب",Lsp,"sales",fsp,"بدون مندوب")+"<th>الأصناف</th><th>الحالة</th><th>الإجمالي شامل الضريبة</th>",
-       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div>${pbuyBtn("calc",x.id)}</td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":qpill({id:"calc:"+x.id,status:(S.calc[x.id]||{}).status||"s1"})}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}${pbuyBtn("quote",x.id)}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
+       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div></td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":qpill({id:"calc:"+x.id,status:(S.calc[x.id]||{}).status||"s1"})}${pbuyBtn("calc",x.id)}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}${pbuyBtn("quote",x.id)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
   }else if(tab==="team"&&canTeam(role))body=teamHtml();
   else if(tab==="charts")body=pchartsHtml();
   else if(tab==="over")body=pwOverHtml(role);
@@ -3928,7 +3932,7 @@ const cbCell=cb=>{if(!cb)return '<span class="muted small">—</span>';const t=n
 /* links for a rep (WhatsApp): «add» — he adds electricians himself, every field required; «upd» — he reads one electrician's notes and adds his own (no edits to the saved data) */
 const ELEC_BASE="https://oursales-sak2.onrender.com/elec.html?t=";
 const EL_BRREG={JE:"جدة",RI:"الرياض",KH:"خميس مشيط",DA:"الدمام",QA:"القصيم",MA:"المدينة",TA:"تبوك",SA:"سكاكا وعرعر"};
-const elRepRegs=rep=>{if(!rep)return [];const c={};(S.elec||[]).forEach(e=>{if(String(e.rep)===String(rep)&&e.region)c[e.region]=(c[e.region]||0)+1});const L=Object.keys(c).sort((a,b)=>c[b]-c[a]);const b=EL_BRREG[brOf(rep)];return L.length?L:b?[b]:ELREG};
+const elRepRegs=rep=>{if(!rep)return [];{const bc=EL_BRCITY[brOf(rep)];if(bc)return bc}const c={};(S.elec||[]).forEach(e=>{if(String(e.rep)===String(rep)&&e.region)c[e.region]=(c[e.region]||0)+1});const L=Object.keys(c).sort((a,b)=>c[b]-c[a]);const b=EL_BRREG[brOf(rep)];return L.length?L:b?[b]:ELREG};
 const EL_REASONS=["زيارة مشروع","معرفة بيانات","بيع","تعزيز علاقة","أخرى"];
 async function elecLinkDialog({type,e,reps,region,regs}){if(await capUse("assets"))return toast("رابط المندوب يشتغل من التطبيق — افتح التطبيق وأرسل الرابط من هناك");if(!S.db||S.offline)return toast("يحتاج اتصال");
   const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";document.body.append(d);d.addEventListener("close",()=>d.remove());
@@ -3987,7 +3991,7 @@ function rElec(box,{sc,ids,br}){
        <td>${canApprove()&&canWrite?`<button class="btn sm pri" data-pok="${esc(e.id)}|${esc(u.id)}">اعتماد</button> <button class="btn sm bad" data-pno="${esc(e.id)}|${esc(u.id)}">رفض</button>`:'<span class="small muted">بانتظار المدير</span>'}</td></tr>`).join("")}</tbody></table></div></div>`})()}
    ${canWrite?`<div class="card"><div class="row"><h3 style="margin:0;margin-inline-end:auto">إضافة كهربائي</h3><button type="button" class="btn sm" id="elinkadd">🔗 لنك إضافة كهربائي للمندوب</button></div><form id="ef" class="row" style="align-items:flex-end">
      <label class="f">الاسم<input name="name" required></label><label class="f">الجوال<input name="phone" inputmode="tel" class="ltr" style="width:130px"></label>
-     <label class="f">المنطقة<select name="region">${[...new Set([...regs,...ELREG])].filter(r=>r!=="بدون منطقة").map(r=>`<option ${r===(o.reg||regs[0])?"selected":""}>${esc(r)}</option>`).join("")}</select></label><label class="f">الحي<input name="area" style="width:130px"></label>
+     <label class="f">المنطقة<select name="region">${(()=>{const cs=sc.t==="branch"?(EL_BRCITY[br]||ELREG):elRepRegs(String(sc.id));return cs.map(r=>`<option ${r===o.reg?"selected":""}>${esc(r)}</option>`).join("")})()}</select></label><label class="f">الحي<input name="area" style="width:130px"></label>
      <label class="f">عدد لوحات التوزيع<span class="row" style="gap:4px"><input name="pn" type="number" min="0" inputmode="numeric" style="width:80px"><select name="pp">${ELOPT.period.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></span></label>
      <label class="f">الماركة<select name="brand"><option value="">—</option>${ELOPT.brand.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label>
      <label class="f">من وين يأخذ المواد<select name="srcSel"><option value="">—</option>${ELOPT.src.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label><label class="f">اسم المحل<input name="shop" style="width:120px"></label>
