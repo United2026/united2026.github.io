@@ -355,7 +355,9 @@ const pname=id=>id==="rep_link"?"المندوب (رابط واتساب)":id==="v
 /* ---------- shell ---------- */
 /* keep the place on the page (window + scrolling tables) when the same screen is drawn again, e.g. after saving a note */
 /* data arriving in the background (other users' changes) redraws the screen: keep what the user is typing (unsaved fields, focus, cursor) */
-function bgr(){S._bg=1;try{render()}finally{S._bg=0}}
+/* a note dialog that is part of the screen (#app) would be wiped by the redraw — wait until it closes */
+function bgr(){if(document.querySelector("#app dialog[open]")){S._pendR=1;return}S._bg=1;try{render()}finally{S._bg=0}}
+document.addEventListener("close",e=>{if(S._pendR&&e.target&&e.target.tagName==="DIALOG"&&!document.querySelector("#app dialog[open]")){S._pendR=0;setTimeout(bgr,0)}},true);
 function fieldKeys(root){const seen={};return [...root.querySelectorAll("input,textarea,select")].map(e=>{const d=Object.entries(e.dataset).map(([k,v])=>k+"="+v).join("&");const k=e.tagName+"|"+(e.id||"")+"|"+(e.name||"")+"|"+d+"|"+(e.type==="radio"||e.type==="checkbox"?e.value:"");seen[k]=(seen[k]||0)+1;return [k+"#"+seen[k],e]})}
 function render(){const key=JSON.stringify((S.nav||[]).slice(-1));const same=S._rkey===key;S._rkey=key;
   const app0=document.getElementById("app"),keepF=S._bg&&same&&app0?fieldKeys(app0).filter(([k,e])=>e.type==="radio"||e.type==="checkbox"?e.checked!==e.defaultChecked:e.tagName==="SELECT"?[...e.options].some(o=>o.selected!==o.defaultSelected):e.type!=="file"&&e.value!==e.defaultValue).map(([k,e])=>[k,e.type==="radio"||e.type==="checkbox"?e.checked:e.value]):[];
