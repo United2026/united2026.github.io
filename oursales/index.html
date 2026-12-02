@@ -2000,7 +2000,7 @@ function projectsView(app,n){
      ${qby?`<div class="row"><span class="pill" style="background:#FFF4E0;padding:6px 12px;border-radius:20px">🛠️ أعدّه: <b>${esc(qby==="-"?"غير معروف":pname(qby))}</b></span><button class="btn sm" id="qbyclr">✕ إلغاء</button></div>`:""}
      <div class="row"><label class="f">المرحلة<select id="qfst"><option value="">الكل</option>${P_STATUS.map(st=>`<option value="${st[0]}" ${fs===st[0]?"selected":""}>${st[1]}</option>`).join("")}</select></label>
       <label class="f">السنة<select id="qfyr"><option value="">كل السنوات</option>${Q_YEARS.filter(y=>!isIrfan()||String(y)>=String(new Date().getFullYear())).map(y=>`<option value="${y}" ${qy===y?"selected":""}>${y} (${Lyr.filter(x=>qyr(x)===y).length})</option>`).join("")}</select></label>
-      <label class="f">القسم<select id="qfct"><option value="">الكل</option>${Q_CATS.filter(k=>!isIrfan()||k==="MDB").map(k=>`<option value="${k}" ${qct===k?"selected":""}>${k} (${Lct.filter(x=>qCats(x).includes(k)).length})</option>`).join("")}</select></label>
+      <label class="f">القسم<select id="qfct"><option value="">الكل</option>${myCats().map(k=>`<option value="${k}" ${qct===k?"selected":""}>${k} (${Lct.filter(x=>qCats(x).includes(k)).length})</option>`).join("")}</select></label>
       <label class="f">المندوب<select id="qfsp"><option value="">الكل (${sps.length})</option>${sps.map(n=>`<option value="${esc(n)}" ${fsp===n?"selected":""}>${esc(n==="-"?"بدون مندوب":n)} (${allQ.filter(x=>(x.sales||"-")===n).length})</option>`).join("")}</select></label>
       <label class="f">العميل<select id="qfcu" style="max-width:320px"><option value="">الكل (${cus.length})</option>${cus.map(n=>`<option value="${esc(n)}" ${fcu===n?"selected":""}>${esc(n==="-"?"بدون عميل":n)} (${Lcu.filter(x=>(x.customer||"-")===n).length})</option>`).join("")}</select></label>
       <label class="f">الترتيب<select id="qsort"><option value="date" ${srt==="date"?"selected":""}>الأحدث أولاً</option><option value="cust" ${srt==="cust"?"selected":""}>حسب العميل</option><option value="rep" ${srt==="rep"?"selected":""}>حسب المندوب</option></select></label>
@@ -2222,7 +2222,7 @@ function quoteView(app,n){pwCss();
     S.qdraft=src?JSON.parse(JSON.stringify(src)):{id:newId("q"),date:todayR(),valid:7,status:pj?pj.status:"s1",projId:pj?pj.id:"",projName:pj?pj.name:"",customer:pj?pj.contractor||"":"",city:pj?(pj.location||"").split(/[-–،,]/)[0].trim():"",country:"Saudi Arabia",contact:ct.name||"",phone:ct.phone||"",email:"",custCode:"",pay:"100% Advance",sales:(projScope()||{}).name||"",pm:"",items:[],disc:0,notes:""};
     S.qdraft._for=n.id;if(!src&&!S.qdraft.inq)S.qdraft.inq=nextInq(S.uid);
   }
-  const q=S.qdraft;const T=qTotal(q);const isNew=n.id==="new";const src=isIrfan()&&myRole()==="proj_member"?"mdb":(S.opt.qsrc||"stock");const qs=(S.opt.qs||"").trim().toLowerCase();
+  const q=S.qdraft;const T=qTotal(q);const isNew=n.id==="new";const src=isIrfan()&&myRole()==="proj_member"?"mdb":(isNH()&&S.opt.qsrc==="mdb"?"stock":(S.opt.qsrc||"stock"));const qs=(S.opt.qs||"").trim().toLowerCase();
   const cat=(S.D.qcat||[]);const hits=src==="stock"&&qs?cat.filter(c=>(c[1]+" "+c[2]).toLowerCase().includes(qs)).slice(0,30):[];
   const I=(id,l,v,t="text",x="")=>`<label class="f">${l}<input id="${id}" type="${t}" value="${esc(v??"")}" ${x}></label>`;
   app.innerHTML=`<div class="stack"><div class="row"><h1 style="margin-inline-end:auto">${isNew?"عرض سعر جديد":"عرض سعر "+esc(qRef(q))}</h1>
@@ -2248,7 +2248,7 @@ function quoteView(app,n){pwCss();
      <label class="f">ملاحظات إضافية تطلع في العرض<textarea id="qnotes" rows="2">${esc(q.notes||"")}</textarea></label>
      <p class="small muted" style="margin:0">صالح حتى: ${fd(addDays(q.date,q.valid))} · الشروط والأحكام والضمان تنضاف تلقائياً في الصفحة الثانية.</p></div>
    <div class="card"><h2 style="margin-top:0">إضافة مواد</h2>
-     <div class="seg">${Q_SRC.filter(([k])=>!(isIrfan()&&myRole()==="proj_member")||k==="mdb").map(([k,l])=>`<button data-qsrc="${k}" aria-pressed="${src===k}">${l}</button>`).join("")}</div>
+     <div class="seg">${Q_SRC.filter(([k])=>(!(isIrfan()&&myRole()==="proj_member")||k==="mdb")&&(!isNH()||k!=="mdb")).map(([k,l])=>`<button data-qsrc="${k}" aria-pressed="${src===k}">${l}</button>`).join("")}</div>
      ${src==="cat"?(()=>{const P=colList("pprod");const cq=(S.opt.qcq||"").toLowerCase();const H=cq?P.filter(p=>(p.code+" "+p.desc+" "+p.cat).toLowerCase().includes(cq)).slice(0,40):[];return `<input type="search" id="qcq" placeholder="ابحث في ${P.length} منتج بالكود أو الوصف" value="${esc(S.opt.qcq||"")}" style="margin-top:8px">
        ${H.length?`<div class="tbl" style="max-height:300px;overflow:auto"><table><tbody>${H.map(p=>`<tr><td class="ltr"><b>${esc(p.code)}</b></td><td>${esc(p.desc)}</td><td>${fmt(p.price,2)}</td><td><input type="number" value="1" min="0" step="any" data-cq="${esc(p.id)}" style="width:70px"></td><td><button class="btn sm pri" data-cadd="${esc(p.id)}">＋</button></td></tr>`).join("")}</tbody></table></div>`:cq?'<div class="small muted">لا توجد نتائج</div>':""}`})()
      :src==="stock"?ucPicker()
@@ -2495,6 +2495,8 @@ const CALC_TMPL={"project":"RFQ FOR DB AND MDB (VILLA A CLUSTER)","ref":"RD02-08
 /* ===== Calculation Sheet (RD02 layout) + fixed Offer Letter — projects (عرفان، نجف، مدير المبيعات) =====
    every save = a new record with a new sheet number (CS26-0001) and a new offer ref (RD02-08-R01); saved records never change */
 const isIrfan=u=>/عرفان|irfan/i.test(pname(u||(S.preview&&S.pvu)||S.uid)||"");
+const isNH=u=>/نجف|najaf|حمز|hamza/i.test(pname(u||(S.preview&&S.pvu)||S.uid)||"");
+const myCats=()=>isIrfan()?["MDB"]:isNH()?["United Products","HVAC"]:Q_CATS;
 const canCalc=r=>r==="sales_mgr"||r==="proj_head"||(r==="proj_member"&&isIrfan());
 /* only Irfan (and the sales manager) make / change calculation sheets; the head of projects only views Irfan's quotations */
 const canCalcEdit=r=>r==="sales_mgr"||(r==="proj_member"&&isIrfan());
@@ -2551,7 +2553,7 @@ function calcListHtml(role){const ro=!canCalcEdit(role);const q=(S.opt.cq||"").t
   return `<div dir="ltr" style="text-align:left"><div class="row">${ro?`<b style="align-self:center">Irfan's quotations — view only</b>`:`<button class="btn pri" id="cnew">＋ New Calculation Sheet</button>`}
      <input type="search" id="cq" placeholder="Search by sheet no., offer ref, project or customer" value="${esc(S.opt.cq||"")}" style="flex:1;min-width:180px">
      <label class="f">Salesperson<select id="csp"><option value="">All</option>${[...new Set(Lall.map(c=>c.sales||"-"))].sort().map(n=>`<option value="${esc(n)}" ${csp===n?"selected":""}>${esc(n==="-"?"(none)":n)} (${Lall.filter(c=>(c.sales||"-")===n).length})</option>`).join("")}</select></label>
-     <div class="seg" style="align-self:flex-end"><button data-cct="" aria-pressed="${!cct}">All</button>${Q_CATS.filter(k=>!isIrfan()||k==="MDB").map(k=>`<button data-cct="${k}" aria-pressed="${cct===k}">${k} (${Lall.filter(c=>(c.cat||"MDB")===k).length})</button>`).join("")}</div>
+     <div class="seg" style="align-self:flex-end"><button data-cct="" aria-pressed="${!cct}">All</button>${myCats().map(k=>`<button data-cct="${k}" aria-pressed="${cct===k}">${k} (${Lall.filter(c=>(c.cat||"MDB")===k).length})</button>`).join("")}</div>
      ${bys.length>1?`<label class="f">Prepared by<select id="cby"><option value="">All</option>${bys.map(u=>`<option value="${esc(u)}" ${by===u?"selected":""}>${esc(pname(u))}</option>`).join("")}</select></label>`:""}</div>
    <p class="small muted" style="margin:4px 0 10px">Every save gets a new offer number and is locked after that. A saved sheet can't be edited — «⧉ New offer from this» makes a new offer with a new number. Each record gives two PDFs: «🖨️ Calc PDF» (calculation sheet) and «📄 Offer PDF» (offer letter). ${L.length} records · ${fmt(tot,2)} SAR before VAT</p>
    ${L.length?`<div class="tbl"><table><thead><tr><th>Offer Ref</th><th>Salesperson</th><th>Date</th><th>Project</th><th>Customer</th><th>Panels</th><th>Before VAT</th><th>With VAT</th><th style="padding:2px 4px"><select id="cvf" style="font-weight:700;border:1px solid #9DB3D6;background:${cvf==="act"?"#fff":"#FFF4E0"};border-radius:6px;padding:4px 6px"><option value="act" ${cvf==="act"?"selected":""}>Status: Current (${Lv.filter(c=>!c.void).length})</option><option value="err" ${cvf==="err"?"selected":""}>Cancelled — error (${Lv.filter(c=>c.void).length})</option><option value="all" ${cvf==="all"?"selected":""}>All (${Lv.length})</option></select></th><th></th><th>Section</th><th>Prepared by</th><th>Saved at</th></tr></thead><tbody>
@@ -2622,7 +2624,7 @@ function calcView(app,n){pwCss();const role=myRole();if(!canCalcEdit(role)){S.na
      <label class="f">Salesperson (made for)<select data-ck="sales"><option value="">— select —</option>${[...new Set([...salesNames(),...(c.sales?[c.sales]:[])])].map(n=>`<option ${c.sales===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
      <label class="f">City<select data-ck="city"><option value="">— select —</option>${[...new Set([...C_CITIES,...(c.city?[c.city]:[])])].map(n=>`<option ${c.city===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
      <div class="f">Number${c.city&&c.sales?`<b class="ltr" style="font-size:17px;padding:6px 0">${esc(cNextIds(c).csno)}</b>`:`<span class="small muted" style="padding:6px 0">choose City + Salesperson</span>`}</div>
-     <label class="f">Section<select data-ck="cat">${Q_CATS.map(k=>`<option ${(c.cat||"MDB")===k?"selected":""}>${k}</option>`).join("")}</select></label>
+     ${(()=>{const mc=myCats();if(!mc.includes(c.cat||"MDB"))c.cat=mc[0];return mc.length===1?`<div class="f">Section<b class="ltr" style="font-size:16px;padding:8px 0">${esc(mc[0])}</b></div>`:`<label class="f">Section<select data-ck="cat">${mc.map(k=>`<option ${(c.cat||"MDB")===k?"selected":""}>${k}</option>`).join("")}</select></label>`})()}
      <label class="f">Unit price rounding (offer)<select data-ck="round"><option value="0" ${!cNum(c.round)?"selected":""}>No rounding</option><option value="1" ${cNum(c.round)===1?"selected":""}>Round up to 1 SAR</option><option value="10" ${cNum(c.round)===10?"selected":""}>Round up to 10 SAR</option></select></label></div>
     <label class="f">Notes For Project Estimation/Revision<textarea data-ck="notes" rows="2">${esc(c.notes||"")}</textarea></label></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
