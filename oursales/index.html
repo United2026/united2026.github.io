@@ -327,6 +327,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("daily").onSnapshot(s=>{S.daily=s.docs.map(d=>({id:d.id,...d.data()}));bgr()},()=>{});
   db.collection("elec").onSnapshot(s=>{S.elecDb=s.docs.map(d=>({id:d.id,...d.data()}));mergeElec();bgr()},()=>toast("تعذّر تحميل الكهربائيين"));
   render();
@@ -725,8 +726,8 @@ async function cardConfirm(br,M){
   if(!M.length)toast("ما قدر الذكاء الاصطناعي يحدد العميل — اختره من القائمة");
   const u=await custChooser(br,"اختر عميل الكارت");return u?{u,ai:false}:null}
 /* --- new card, automatic: live camera → front (auto crop) → back (auto crop) → AI links the customer (or offers to add a new one) --- */
-function cardCapture(br,grp){return new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:760px;width:calc(100% - 10px);padding:10px";document.body.append(d);
-  const st={step:"f",f:null,b:null,busy:"",stream:null,cam:null,msg:""};let fin=false;
+function cardCapture(br,grp,pre){return new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:760px;width:calc(100% - 10px);padding:10px";document.body.append(d);
+  const st={step:pre?"c":"f",f:null,b:null,busy:"",stream:null,cam:null,msg:""};let fin=false;
   const stop=()=>{if(st.stream){st.stream.getTracks().forEach(t=>t.stop());st.stream=null}};
   const end=v=>{if(fin)return;fin=true;stop();try{d.close()}catch(e){}d.remove();done(v)};d.addEventListener("close",()=>end(null));
   const startCam=async()=>{if(st.stream||st.cam===false)return;try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}},audio:false});st.cam=true}catch(e){st.cam=false}paint()};
@@ -737,7 +738,7 @@ function cardCapture(br,grp){return new Promise(done=>{const d=document.createEl
   const snap=()=>{const v=d.querySelector("video");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);process(c)};
   const thumb=side=>{const x=st[side];return x?`<div style="flex:1;min-width:0;text-align:center"><div class="small muted">${side==="f"?"الأمامي":"الخلفي"}</div><img src="${x.out.toDataURL("image/jpeg",.7)}" style="width:100%;max-height:210px;object-fit:contain;background:#000;border-radius:6px"><div class="row" style="justify-content:center;gap:4px"><button class="btn sm" data-rot="${side}" aria-label="تدوير">↻</button><button class="btn sm" data-ed="${side}">✂️ تعديل</button></div></div>`:""};
   const paint=()=>{const side=st.step==="f"||st.step==="b"?st.step:null;
-    d.innerHTML=`<div class="stack" style="gap:8px"><div class="row"><h2 style="margin:0;margin-inline-end:auto">🪪 كارت جديد — ${esc(brLabel(br))}</h2><button class="btn sm" id="ccx">إغلاق</button></div>
+    d.innerHTML=`<div class="stack" style="gap:8px"><div class="row"><h2 style="margin:0;margin-inline-end:auto">🪪 ${pre?"كارت من الرابط":"كارت جديد"} — ${esc(brLabel(br))}</h2><button class="btn sm" id="ccx">إغلاق</button></div>
      <div class="seg" style="pointer-events:none"><button aria-pressed="${st.step==="f"}">① الأمامي</button><button aria-pressed="${st.step==="b"}">② الخلفي</button><button aria-pressed="${st.step==="c"}">③ العميل</button></div>
      ${st.busy?`<div class="card" style="text-align:center;padding:18px"><b>${esc(st.busy)}</b></div>`:side?(st.cam?`<div style="position:relative;background:#000;border-radius:10px;overflow:hidden"><video autoplay playsinline muted style="width:100%;max-height:58vh;display:block;object-fit:contain"></video>
         <div style="position:absolute;inset:12% 8%;border:2px dashed rgba(255,255,255,.7);border-radius:12px;pointer-events:none"></div></div>
@@ -753,12 +754,17 @@ function cardCapture(br,grp){return new Promise(done=>{const d=document.createEl
     d.querySelectorAll("[data-ed]").forEach(b=>b.onclick=async()=>{const x=st[b.dataset.ed];const o=await scanEdit(x.src,"تعديل الحواف",x.P);if(o){x.out=o;paint()}})};
   /* step 3: save, read with AI, link automatically */
   let saved=null;
-  const finish=async()=>{stop();const box=()=>d.querySelector("#clink");const id="vc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const finish=async()=>{stop();const box=()=>d.querySelector("#clink");
+    if(pre){box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>⬇️ جاري فتح صور الكارت…</b></div>';
+      const ld=async sd=>{const u=await cardImg(pre.id,sd);if(!u)return null;const im=await new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=u});if(!im)return null;const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);return {out:c,src:c,P:null}};
+      st.f=await ld("f");st.b=pre.back?await ld("b"):null;paint();if(!st.f){box().innerHTML='<div class="card" style="color:var(--bad)">تعذّر فتح صورة الكارت</div>';return}
+      saved={...pre,pend:false};await S.db.doc("vcard/"+pre.id).set(saved)}
+    else{const id="vc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>⬆️ جاري حفظ الصور…</b></div>';
     let ex={};try{ex={...await cardUpload(id,"f",st.f.out)};if(st.b)ex={...ex,...await cardUpload(id,"b",st.b.out)}}catch(e){box().innerHTML='<div class="card" style="color:var(--bad)">تعذّر رفع الصور — تأكد من الاتصال وحاول مرة ثانية</div>';return}
-    saved={id,br,at:nowIso(),by:S.uid,back:!!st.b,oid:"",vn:"",nc:"",cname:"",city:"",rep:"",grps:grp?[grp]:[],...ex};await S.db.doc("vcard/"+id).set(saved);
+    saved={id,br,at:nowIso(),by:S.uid,back:!!st.b,oid:"",vn:"",nc:"",cname:"",city:"",rep:"",grps:grp?[grp]:[],...ex};await S.db.doc("vcard/"+id).set(saved)}
     box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>🤖 الذكاء الاصطناعي يقرأ الكارت ويدوّر العميل…</b><div class="small muted">أول مرة تاخذ شوي</div></div>';
-    const ai=await cardAI(br,[st.f.out,st.b&&st.b.out]);saved={...saved,ocr:(ai.text||"").slice(0,2000)};await S.db.doc("vcard/"+id).set(saved);
+    const ai=await cardAI(br,[st.f.out,st.b&&st.b.out]);saved={...saved,ocr:(ai.text||"").slice(0,2000)};await S.db.doc("vcard/"+saved.id).set(saved);
     let top=ai.M[0];let auto=top&&(ai.claude||top.s>=60)?top:null;
     if(!auto&&ai.text){const G=cardMatch(ai.text,allCustList(br));if(G[0]&&G[0].s>=60){auto={...G[0],why:(G[0].s>=100?"📞 رقم الجوال مطابق":"🔤 تطابق في الاسم")+" — عميل "+brLabel(G[0].u.br)};ai.M=[auto,...ai.M]}}
     if(auto)return linked(auto.u,true,ai);newCust(ai)};
@@ -768,19 +774,43 @@ function cardCapture(br,grp){return new Promise(done=>{const d=document.createEl
       ${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys)}</div>`:""}<div class="small">👤 المندوب: <b>${rep&&vReps()[rep]?esc(vR(rep).name):"—"}</b>${u.city?` · ${esc(u.city)}`:""}</div>${ai&&ai.M&&ai.M[0]&&ai.M[0].why?`<div class="small muted">${esc(ai.M[0].why)}</div>`:""}
       <div class="row"><button class="btn pri" id="cok">تمام ✓</button><button class="btn" id="cother">🔗 عميل ثاني</button><button class="btn" id="cnewc">🆕 عميل جديد</button></div></div>`;
     b.querySelector("#cok").onclick=()=>end(saved);b.querySelector("#cother").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#cnewc").onclick=()=>newCust(ai||{})};
-  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const repAuto=(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
+  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const lr=saved&&saved.linkRep&&reps.some(([k])=>k===saved.linkRep)?saved.linkRep:"";const repAuto=lr||(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
     b.innerHTML=`<div class="card stack" style="gap:8px;border:2px solid var(--warn,#d9a400)"><b style="font-size:17px">🆕 هذا عميل جديد — ما لقيناه في عملاء الفرع</b><div class="small muted">تبغى تضيفه كعميل جديد، أو تربطه يدوي بعميل موجود؟</div>
       ${sug.length?`<div class="small">يمكن يكون: ${sug.map((m,i)=>`<button class="btn sm" data-sg="${i}">${esc(m.u.n)}</button>`).join(" ")}</div>`:""}
       <label class="f">اسم العميل<input id="ncn" value="${esc(ai.shop||"")}" placeholder="اسم المحل أو الشركة"></label>
       <div class="row"><label class="f" style="flex:1">الجوال<input id="ncp" dir="ltr" value="${esc(ph)}"></label><label class="f" style="flex:1">المدينة<input id="ncc" value="${esc(ai.city||"")}"></label></div>
-      <label class="f">المندوب <span class="small muted">${repAuto?"(اخترناه تلقائياً"+(sug[0]?" من أقرب عميل":ai.city?" من المدينة":"")+")":""}</span><select id="ncr"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}" ${k===repAuto?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
+      <label class="f">المندوب <span class="small muted">${repAuto?"(اخترناه تلقائياً"+(lr?" — هو اللي أرسل الكارت":sug[0]?" من أقرب عميل":ai.city?" من المدينة":"")+")":""}</span><select id="ncr"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}" ${k===repAuto?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
       <div class="row"><button class="btn pri" id="ncadd">➕ إضافة العميل</button><button class="btn" id="ncman">🔗 ربط يدوي بعميل ثاني</button><button class="btn" id="nclater">لاحقاً</button></div></div>`;
     b.querySelectorAll("[data-sg]").forEach(x=>x.onclick=()=>linked(sug[+x.dataset.sg].u,false,null));
     b.querySelector("#ncman").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#nclater").onclick=()=>end(saved);
     b.querySelector("#ncadd").onclick=async()=>{const n=b.querySelector("#ncn").value.trim(),rep=b.querySelector("#ncr").value;if(!n)return toast("اكتب اسم العميل");if(!rep)return toast("اختر المندوب");
       const nid="nc"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const x={id:nid,br,n,ph:b.querySelector("#ncp").value.trim(),city:b.querySelector("#ncc").value.trim(),rep,at:nowIso(),by:S.uid,card:saved.id};
       try{await S.db.doc("vcust/"+nid).set(x);S.vcust={...(S.vcust||{}),[nid]:x};toast("انضاف العميل «"+n+"»");linked({k:"n:"+nid,n,vn:"",oid:"",nc:nid,city:x.city,ph:[x.ph],rep},false,null)}catch(e){toast("تعذّر الحفظ")}}};
-  paint();d.showModal();startCam()})}
+  paint();d.showModal();if(pre)finish();else startCam()})}
+/* --- link for a rep: he photographs cards from WhatsApp, they come only to this page --- */
+const CARDUP_BASE="https://oursales-sak2.onrender.com/cardup.html?t=";
+async function cardLinkDialog(br){if(await capUse("assets"))return toast("رابط المندوب يشتغل من التطبيق — افتح التطبيق وأرسل الرابط من هناك");if(!S.db||S.offline)return toast("يحتاج اتصال");
+  const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br).sort((a,b)=>a[1].name.localeCompare(b[1].name,"ar"));
+  const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";document.body.append(d);d.addEventListener("close",()=>d.remove());
+  const live=()=>Object.values(S.vclink||{}).filter(l=>l.br===br&&!l.off&&(!l.exp||Date.parse(l.exp)>Date.now())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const paint=(L)=>{const A=live();d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">🔗 رابط رفع الكروت — ${esc(brLabel(br))}</h2>
+    <p class="small muted" style="margin:0">ترسله للمندوب بالواتساب، يفتحه ويصوّر الكارت من قدّام ومن ورا (القص والتوضيح تلقائي). الكروت تجيك هنا بس، وهو ما يشوف غير صفحة الرفع. الرابط يشتغل 7 أيام ويقدر يرفع فيه أكثر من كارت.</p>
+    ${L?`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><b>✅ الرابط جاهز${L.repName?" — "+esc(L.repName):""}</b><input readonly value="${esc(CARDUP_BASE+L.tok)}" dir="ltr" id="cll" onfocus="this.select()">
+      <label class="f">جوال المندوب (اختياري)<input id="clph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></label>
+      <div class="row"><a class="btn pri" id="clwa" target="_blank" rel="noopener" style="text-decoration:none" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="clcp">📋 نسخ الرابط</button></div></div>`
+     :`<label class="f">المندوب<select id="clrep"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}">${esc(r.name)}</option>`).join("")}</select></label><div class="row"><button type="button" class="btn pri" id="clmk">🔗 إنشاء الرابط</button></div>`}
+    ${A.length?`<div class="stack" style="gap:4px"><b class="small">الروابط الشغالة</b>${A.map(l=>{const n=Object.values(S.vcard||{}).filter(c=>c.viaLink===l.tok).length;return `<div class="row small" style="gap:6px"><span style="flex:1">${esc(l.repName||"بدون مندوب")} · ${n} كارت · ينتهي ${esc(fd(String(l.exp||"").slice(0,10)))}</span><button type="button" class="btn sm" data-clsh="${l.tok}">📤</button><button type="button" class="btn sm" data-cloff="${l.tok}">⛔ إيقاف</button></div>`}).join("")}</div>`:""}
+    <div class="row"><button class="btn">إغلاق</button></div></form>`;
+    const g=q=>d.querySelector(q);
+    if(g("#clmk"))g("#clmk").onclick=async()=>{const rep=g("#clrep").value;if(!rep&&reps.length)return toast("اختر المندوب");const a=new Uint8Array(16);crypto.getRandomValues(a);const tok=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+      const l={tok,br,brName:brLabel(br),rep,repName:rep?vR(rep).name:"",at:nowIso(),by:S.uid,exp:new Date(Date.now()+7*864e5).toISOString()};
+      try{await S.db.doc("vclink/"+tok).set(l);S.vclink={...(S.vclink||{}),[tok]:l};paint(l)}catch(e){toast("تعذّر إنشاء الرابط")}};
+    if(L){const msg=()=>`السلام عليكم${L.repName?" "+L.repName:""}، صوّر كروت ${br==="PJ"?"المقاولين":"المحلات"} اللي تزورها من هذا الرابط (الوجه الأمامي والخلفي):\n${CARDUP_BASE+L.tok}`;
+      const upd=()=>{const p=waPhone(g("#clph").value);g("#clwa").href="https://wa.me/"+(p.length>=11?p:"")+"?text="+encodeURIComponent(msg())};upd();g("#clph").oninput=upd;
+      g("#clcp").onclick=async()=>{try{await navigator.clipboard.writeText(CARDUP_BASE+L.tok);toast("تم نسخ الرابط")}catch(e){g("#cll").select();document.execCommand("copy");toast("تم النسخ")}}}
+    d.querySelectorAll("[data-clsh]").forEach(b=>b.onclick=()=>paint(S.vclink[b.dataset.clsh]));
+    d.querySelectorAll("[data-cloff]").forEach(b=>b.onclick=async()=>{if(!confirm("توقف هذا الرابط؟ المندوب ما يقدر يرفع فيه بعدها."))return;const l={...S.vclink[b.dataset.cloff],off:true};try{await S.db.doc("vclink/"+l.tok).set(l);S.vclink[l.tok]=l;paint(L&&L.tok===l.tok?null:L)}catch(e){toast("تعذّر")}})};
+  paint(null);d.showModal()}
 /* --- PDF of a set of cards: name on top, front and back side by side, three cards a page --- */
 function txtImg(lines,w){const c=document.createElement("canvas");c.width=w;c.height=26*lines.length+14;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.direction="rtl";x.textAlign="right";
   lines.forEach((l,i)=>{x.font=(i?"400 18px":"700 22px")+" system-ui,Tahoma,Arial";x.fillStyle=i?"#555":"#111";x.fillText(l,w-6,24+i*26)});return c}
@@ -804,15 +834,16 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
   const g=S.opt.cgrp||"",q=S.opt.cq||"",sel=S.opt.csel||(S.opt.csel=new Set());
   const V=K.filter(c=>(!g||(g==="__none"?!(c.grps||[]).length:(c.grps||[]).includes(g)))&&(!q||vNorm((c.cname||"")+" "+(c.city||"")).includes(vNorm(q))));
   app.innerHTML=`<div class="stack"><h1>🪪 كروت ${esc(brLabel(br))}</h1>
-   <div class="row"><button class="btn pri" id="cnew">📷 كارت جديد</button><input type="search" id="cq" placeholder="ابحث باسم العميل" value="${esc(q)}" style="flex:1;min-width:160px"></div>
+   ${K.some(c=>c.pend)?`<div class="card row" style="border:2px solid var(--warn,#d9a400);gap:8px"><b style="flex:1">📩 وصلتك ${K.filter(c=>c.pend).length} كروت من رابط المندوب — راجعها عشان الذكاء الاصطناعي يربطها بالعملاء</b><button class="btn pri" id="cpend">⚙️ مراجعة الكروت</button></div>`:""}
+   <div class="row"><button class="btn pri" id="cnew">📷 كارت جديد</button><button class="btn" id="clinkup">🔗 إرسال لنك</button><input type="search" id="cq" placeholder="ابحث باسم العميل" value="${esc(q)}" style="flex:1;min-width:160px"></div>
    <div class="row"><span class="small muted">المجموعات:</span><div class="seg"><button data-cg="" aria-pressed="${!g}">الكل (${K.length})</button>${grps.map(x=>`<button data-cg="${esc(x)}" aria-pressed="${g===x}">📁 ${esc(x)} (${K.filter(c=>(c.grps||[]).includes(x)).length})</button>`).join("")}<button data-cg="__none" aria-pressed="${g==="__none"}">بدون مجموعة</button></div></div>
    <div class="row"><span class="small muted">${sel.size?`محدد ${sel.size}`:"حدد كروت (☑) لتضيفها لمجموعة أو تطلعها PDF"}</span><button class="btn sm" id="csall">☑ تحديد الظاهر</button>${sel.size?`<button class="btn sm" id="csnone">إلغاء التحديد</button><button class="btn sm" id="cgadd">📁 إضافة لمجموعة</button><button class="btn sm" id="cgrem">➖ إزالة من المجموعة</button>`:""}
     <button class="btn sm" id="cpdf">⬇️ PDF</button><button class="btn sm" id="cshare">📤 إرسال PDF</button></div>
    <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${V.map(c=>`<div class="tile" style="align-items:stretch;gap:6px;cursor:default">
       <div class="row" style="align-items:flex-start;gap:6px"><input type="checkbox" data-csel="${c.id}" ${sel.has(c.id)?"checked":""} style="width:auto;margin-top:4px"><div style="flex:1"><b style="color:${c.vn?"var(--ok)":"var(--ink)"}">${c.cname?(c.vn?"📋 ":"")+esc(c.cname):'<span style="color:var(--bad)">غير مربوط بعميل</span>'}</b>${c.city?`<div class="small muted">${esc(c.city)}</div>`:""}
-       ${c.rep&&vReps()[c.rep]?`<div class="small">👤 ${esc(vR(c.rep).name)}</div>`:""}${c.nc?'<div class="small" style="color:var(--warn,#d9a400)">🆕 عميل جديد</div>':""}<div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
+       ${c.rep&&vReps()[c.rep]?`<div class="small">👤 ${esc(vR(c.rep).name)}</div>`:""}${c.nc?'<div class="small" style="color:var(--warn,#d9a400)">🆕 عميل جديد</div>':""}${c.viaLink?`<div class="small" style="color:${c.pend?"var(--warn,#d9a400)":"var(--muted,#888)"}">📩 من رابط ${esc(c.linkRepName||"المندوب")}${c.pend?" — بانتظار المراجعة":""}</div>`:""}<div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(c.by==="link"?(c.linkRepName||"المندوب"):pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap"><img data-cimg="${c.id}_f" alt="الوجه الأمامي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"><img data-cimg="${c.id}_b" alt="الوجه الخلفي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"></div>
-      <div class="row" style="gap:4px"><button class="btn sm" data-cview="${c.id}">👁 عرض</button><button class="btn sm" data-clink="${c.id}">🔗 ${c.cname?"تغيير العميل":"ربط بعميل"}</button><button class="btn sm" data-cback="${c.id}">📷 ${c.back?"إعادة الخلفي":"صوّر الخلفي"}</button><button class="btn sm" data-cwa="${c.id}">🟢 واتساب</button><button class="btn sm" data-cdel="${c.id}" aria-label="حذف الكارت">🗑</button></div></div>`).join("")||'<div class="empty">ما فيه كروت بعد — اضغط «📷 كارت جديد»</div>'}</div></div>`;
+      <div class="row" style="gap:4px">${c.pend?`<button class="btn sm pri" data-crev="${c.id}">⚙️ مراجعة</button>`:""}<button class="btn sm" data-cview="${c.id}">👁 عرض</button><button class="btn sm" data-clink="${c.id}">🔗 ${c.cname?"تغيير العميل":"ربط بعميل"}</button><button class="btn sm" data-cback="${c.id}">📷 ${c.back?"إعادة الخلفي":"صوّر الخلفي"}</button><button class="btn sm" data-cwa="${c.id}">🟢 واتساب</button><button class="btn sm" data-cdel="${c.id}" aria-label="حذف الكارت">🗑</button></div></div>`).join("")||'<div class="empty">ما فيه كروت بعد — اضغط «📷 كارت جديد»</div>'}</div></div>`;
   app.querySelectorAll("[data-cimg]").forEach(im=>{const [id,s]=im.dataset.cimg.split(/_(?=[fb]$)/);const c=S.vcard[id];if(s==="b"&&!c.back){im.replaceWith(Object.assign(document.createElement("div"),{className:"small muted",style:"width:50%;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:6px",textContent:"بدون خلفي"}));return}cardImg(id,s).then(u=>{if(u)im.src=u})});
   const R_=()=>render();
   $("#cq").oninput=e=>{S.opt.cq=e.target.value;clearTimeout(window._cqT);window._cqT=setTimeout(()=>{const p=e.target.selectionStart;R_();const x=$("#cq");if(x){x.focus();try{x.setSelectionRange(p,p)}catch(_){}}},350)};
@@ -839,6 +870,9 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
     try{await cardRemoveImgs(c);await S.db.doc("vcard/"+c.id).delete();sel.delete(c.id);toast("انحذف الكارت")}catch(e){toast("تعذّر الحذف")}});
   app.querySelectorAll("[data-cback]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cback];const f=await pickPhoto();if(!f)return;const o=await scanEdit(f,"الوجه الخلفي");if(!o)return;
     try{const ex=await cardUpload(c.id,"b",o);await save({...S.vcard[c.id]||c,...ex,back:true});toast("انحفظ الوجه الخلفي")}catch(e){toast("تعذّر الحفظ")}});
+  $("#clinkup").onclick=()=>cardLinkDialog(br);
+  app.querySelectorAll("[data-crev]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.crev];if(c){await cardCapture(br,"",c);R_()}});
+  if($("#cpend"))$("#cpend").onclick=async()=>{for(const c of K.filter(c=>c.pend)){const cur=S.vcard[c.id];if(!cur||!cur.pend)continue;const r=await cardCapture(br,"",cur);if(r===null)break}R_()};
   $("#cnew").onclick=async()=>{if(!S.db||S.offline)return toast("التصوير يحتاج اتصال");await cardCapture(br,g&&g!=="__none"?g:"");R_()};
 }
 

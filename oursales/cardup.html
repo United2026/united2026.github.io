@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رفع كروت المحلات — United</title><meta name="theme-color" content="#1F4E79"><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#F3F6FA;font-family:system-ui,Tahoma,sans-serif;color:#1d2733}.wrap{max-width:720px;margin:auto;padding:14px}
+.top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top img{height:40px}.top b{font-size:17px}.muted{color:#6b7785}.small{font-size:13px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:14px 0}
+h2{margin:0 0 10px;font-size:18px}.stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #cfd8e3;background:#fff;color:#1d2733;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn.pri{background:#1F4E79;border-color:#1F4E79;color:#fff}.btn.big{font-size:19px;padding:16px 22px;width:100%}.btn:disabled{opacity:.6}.btn.sm{font-size:14px;padding:6px 10px}
+.steps{display:flex;gap:6px}.steps span{flex:1;text-align:center;padding:8px 4px;border-radius:9px;background:#e8edf3;font-weight:700;font-size:14px;color:#6b7785}.steps span.on{background:#1F4E79;color:#fff}
+.prev{display:flex;gap:8px}.prev>div{flex:1;min-width:0;text-align:center}.prev img{width:100%;max-height:220px;object-fit:contain;background:#111;border-radius:8px}
+dialog{border:0;border-radius:14px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(0,0,0,.5)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:15px;max-width:90%}
+.ok{border:2px solid #1E7B3E}.bad{color:#B42318}
+</style></head><body><div class="wrap">
+<div class="top"><img src="img/logo.png" alt="United"><div style="flex:1"><b>رفع كروت المحلات</b><div class="muted small" id="who">شركة المصنع المتحد للمستلزمات الكهربائية</div></div></div>
+<div id="main" class="card"><b>⏳ جاري الفتح…</b></div>
+</div>
+<script src="api.js"></script>
+<script>
+"use strict";
+const S={};const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
+/* ===== كروت المحلات: scanner, AI reading (OCR + matching), link to customer, groups, PDF ===== */
+const CARD_OCR_LIB="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+const _cimg={};
+const capUse=async k=>{try{return window.claude&&await claude.use(k)}catch(e){return null}};
+function cardImg(id,side){const k=id+"_"+side;if(_cimg[k])return _cimg[k];const c=(S.vcard||{})[id]||{},aid=c[side+"A"];if(aid)return _cimg[k]=Promise.resolve("/_blob/"+aid);
+  _cimg[k]=fetch("api/cardimg?id="+encodeURIComponent(id)+"&s="+side).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{delete _cimg[k];return ""});return _cimg[k]}
+/* returns the fields to keep on the card: {fA|bA: asset id} in Claude, {} in the app (file on the server) */
+async function cardUpload(id,side,canvas){const data=canvas.toDataURL("image/jpeg",.82);const A=await capUse("assets");
+  if(A){const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.82));const up=await A.upload(blob);_cimg[id+"_"+side]=Promise.resolve(up.url||("/_blob/"+up.id));return {[side+"A"]:up.id}}
+  const r=await fetch("api/cardimg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,s:side,data})});if(!r.ok)throw new Error("upload");
+  _cimg[id+"_"+side]=Promise.resolve(data);return {}}
+async function cardRemoveImgs(c){const A=await capUse("assets");if(A){for(const k of ["fA","bA"])if(c[k])try{await A.delete(c[k])}catch(e){}return}
+  await fetch("api/cardimg/del",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id})})}
+/* --- scanner: find the card's four corners, straighten it, make it crisp --- */
+function scanLoad(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=2000,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=no;im.src=u})}
+function scanRotate(c){const r=document.createElement("canvas");r.width=c.height;r.height=c.width;const x=r.getContext("2d");x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return r}
+function scanDetect(c){const S0=360,s=Math.min(1,S0/Math.max(c.width,c.height)),w=Math.max(2,Math.round(c.width*s)),h=Math.max(2,Math.round(c.height*s));
+  const t=document.createElement("canvas");t.width=w;t.height=h;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const R=[],G=[],B=[];for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){if(xx>3&&xx<w-4&&yy>3&&yy<h-4)continue;const i=(yy*w+xx)*4;R.push(d[i]);G.push(d[i+1]);B.push(d[i+2])}
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};const mr=med(R),mg=med(G),mb=med(B);
+  const D=new Uint16Array(w*h),hist=new Array(256).fill(0);for(let i=0;i<w*h;i++){const v=Math.abs(d[i*4]-mr)+Math.abs(d[i*4+1]-mg)+Math.abs(d[i*4+2]-mb);D[i]=v;hist[Math.min(255,v/3|0)]++}
+  let tot=w*h,sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=20;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=i}}
+  th=Math.max(th,10);const M=new Uint8Array(w*h);for(let i=0;i<w*h;i++)M[i]=D[i]/3>th?2:D[i]/3>Math.max(8,th*.35)?1:0;
+  const L=new Int32Array(w*h);let bestId=0,bestN=0,lab=0;const q=new Int32Array(w*h);
+  for(let i=0;i<w*h;i++){if(M[i]!==2||L[i])continue;lab++;let qh=0,qt=0,n=0;q[qt++]=i;L[i]=lab;while(qh<qt){const p=q[qh++];n++;const px=p%w,py=(p/w)|0;
+      if(px>0&&M[p-1]&&!L[p-1]){L[p-1]=lab;q[qt++]=p-1}if(px<w-1&&M[p+1]&&!L[p+1]){L[p+1]=lab;q[qt++]=p+1}if(py>0&&M[p-w]&&!L[p-w]){L[p-w]=lab;q[qt++]=p-w}if(py<h-1&&M[p+w]&&!L[p+w]){L[p+w]=lab;q[qt++]=p+w}}
+    if(n>bestN){bestN=n;bestId=lab}}
+  const fb=()=>{const m=.04;return [[c.width*m,c.height*m],[c.width*(1-m),c.height*m],[c.width*(1-m),c.height*(1-m)],[c.width*m,c.height*(1-m)]]};
+  if(bestN<w*h*.08)return fb();
+  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
+  for(let i=0;i<w*h;i++){if(L[i]!==bestId)continue;const px=i%w,py=(i/w)|0,a=px+py,b=px-py;if(a<tl[2])tl=[px,py,a];if(a>br[2])br=[px,py,a];if(b>tr[2])tr=[px,py,b];if(b<bl[2])bl=[px,py,b]}
+  return [tl,tr,br,bl].map(p=>[p[0]/s,p[1]/s])}
+function homography(src,dst){const A=[],bb=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);bb.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);bb.push(v)}
+  const n=8;for(let i=0;i<n;i++){let mx=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[mx][i]))mx=r;[A[i],A[mx]]=[A[mx],A[i]];[bb[i],bb[mx]]=[bb[mx],bb[i]];
+    for(let r=0;r<n;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let k=i;k<n;k++)A[r][k]-=f*A[i][k];bb[r]-=f*bb[i]}}
+  const h=bb.map((v,i)=>v/A[i][i]);return [...h,1]}
+function scanWarp(c,P){const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(P[0],P[1]),dd(P[3],P[2])),H=Math.max(dd(P[0],P[3]),dd(P[1],P[2]));
+  const k=1200/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);
+  const Hm=homography([[0,0],[W,0],[W,H],[0,H]],P);const sx=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height),S_=sx.data,cw=c.width,ch=c.height;
+  const o=document.createElement("canvas");o.width=W;o.height=H;const ox=o.getContext("2d");const od=ox.createImageData(W,H),O=od.data;
+  for(let v=0;v<H;v++)for(let u=0;u<W;u++){const z=Hm[6]*u+Hm[7]*v+1,x=(Hm[0]*u+Hm[1]*v+Hm[2])/z,y=(Hm[3]*u+Hm[4]*v+Hm[5])/z;const x0=Math.max(0,Math.min(cw-2,x|0)),y0=Math.max(0,Math.min(ch-2,y|0)),fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0));
+    const i00=(y0*cw+x0)*4,i10=i00+4,i01=i00+cw*4,i11=i01+4,j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++)O[j+ch_]=(S_[i00+ch_]*(1-fx)+S_[i10+ch_]*fx)*(1-fy)+(S_[i01+ch_]*(1-fx)+S_[i11+ch_]*fx)*fy;O[j+3]=255}
+  // clearer: stretch each colour channel (1%–99%) and sharpen lightly
+  // no shadow: estimate the light falling on the card (bright paper, max-filter over a wide area, then blur) and even it out
+  {const f=8,sw=Math.max(4,Math.ceil(W/f)),sh=Math.max(4,Math.ceil(H/f)),Lm=new Float32Array(sw*sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let mx=0;for(let yy=y*f;yy<Math.min(H,y*f+f);yy+=2)for(let xx=x*f;xx<Math.min(W,x*f+f);xx+=2){const j=(yy*W+xx)*4,l=O[j]*.3+O[j+1]*.59+O[j+2]*.11;if(l>mx)mx=l}Lm[y*sw+x]=mx}
+    const R=Math.max(2,Math.round(Math.min(sw,sh)/5)),tmp=new Float32Array(sw*sh),D2=new Float32Array(sw*sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let k=Math.max(0,x-R);k<=Math.min(sw-1,x+R);k++)m=Math.max(m,Lm[y*sw+k]);tmp[y*sw+x]=m}
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let k=Math.max(0,y-R);k<=Math.min(sh-1,y+R);k++)m=Math.max(m,tmp[k*sw+x]);D2[y*sw+x]=m}
+    for(let pass=0;pass<3;pass++){for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let k=Math.max(0,x-R);k<=Math.min(sw-1,x+R);k++){s+=D2[y*sw+k];n++}tmp[y*sw+x]=s/n}
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let k=Math.max(0,y-R);k<=Math.min(sh-1,y+R);k++){s+=tmp[k*sw+x];n++}D2[y*sw+x]=s/n}}
+    let ref=0;for(let i=0;i<D2.length;i++)if(D2[i]>ref)ref=D2[i];ref=Math.max(ref,1);
+    for(let v=0;v<H;v++){const fy=Math.min(sh-1.001,Math.max(0,v/f-.5)),y0=fy|0,ty=fy-y0;for(let u=0;u<W;u++){const fx=Math.min(sw-1.001,Math.max(0,u/f-.5)),x0=fx|0,tx=fx-x0;
+      const il=(D2[y0*sw+x0]*(1-tx)+D2[y0*sw+x0+1]*tx)*(1-ty)+(D2[(y0+1)*sw+x0]*(1-tx)+D2[(y0+1)*sw+x0+1]*tx)*ty;const gn=Math.min(1.9,Math.max(1,ref/Math.max(il,1)));if(gn<1.01)continue;
+      const j=(v*W+u)*4;for(let c=0;c<3;c++)O[j+c]=Math.min(255,O[j+c]*gn)}}}
+  {const hi=new Array(256).fill(0),n=W*H;for(let i=0;i<O.length;i+=4)hi[(O[i]*.3+O[i+1]*.59+O[i+2]*.11)|0]++;let a=0,lo=0,up=255;for(let i=0;i<256;i++){a+=hi[i];if(a>n*.005){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hi[i];if(a>n*.005){up=i;break}}
+    if(up-lo<110)lo=Math.max(0,up-110);const r=Math.max(1,up-lo);for(let i=0;i<O.length;i+=4)for(let ch_=0;ch_<3;ch_++)O[i+ch_]=Math.max(0,Math.min(255,(O[i+ch_]-lo)*255/r))}
+  const C=new Uint8ClampedArray(O);for(let v=1;v<H-1;v++)for(let u=1;u<W-1;u++){const j=(v*W+u)*4;for(let ch_=0;ch_<3;ch_++){const s5=5*C[j+ch_]-C[j-4+ch_]-C[j+4+ch_]-C[j-W*4+ch_]-C[j+W*4+ch_];O[j+ch_]=Math.max(0,Math.min(255,C[j+ch_]*.45+s5*.55))}}
+  ox.putImageData(od,0,0);return o}
+/* automatic: OpenCV finds the card (best card-shaped 4-corner outline, nearest the middle), then straighten + clean; falls back to the colour detector */
+const _js={};const loadJs=src=>_js[src]||(_js[src]=new Promise((ok,no)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=()=>{delete _js[src];no(new Error("load"))};document.head.append(x)}));
+async function cvLib(){await loadJs("https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js");const t0=Date.now();let asked=false;
+  while(!(window.cv&&window.cv.Mat&&window.cv.imread)){if(window.cv&&typeof window.cv.then==="function"&&!asked){asked=true;window.cv.then(m=>{if(m&&m.Mat){try{delete m.then}catch(e){}window.cv=m}})}if(Date.now()-t0>60000)throw new Error("cv");await new Promise(r=>setTimeout(r,150))}return window.cv}
+const orderPts=p=>{const cx=p.reduce((a,q)=>a+q[0],0)/4,cy=p.reduce((a,q)=>a+q[1],0)/4;const o=[...p].sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));let k=0;o.forEach((q,i)=>{if(q[0]+q[1]<o[k][0]+o[k][1])k=i});return [0,1,2,3].map(i=>o[(k+i)%4])};
+function cvQuad(cv,canvas){const k=Math.min(1,900/Math.max(canvas.width,canvas.height));const sm=document.createElement("canvas");sm.width=Math.round(canvas.width*k);sm.height=Math.round(canvas.height*k);sm.getContext("2d").drawImage(canvas,0,0,sm.width,sm.height);
+  const A=sm.width*sm.height,cx=sm.width/2,cy=sm.height/2,diag=Math.hypot(cx,cy);let best=null;
+  const consider=(pts,a,bonus)=>{const [tl,tr,br,bl]=orderPts(pts);const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);const w=(d(tl,tr)+d(bl,br))/2,h=(d(tl,bl)+d(tr,br))/2;if(w<20||h<20)return;
+    const ar=Math.max(w,h)/Math.min(w,h);const mx=pts.reduce((s,p)=>s+p[0],0)/4,my=pts.reduce((s,p)=>s+p[1],0)/4;const dc=Math.hypot(mx-cx,my-cy)/diag;
+    const edge=pts.some(p=>p[0]<sm.width*.015||p[0]>sm.width*.985||p[1]<sm.height*.015||p[1]>sm.height*.985);const sc=(a/A)*(1-0.7*dc)*(ar>1.2&&ar<2.3?1.4:ar<3?0.9:0.4)*bonus*(edge?0.25:1);if(!best||sc>best.sc)best={sc,pts,sure:!edge&&ar>1.25&&ar<2.2&&a/A>0.1&&bonus>=0.8}};
+  const src=cv.imread(sm),bl=new cv.Mat();cv.GaussianBlur(src,bl,new cv.Size(5,5),0);
+  const scan=(e,bonus)=>{const cs=new cv.MatVector(),hh=new cv.Mat();cv.findContours(e,cs,hh,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+    for(let i=0;i<cs.size();i++){const c=cs.get(i);const a=cv.contourArea(c);if(a>=A*0.04&&a<=A*0.98){const hu=new cv.Mat();cv.convexHull(c,hu,false,true);const p=cv.arcLength(hu,true),ap=new cv.Mat();cv.approxPolyDP(hu,ap,0.02*p,true);
+        if(ap.rows===4){const pts=[];for(let j=0;j<4;j++)pts.push([ap.data32S[j*2],ap.data32S[j*2+1]]);consider(pts,a,bonus)}
+        else if(a>=A*0.08){const r=cv.minAreaRect(hu);consider(cv.RotatedRect.points(r).map(q=>[q.x,q.y]),a,0.6)}
+        ap.delete();hu.delete()}c.delete()}cs.delete();hh.delete()};
+  const ch=new cv.MatVector();cv.split(bl,ch);const e=cv.Mat.zeros(sm.height,sm.width,cv.CV_8UC1),t=new cv.Mat();for(let i=0;i<3;i++){cv.Canny(ch.get(i),t,30,110);cv.bitwise_or(e,t,e)}
+  const kr=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5));cv.morphologyEx(e,e,cv.MORPH_CLOSE,kr,new cv.Point(-1,-1),2);scan(e,1);
+  {const g2=new cv.Mat(),e2=new cv.Mat();cv.cvtColor(bl,g2,cv.COLOR_RGBA2GRAY);cv.Canny(g2,e2,8,40);cv.morphologyEx(e2,e2,cv.MORPH_CLOSE,kr,new cv.Point(-1,-1),3);scan(e2,0.85);g2.delete();e2.delete()}
+  const g=new cv.Mat();cv.cvtColor(bl,g,cv.COLOR_RGBA2GRAY);cv.threshold(g,t,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU);scan(t,0.9);cv.bitwise_not(t,t);scan(t,0.8);
+  [src,bl,e,t,kr,g].forEach(m=>m.delete());ch.delete();if(!best)return null;const P=orderPts(best.pts).map(q=>[q[0]/k,q[1]/k]);P.sure=best.sure;return P}
+/* photo canvas → {src, P, out}: corners found by OpenCV (or the colour detector), straightened, cleaned, laid landscape */
+function scanFlip(c){const r=document.createElement("canvas");r.width=c.width;r.height=c.height;const x=r.getContext("2d");x.translate(c.width,c.height);x.rotate(Math.PI);x.drawImage(c,0,0);return r}
+/* is the card upside down? read it both ways round and keep the way the text reader is more sure of */
+async function autoOrient(c){try{const w=await Promise.race([ocrWorker(),new Promise((_,no)=>setTimeout(()=>no(0),45000))]);const k=Math.min(1,1000/c.width),sm=document.createElement("canvas");sm.width=Math.round(c.width*k);sm.height=Math.round(c.height*k);sm.getContext("2d").drawImage(c,0,0,sm.width,sm.height);
+  const score=async x=>{const r=await w.recognize(x);const W=((r.data&&r.data.words)||[]).filter(q=>q.text&&q.text.replace(/[^\p{L}\p{N}]/gu,"").length>=2);return W.reduce((a,q)=>a+q.confidence*Math.min(6,q.text.length),0)};
+  const a=await score(sm),b=await score(scanFlip(sm));return b>a*1.25+20?scanFlip(c):c}catch(e){return c}}
+async function autoScan(src){let P=null;try{const cv=await cvLib();P=cvQuad(cv,src)}catch(e){}const sure=!!(P&&P.sure);if(!P)P=scanDetect(src);let out=scanWarp(src,P);if(out.height>out.width*1.15)out=scanRotate(out);out=await autoOrient(out);return {src,P,out,sure}}
+/* editor: the photo with four handles the user can drag; ↻ turns it; ✓ straightens and cleans it */
+function scanEdit(file,title,P0){return new Promise(async(done)=>{let src;try{src=file instanceof HTMLCanvasElement?file:await scanLoad(file)}catch(e){toast("تعذّر فتح الصورة");return done(null)}
+  let P=P0||scanDetect(src);const d=document.createElement("dialog");d.style.cssText="max-width:760px;width:calc(100% - 16px);padding:12px";
+  d.innerHTML=`<div class="stack" style="gap:8px"><h2 style="margin:0">${esc(title)}</h2><p class="small muted" style="margin:0">حرّك النقاط الأربع على زوايا الكارت إذا ما ضبطت تلقائياً، وبعدين اضغط ✓.</p>
+   <div style="position:relative;touch-action:none;background:#000;border-radius:8px;overflow:hidden"><canvas id="sc" style="display:block;width:100%;height:auto"></canvas><canvas id="so" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+   <div class="row"><button class="btn pri" id="sok">✓ قص وتوضيح</button><button class="btn" id="srot">↻ تدوير</button><button class="btn" id="sauto">🎯 كشف تلقائي</button><button class="btn" id="sfull">⬜ الصورة كاملة</button><button class="btn" id="sx">إلغاء</button></div></div>`;
+  document.body.append(d);d.showModal();const cv=d.querySelector("#sc"),ov=d.querySelector("#so");
+  const draw=()=>{cv.width=src.width;cv.height=src.height;cv.getContext("2d").drawImage(src,0,0);ov.width=src.width;ov.height=src.height;const x=ov.getContext("2d");x.clearRect(0,0,ov.width,ov.height);
+    const r=Math.max(src.width,src.height)/40;x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.rect(0,0,ov.width,ov.height);x.moveTo(P[0][0],P[0][1]);for(const p of [P[3],P[2],P[1]])x.lineTo(p[0],p[1]);x.closePath();x.fill("evenodd");
+    x.strokeStyle="#22c55e";x.lineWidth=r/4;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();
+    P.forEach(p=>{x.fillStyle="#22c55e";x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(p[0],p[1],r/2.5,0,7);x.fill()})};
+  draw();let drag=-1;const pos=e=>{const b=ov.getBoundingClientRect();return [(e.clientX-b.left)*ov.width/b.width,(e.clientY-b.top)*ov.height/b.height]};
+  ov.onpointerdown=e=>{const p=pos(e);let bi=-1,bd=1e9;P.forEach((q,i)=>{const dd=Math.hypot(q[0]-p[0],q[1]-p[1]);if(dd<bd){bd=dd;bi=i}});if(bd<Math.max(ov.width,ov.height)/6){drag=bi;ov.setPointerCapture(e.pointerId)}};
+  ov.onpointermove=e=>{if(drag<0)return;const p=pos(e);P[drag]=[Math.max(0,Math.min(ov.width,p[0])),Math.max(0,Math.min(ov.height,p[1]))];draw()};ov.onpointerup=()=>{drag=-1};
+  d.querySelector("#srot").onclick=()=>{src=scanRotate(src);P=scanDetect(src);draw()};d.querySelector("#sauto").onclick=()=>{P=scanDetect(src);draw()};
+  d.querySelector("#sfull").onclick=()=>{P=[[0,0],[src.width,0],[src.width,src.height],[0,src.height]];draw()};
+  let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end(null));d.querySelector("#sx").onclick=()=>end(null);
+  d.querySelector("#sok").onclick=async e=>{e.target.disabled=true;e.target.textContent="جاري التوضيح…";await new Promise(r=>setTimeout(r,30));let o=scanWarp(src,P);if(o.height>o.width*1.15)o=scanRotate(o);end(o)}})}
+function pickPhoto(){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>ok(i.files[0]||null);i.click()})}
+/* --- AI reading: read the card's text (Arabic + English), then match phones and names against the branch's customers --- */
+let _ocr=null;function ocrWorker(){if(_ocr)return _ocr;_ocr=(async()=>{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CARD_OCR_LIB;s.onload=ok;s.onerror=no;document.head.append(s)});
+  return Tesseract.createWorker(["ara","eng"],1,{langPath:"https://tessdata.projectnaptha.com/4.0.0_fast"})})().catch(e=>{_ocr=null;throw e});return _ocr}
+async function cardRead(canvases){const w=await ocrWorker();let t="";for(const c of canvases){if(!c)continue;const r=await w.recognize(c);t+="\n"+(r.data.text||"")}return t.trim()}
+const CSTOP=new Set(["مؤسسه","موسسه","شركه","محل","محلات","للتجاره","التجاريه","تجاريه","للادوات","الكهربائيه","الكهربائيات","للكهرباء","كهرباء","والمقاولات","للمقاولات","المحدوده","وشركاه","وشريكه","للاناره","الاناره","لمواد","البناء","التجاره","ادوات","كهربائيه","trading","est","establishment","company","co","electric","electrical","electricals","ltd","for","and","the","lighting"]);
+const cNorm=t=>String(t||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const cToks=t=>cNorm(t).split(/[^a-zء-ي0-9]+/).map(w=>w.replace(/^ال(?=..)/,"")).filter(w=>w.length>=3&&!CSTOP.has(w)&&!CSTOP.has("ال"+w));
+function brCustList(br){const o=vMerge(br),linked=new Set(o.cust.filter(c=>c.oid).map(c=>String(c.oid))),tN=new Set(o.cust.map(c=>vNorm(c.n)));const L=[];
+  o.cust.forEach(c=>{const x=c.oid?vSys(c.oid):null;L.push({k:"t:"+c.n,n:c.n,vn:c.n,oid:c.oid?String(c.oid):"",sys:x?x[1]:"",city:c.city||"",ph:[...c.ct.map(z=>z[1]),...(c.oid?vSysCt(c.oid).map(z=>z[1]):[])]})});
+  Object.entries(vReps()||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const id=String(x[0]);if(linked.has(id)||tN.has(vNorm(x[1]))||L.some(u=>u.oid===id))return;L.push({k:"o:"+id,n:x[1],vn:"",oid:id,sys:"",city:x[2]||"",ph:vSysCt(id).map(z=>z[1])})})});
+  Object.values(S.vcust||{}).filter(x=>x.br===br).forEach(x=>L.push({k:"n:"+x.id,n:x.n,vn:"",oid:"",nc:x.id,sys:"",city:x.city||"",ph:[x.ph||""],rep:x.rep||""}));
+  L.forEach(u=>u.br=br);return L.sort((a,b)=>a.n.trim().localeCompare(b.n.trim(),"ar"))}
+/* the rep of a customer: system customer → its rep in the system; visit-table customer → its rep there; card-added customer → the rep chosen */
+function allCustList(skip){const bs=new Set([...Object.keys(S.D.visits||{}),...Object.values(vReps()||{}).map(r=>r.br).filter(Boolean)]);const L=[],seen=new Set();bs.forEach(b=>{if(b===skip)return;brCustList(b).forEach(u=>{const k=u.oid||(b+"|"+u.n);if(!seen.has(k)){seen.add(k);L.push(u)}})});return L}
+/* the rep most of the branch's customers in that city belong to */
+function repByCity(br,city){const c=vNorm(city||"");if(!c)return "";const n={};Object.entries(vReps()||{}).forEach(([rid,r])=>{if(r.br!==br)return;(r.customers||[]).forEach(x=>{const xc=vNorm(x[2]||"");if(xc&&(xc.includes(c)||c.includes(xc)))n[rid]=(n[rid]||0)+1})});return Object.entries(n).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
+function cardRepOf(u,br){br=(u&&u.br)||br;if(!u)return "";if(u.oid){for(const [rid,r] of Object.entries(vReps()||{}))if((r.customers||[]).some(x=>String(x[0])===String(u.oid)))return rid}
+  if(u.rep)return u.rep;if(u.vn){const o=vMerge(br),c=o.cust.find(z=>z.n===u.vn);const rr=((S.vrate||{})[vKey(br,u.vn)]||{}).rep;return rr||(c&&typeof vRepOf==="function"?vRepOf(br,c):"")||""}return ""}
+const AR2L={"ب":"b","ت":"t","ث":"t","ج":"j","ح":"h","خ":"k","د":"d","ذ":"d","ر":"r","ز":"z","س":"s","ش":"s","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"","غ":"g","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"w","ي":"y"};
+const skelAr=w=>{w=cNorm(w).replace(/^ال(?=..)/,"");let o="";for(const ch of w){o+=AR2L[ch]??""}return o.replace(/(.)\1+/g,"$1").replace(/y+$/,"")};
+const skelEn=w=>w.toLowerCase().replace(/^al(?=...)/,"").replace(/ph/g,"f").replace(/[qc]/g,"k").replace(/v/g,"f").replace(/[aeiou]/g,"").replace(/(.)\1+/g,"$1").replace(/y+$/,"");
+function cardMatch(text,L){const enSk=new Set((String(text).match(/[A-Za-z]{3,}/g)||[]).filter(w=>!CSTOP.has(w.toLowerCase())&&!["shop","tel","mob","mobile","fax","email","www","com","sales","manager"].includes(w.toLowerCase())).map(skelEn).filter(x=>x.length>=2));const T=cNorm(text),tk=new Set(cToks(text)),flat=T.replace(/\s+/g,"");const phones=(T.match(/\d[\d\s\-]{7,}\d/g)||[]).map(p=>p.replace(/\D/g,"")).filter(p=>p.length>=9).map(p=>p.slice(-9));
+  return L.map(u=>{let s=0;if(u.ph.some(p=>{const k=vPh(p);return k.length>=9&&phones.includes(k)}))s+=100;const nt=[...new Set([...cToks(u.n),...cToks(u.sys)])];
+    if(nt.length){const hit=nt.filter(w=>tk.has(w)||(w.length>=4&&flat.includes(w))||(/[\u0621-\u064a]/.test(w)&&skelAr(w).length>=2&&enSk.has(skelAr(w)))).length;s+=hit*12+(hit/nt.length)*40}return {u,s}}).filter(x=>x.s>=20).sort((a,b)=>b.s-a.s).slice(0,5)}
+async function cardAI(br,canvases){const L=brCustList(br);const sm=await capUse("sample");
+  if(sm){let lim=null;try{lim=await sm.limits()}catch(e){}if(lim&&lim.images){const imgs=[];for(const c of canvases)if(c)imgs.push(await new Promise(r=>c.toBlob(r,"image/jpeg",.85)));
+    const list=L.map((u,i)=>`${i}|${u.n}${u.sys&&u.sys!==u.n?" / "+u.sys:""}|${u.city||""}|${u.ph.map(vPh).filter(Boolean).join(",")}`).join("\n");
+    const prompt=`You are given photos of a shop's business card (front, and back if present) from Saudi Arabia, and the list of this branch's customers (index|name / name in the system|city|phones, last 9 digits).
+Read every piece of text on the card (Arabic and English), then pick the customers from the list that this card most likely belongs to, using phone numbers first, then the shop or owner name, then the city.
+Answer with JSON only: {"text":"all the text on the card","shop":"the shop or company name as written (Arabic if present)","person":"person name if any","phones":["mobile and phone numbers"],"city":"city if written","matches":[{"i":index,"why":"short reason in Arabic"}]} with at most 5 matches, best first; only include a customer you are confident about; an empty array if none fits.
+Customers:
+${list}`;
+    try{toast("🤖 Claude يقرأ الكارت…");const r=await sm.json(prompt,{images:imgs,modelTier:"default"});const M=(r&&Array.isArray(r.matches)?r.matches:[]).filter(m=>L[m.i]).map(m=>({u:L[m.i],s:100,why:String(m.why||"")}));return {text:String((r&&r.text)||""),M,shop:String((r&&r.shop)||""),city:String((r&&r.city)||""),phones:(r&&Array.isArray(r.phones)?r.phones:[]).map(String),claude:true}}
+    catch(e){if(e&&e.code==="not_granted")toast("القراءة بالذكاء الاصطناعي تحتاج موافقتك");else toast("ما قدر الذكاء الاصطناعي يقرأ الكارت")}}}
+  let text="";try{toast("🤖 الذكاء الاصطناعي يقرأ الكارت… (أول مرة تاخذ شوي)");text=await cardRead(canvases)}catch(e){toast("ما قدرنا نقرأ الكارت — اختر العميل من القائمة")}
+  const phones=(cNorm(text).match(/\+?\d[\d\s\-]{7,}\d/g)||[]).map(p=>p.replace(/[^\d+]/g,"")).filter(p=>p.replace(/\D/g,"").length>=9);
+  const shop=(text.split(/\n/).map(l=>l.trim()).find(l=>/(شرك|مؤسس|موسس|محل|مصنع|trading|company|est\b)/i.test(l))||"").slice(0,80);
+  return {text,M:cardMatch(text,L).map(m=>({...m,why:m.s>=100?"📞 رقم الجوال في الكارت مطابق":"🔤 تطابق في الاسم"})),shop,phones}}
+/* one JPG: name on top, front then back under it — for sending on WhatsApp */
+async function cardJpg(c){const ld=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u});
+  const ims=[];for(const sd of c.back?["f","b"]:["f"]){const u=await cardImg(c.id,sd);if(u)ims.push(await ld(u))}if(!ims.length)throw new Error("img");
+  /* like a printed sheet: light grey page, each face a white rounded card with a soft shadow */
+  const W=1200,m=60,gap=56,cw=W-2*m,r=26;const boxes=ims.map(im=>{const a=im.naturalWidth/im.naturalHeight;return Math.round(cw/Math.min(2.2,Math.max(1.45,a)))});
+  const t1=c.cname||"",t2=[c.city,c.rep&&vReps()[c.rep]?"المندوب: "+vR(c.rep).name:""].filter(Boolean).join("  •  ");const head=t1?(t2?120:86):0;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=m+head+boxes.reduce((a,b)=>a+b,0)+gap*(boxes.length-1)+m;const x=cv.getContext("2d");
+  x.fillStyle="#eef0f3";x.fillRect(0,0,cv.width,cv.height);x.direction="rtl";x.textAlign="center";
+  if(t1){x.fillStyle="#16181d";x.font="800 44px system-ui,Tahoma,Arial";x.fillText(t1,W/2,m+40,cw);if(t2){x.fillStyle="#5b6270";x.font="500 28px system-ui,Tahoma,Arial";x.fillText(t2,W/2,m+86,cw)}}
+  const rr=(X,Y,w,h)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  let y=m+head;ims.forEach((im,i)=>{const h=boxes[i];x.save();x.shadowColor="rgba(0,0,0,.18)";x.shadowBlur=34;x.shadowOffsetY=10;x.fillStyle="#fff";rr(m,y,cw,h);x.fill();x.restore();
+    x.save();rr(m,y,cw,h);x.clip();const s=Math.max(cw/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;x.drawImage(im,m+(cw-dw)/2,y+(h-dh)/2,dw,dh);x.restore();y+=h+gap});
+  return await new Promise(res=>cv.toBlob(res,"image/jpeg",.92))}
+async function cardSendWa(c,btn){await busy(btn,async()=>{let b;try{b=await cardJpg(c)}catch(e){return toast("ما قدرنا نجهز صورة الكارت")}
+  const fn=fname("كارت "+(c.cname||"محل"))+".jpg";await shareFile(new File([b],fn,{type:"image/jpeg"}),"كارت "+(c.cname||"محل")+(c.city?" — "+c.city:""))})}
+/* --- customer chooser (search list), same list as the new-visit form --- */
+function custChooser(br,title){return new Promise(done=>{const L=brCustList(br);const d=document.createElement("dialog");d.style.cssText="max-width:620px;width:calc(100% - 16px)";
+  d.innerHTML=`<div class="stack" style="gap:6px"><h2 style="margin:0">${esc(title||"اختر العميل")}</h2><input id="ccq" placeholder="ابحث بالاسم أو الجوال أو المدينة"><div style="max-height:60vh;overflow:auto">${L.map((u,i)=>`<button type="button" data-cci="${i}" data-q="${esc(vNorm(u.n+" "+u.sys+" "+u.city)+" "+u.ph.map(vPh).join(" "))}" style="display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;color:${u.vn?"var(--ok)":"var(--ink)"}">${u.vn?"📋 <b>"+esc(u.n)+"</b>":esc(u.n)}${u.city?` <span class="small muted">— ${esc(u.city)}</span>`:""}${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys.trim())}</div>`:""}</button>`).join("")}</div><div class="row"><button class="btn" id="ccx">إلغاء</button></div></div>`;
+  document.body.append(d);d.showModal();let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end(null));d.querySelector("#ccx").onclick=()=>end(null);
+  d.querySelector("#ccq").oninput=e=>{const q=vNorm(cNorm(e.target.value));const qd=e.target.value.replace(/\D/g,"");d.querySelectorAll("[data-cci]").forEach(b=>b.style.display=!q||b.dataset.q.includes(q)||(qd.length>=4&&b.dataset.q.includes(qd.slice(-9)))?"block":"none")};
+  d.querySelectorAll("[data-cci]").forEach(b=>b.onclick=()=>end(L[+b.dataset.cci]));setTimeout(()=>d.querySelector("#ccq").focus(),50)})}
+/* --- AI confirm: "هذا العميل؟ صح / لا", next guess, or search the list --- */
+async function cardConfirm(br,M){
+  for(const m of M){const ok=await new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:520px;width:calc(100% - 16px)";
+      d.innerHTML=`<div class="stack" style="gap:8px"><h2 style="margin:0">🤖 قراءة الكارت</h2><div class="small muted">الذكاء الاصطناعي يقول هذا الكارت للعميل:</div>
+       <div style="font-size:19px;font-weight:800;color:${m.u.vn?"var(--ok)":"var(--ink)"}">${m.u.vn?"📋 ":""}${esc(m.u.n)}</div>${m.u.sys&&vNorm(m.u.sys)!==vNorm(m.u.n)?`<div class="small muted">في النظام: ${esc(m.u.sys)}</div>`:""}${m.u.city?`<div class="small muted">${esc(m.u.city)}</div>`:""}
+       <div class="small muted">${esc(m.why||"")}</div>
+       <div class="row"><button class="btn pri" data-a="y">✅ صح</button><button class="btn" data-a="n">❌ لا</button><button class="btn" data-a="s">🔎 أدوّره في القائمة</button></div></div>`;
+      document.body.append(d);d.showModal();let fin=false;const end=v=>{if(fin)return;fin=true;d.close();d.remove();done(v)};d.addEventListener("close",()=>end("s"));d.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>end(b.dataset.a))});
+    if(ok==="y")return {u:m.u,ai:true};if(ok==="s")break}
+  if(!M.length)toast("ما قدر الذكاء الاصطناعي يحدد العميل — اختره من القائمة");
+  const u=await custChooser(br,"اختر عميل الكارت");return u?{u,ai:false}:null}
+/* --- new card, automatic: live camera → front (auto crop) → back (auto crop) → AI links the customer (or offers to add a new one) --- */
+function cardCapture(br,grp,pre){return new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:760px;width:calc(100% - 10px);padding:10px";document.body.append(d);
+  const st={step:pre?"c":"f",f:null,b:null,busy:"",stream:null,cam:null,msg:""};let fin=false;
+  const stop=()=>{if(st.stream){st.stream.getTracks().forEach(t=>t.stop());st.stream=null}};
+  const end=v=>{if(fin)return;fin=true;stop();try{d.close()}catch(e){}d.remove();done(v)};d.addEventListener("close",()=>end(null));
+  const startCam=async()=>{if(st.stream||st.cam===false)return;try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}},audio:false});st.cam=true}catch(e){st.cam=false}paint()};
+  const process=async(canvas)=>{const side=st.step;st.busy="⚙️ جاري قص الكارت وتوضيحه…";paint();await new Promise(r=>setTimeout(r,30));
+    try{st.busy="⚙️ جاري قص الكارت وتوضيحه وتعديل اتجاهه…";paint();st[side]=await autoScan(canvas)}catch(e){toast("ما قدرنا نعالج الصورة");st.busy="";return paint()}st.busy="";
+    if(!st[side].sure){toast("ما قدرنا نحدد حواف الكارت بدقة — اسحب الزوايا الأربع على أطراف الكارت");const o=await scanEdit(st[side].src,"حدد أطراف الكارت",st[side].P);if(o)st[side].out=await autoOrient(o)}st.step=side==="f"?"b":"c";paint();if(st.step==="c")finish()};
+  const fromFile=async f=>{if(!f)return;let c;try{c=await scanLoad(f)}catch(e){return toast("تعذّر فتح الصورة")}process(c)};
+  const snap=()=>{const v=d.querySelector("video");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);process(c)};
+  const thumb=side=>{const x=st[side];return x?`<div style="flex:1;min-width:0;text-align:center"><div class="small muted">${side==="f"?"الأمامي":"الخلفي"}</div><img src="${x.out.toDataURL("image/jpeg",.7)}" style="width:100%;max-height:210px;object-fit:contain;background:#000;border-radius:6px"><div class="row" style="justify-content:center;gap:4px"><button class="btn sm" data-rot="${side}" aria-label="تدوير">↻</button><button class="btn sm" data-ed="${side}">✂️ تعديل</button></div></div>`:""};
+  const paint=()=>{const side=st.step==="f"||st.step==="b"?st.step:null;
+    d.innerHTML=`<div class="stack" style="gap:8px"><div class="row"><h2 style="margin:0;margin-inline-end:auto">🪪 ${pre?"كارت من الرابط":"كارت جديد"} — ${esc(brLabel(br))}</h2><button class="btn sm" id="ccx">إغلاق</button></div>
+     <div class="seg" style="pointer-events:none"><button aria-pressed="${st.step==="f"}">① الأمامي</button><button aria-pressed="${st.step==="b"}">② الخلفي</button><button aria-pressed="${st.step==="c"}">③ العميل</button></div>
+     ${st.busy?`<div class="card" style="text-align:center;padding:18px"><b>${esc(st.busy)}</b></div>`:side?(st.cam?`<div style="position:relative;background:#000;border-radius:10px;overflow:hidden"><video autoplay playsinline muted style="width:100%;max-height:58vh;display:block;object-fit:contain"></video>
+        <div style="position:absolute;inset:12% 8%;border:2px dashed rgba(255,255,255,.7);border-radius:12px;pointer-events:none"></div></div>
+        <div class="row" style="justify-content:center;gap:8px"><button class="btn pri" id="csnap" style="font-size:18px;padding:12px 26px">📸 صوّر ${side==="f"?"الوجه الأمامي":"الوجه الخلفي"}</button><label class="btn">🖼️ من الصور<input type="file" accept="image/*" id="cpick" hidden></label>${side==="b"?'<button class="btn" id="cskip">⏭ بدون خلفي</button>':""}</div>`
+       :`<div class="row" style="justify-content:center;gap:8px;padding:14px 0"><label class="btn pri" style="font-size:18px;padding:12px 26px">📷 صوّر ${side==="f"?"الوجه الأمامي":"الوجه الخلفي"}<input type="file" accept="image/*" capture="environment" id="cpick" hidden></label><label class="btn">🖼️ من الصور<input type="file" accept="image/*" id="cpick2" hidden></label>${side==="b"?'<button class="btn" id="cskip">⏭ بدون خلفي</button>':""}</div>`):`<div id="clink"></div>`}
+     <div class="row" style="gap:8px;align-items:flex-start">${thumb("f")}${thumb("b")}</div>
+     <div class="small muted">${side?"حط الكارت داخل الإطار وصوّر — القص والتعديل تلقائي، وبعد الأمامي ينتقل للخلفي مباشرة.":""}</div></div>`;
+    const g=q=>d.querySelector(q);g("#ccx").onclick=()=>end(null);
+    if(g("video")&&st.stream){g("video").srcObject=st.stream}
+    if(g("#csnap"))g("#csnap").onclick=snap;["#cpick","#cpick2"].forEach(q=>{if(g(q))g(q).onchange=e=>fromFile(e.target.files[0])});
+    if(g("#cskip"))g("#cskip").onclick=()=>{st.b=null;st.step="c";paint();finish()};
+    d.querySelectorAll("[data-rot]").forEach(b=>b.onclick=()=>{const x=st[b.dataset.rot];x.out=scanRotate(x.out);paint()});
+    d.querySelectorAll("[data-ed]").forEach(b=>b.onclick=async()=>{const x=st[b.dataset.ed];const o=await scanEdit(x.src,"تعديل الحواف",x.P);if(o){x.out=o;paint()}})};
+  /* step 3: save, read with AI, link automatically */
+  let saved=null;
+  const finish=async()=>{stop();const box=()=>d.querySelector("#clink");
+    if(pre){box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>⬇️ جاري فتح صور الكارت…</b></div>';
+      const ld=async sd=>{const u=await cardImg(pre.id,sd);if(!u)return null;const im=await new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=u});if(!im)return null;const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);return {out:c,src:c,P:null}};
+      st.f=await ld("f");st.b=pre.back?await ld("b"):null;paint();if(!st.f){box().innerHTML='<div class="card" style="color:var(--bad)">تعذّر فتح صورة الكارت</div>';return}
+      saved={...pre,pend:false};await S.db.doc("vcard/"+pre.id).set(saved)}
+    else{const id="vc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>⬆️ جاري حفظ الصور…</b></div>';
+    let ex={};try{ex={...await cardUpload(id,"f",st.f.out)};if(st.b)ex={...ex,...await cardUpload(id,"b",st.b.out)}}catch(e){box().innerHTML='<div class="card" style="color:var(--bad)">تعذّر رفع الصور — تأكد من الاتصال وحاول مرة ثانية</div>';return}
+    saved={id,br,at:nowIso(),by:S.uid,back:!!st.b,oid:"",vn:"",nc:"",cname:"",city:"",rep:"",grps:grp?[grp]:[],...ex};await S.db.doc("vcard/"+id).set(saved)}
+    box().innerHTML='<div class="card" style="text-align:center;padding:18px"><b>🤖 الذكاء الاصطناعي يقرأ الكارت ويدوّر العميل…</b><div class="small muted">أول مرة تاخذ شوي</div></div>';
+    const ai=await cardAI(br,[st.f.out,st.b&&st.b.out]);saved={...saved,ocr:(ai.text||"").slice(0,2000)};await S.db.doc("vcard/"+saved.id).set(saved);
+    let top=ai.M[0];let auto=top&&(ai.claude||top.s>=60)?top:null;
+    if(!auto&&ai.text){const G=cardMatch(ai.text,allCustList(br));if(G[0]&&G[0].s>=60){auto={...G[0],why:(G[0].s>=100?"📞 رقم الجوال مطابق":"🔤 تطابق في الاسم")+" — عميل "+brLabel(G[0].u.br)};ai.M=[auto,...ai.M]}}
+    if(auto)return linked(auto.u,true,ai);newCust(ai)};
+  const linkSave=async(u,isAi)=>{const rep=cardRepOf(u,br);saved={...(S.vcard[saved.id]||saved),oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:saved.city||u.city||"",rep,ai:!!isAi,linkedBy:S.uid,linkedAt:nowIso()};await S.db.doc("vcard/"+saved.id).set(saved);return rep};
+  const linked=async(u,isAi,ai)=>{const rep=await linkSave(u,isAi);const b=d.querySelector("#clink");
+    b.innerHTML=`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><div class="small muted">✅ انربط الكارت تلقائياً بالعميل</div><div style="font-size:19px;font-weight:800;color:${u.vn?"var(--ok)":"var(--ink)"}">${u.vn?"📋 ":""}${esc(u.n)}</div>
+      ${u.sys&&vNorm(u.sys)!==vNorm(u.n)?`<div class="small muted">في النظام: ${esc(u.sys)}</div>`:""}<div class="small">👤 المندوب: <b>${rep&&vReps()[rep]?esc(vR(rep).name):"—"}</b>${u.city?` · ${esc(u.city)}`:""}</div>${ai&&ai.M&&ai.M[0]&&ai.M[0].why?`<div class="small muted">${esc(ai.M[0].why)}</div>`:""}
+      <div class="row"><button class="btn pri" id="cok">تمام ✓</button><button class="btn" id="cother">🔗 عميل ثاني</button><button class="btn" id="cnewc">🆕 عميل جديد</button></div></div>`;
+    b.querySelector("#cok").onclick=()=>end(saved);b.querySelector("#cother").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#cnewc").onclick=()=>newCust(ai||{})};
+  const newCust=(ai)=>{const b=d.querySelector("#clink");const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br);const ph=(ai.phones||[])[0]||"";const sug=(ai.M||[]).slice(0,3);const lr=saved&&saved.linkRep&&reps.some(([k])=>k===saved.linkRep)?saved.linkRep:"";const repAuto=lr||(sug[0]&&cardRepOf(sug[0].u,br))||repByCity(br,ai.city)||(reps.length===1?reps[0][0]:"");
+    b.innerHTML=`<div class="card stack" style="gap:8px;border:2px solid var(--warn,#d9a400)"><b style="font-size:17px">🆕 هذا عميل جديد — ما لقيناه في عملاء الفرع</b><div class="small muted">تبغى تضيفه كعميل جديد، أو تربطه يدوي بعميل موجود؟</div>
+      ${sug.length?`<div class="small">يمكن يكون: ${sug.map((m,i)=>`<button class="btn sm" data-sg="${i}">${esc(m.u.n)}</button>`).join(" ")}</div>`:""}
+      <label class="f">اسم العميل<input id="ncn" value="${esc(ai.shop||"")}" placeholder="اسم المحل أو الشركة"></label>
+      <div class="row"><label class="f" style="flex:1">الجوال<input id="ncp" dir="ltr" value="${esc(ph)}"></label><label class="f" style="flex:1">المدينة<input id="ncc" value="${esc(ai.city||"")}"></label></div>
+      <label class="f">المندوب <span class="small muted">${repAuto?"(اخترناه تلقائياً"+(lr?" — هو اللي أرسل الكارت":sug[0]?" من أقرب عميل":ai.city?" من المدينة":"")+")":""}</span><select id="ncr"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}" ${k===repAuto?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
+      <div class="row"><button class="btn pri" id="ncadd">➕ إضافة العميل</button><button class="btn" id="ncman">🔗 ربط يدوي بعميل ثاني</button><button class="btn" id="nclater">لاحقاً</button></div></div>`;
+    b.querySelectorAll("[data-sg]").forEach(x=>x.onclick=()=>linked(sug[+x.dataset.sg].u,false,null));
+    b.querySelector("#ncman").onclick=async()=>{const u2=await custChooser(br,"اختر عميل الكارت");if(u2)linked(u2,false,null)};b.querySelector("#nclater").onclick=()=>end(saved);
+    b.querySelector("#ncadd").onclick=async()=>{const n=b.querySelector("#ncn").value.trim(),rep=b.querySelector("#ncr").value;if(!n)return toast("اكتب اسم العميل");if(!rep)return toast("اختر المندوب");
+      const nid="nc"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const x={id:nid,br,n,ph:b.querySelector("#ncp").value.trim(),city:b.querySelector("#ncc").value.trim(),rep,at:nowIso(),by:S.uid,card:saved.id};
+      try{await S.db.doc("vcust/"+nid).set(x);S.vcust={...(S.vcust||{}),[nid]:x};toast("انضاف العميل «"+n+"»");linked({k:"n:"+nid,n,vn:"",oid:"",nc:nid,city:x.city,ph:[x.ph],rep},false,null)}catch(e){toast("تعذّر الحفظ")}}};
+  paint();d.showModal();if(pre)finish();else startCam()})}
+/* --- link for a rep: he photographs cards from WhatsApp, they come only to this page --- */
+const CARDUP_BASE="https://oursales-sak2.onrender.com/cardup.html?t=";
+async function cardLinkDialog(br){if(await capUse("assets"))return toast("رابط المندوب يشتغل من التطبيق — افتح التطبيق وأرسل الرابط من هناك");if(!S.db||S.offline)return toast("يحتاج اتصال");
+  const reps=Object.entries(vReps()||{}).filter(([k,r])=>r.br===br).sort((a,b)=>a[1].name.localeCompare(b[1].name,"ar"));
+  const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";document.body.append(d);d.addEventListener("close",()=>d.remove());
+  const live=()=>Object.values(S.vclink||{}).filter(l=>l.br===br&&!l.off&&(!l.exp||Date.parse(l.exp)>Date.now())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const paint=(L)=>{const A=live();d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">🔗 رابط رفع الكروت — ${esc(brLabel(br))}</h2>
+    <p class="small muted" style="margin:0">ترسله للمندوب بالواتساب، يفتحه ويصوّر الكارت من قدّام ومن ورا (القص والتوضيح تلقائي). الكروت تجيك هنا بس، وهو ما يشوف غير صفحة الرفع. الرابط يشتغل 7 أيام ويقدر يرفع فيه أكثر من كارت.</p>
+    ${L?`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><b>✅ الرابط جاهز${L.repName?" — "+esc(L.repName):""}</b><input readonly value="${esc(CARDUP_BASE+L.tok)}" dir="ltr" id="cll" onfocus="this.select()">
+      <label class="f">جوال المندوب (اختياري)<input id="clph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></label>
+      <div class="row"><a class="btn pri" id="clwa" target="_blank" rel="noopener" style="text-decoration:none" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="clcp">📋 نسخ الرابط</button></div></div>`
+     :`<label class="f">المندوب<select id="clrep"><option value="">— اختر المندوب —</option>${reps.map(([k,r])=>`<option value="${k}">${esc(r.name)}</option>`).join("")}</select></label><div class="row"><button type="button" class="btn pri" id="clmk">🔗 إنشاء الرابط</button></div>`}
+    ${A.length?`<div class="stack" style="gap:4px"><b class="small">الروابط الشغالة</b>${A.map(l=>{const n=Object.values(S.vcard||{}).filter(c=>c.viaLink===l.tok).length;return `<div class="row small" style="gap:6px"><span style="flex:1">${esc(l.repName||"بدون مندوب")} · ${n} كارت · ينتهي ${esc(fd(String(l.exp||"").slice(0,10)))}</span><button type="button" class="btn sm" data-clsh="${l.tok}">📤</button><button type="button" class="btn sm" data-cloff="${l.tok}">⛔ إيقاف</button></div>`}).join("")}</div>`:""}
+    <div class="row"><button class="btn">إغلاق</button></div></form>`;
+    const g=q=>d.querySelector(q);
+    if(g("#clmk"))g("#clmk").onclick=async()=>{const rep=g("#clrep").value;if(!rep&&reps.length)return toast("اختر المندوب");const a=new Uint8Array(16);crypto.getRandomValues(a);const tok=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+      const l={tok,br,brName:brLabel(br),rep,repName:rep?vR(rep).name:"",at:nowIso(),by:S.uid,exp:new Date(Date.now()+7*864e5).toISOString()};
+      try{await S.db.doc("vclink/"+tok).set(l);S.vclink={...(S.vclink||{}),[tok]:l};paint(l)}catch(e){toast("تعذّر إنشاء الرابط")}};
+    if(L){const msg=()=>`السلام عليكم${L.repName?" "+L.repName:""}، صوّر كروت ${br==="PJ"?"المقاولين":"المحلات"} اللي تزورها من هذا الرابط (الوجه الأمامي والخلفي):\n${CARDUP_BASE+L.tok}`;
+      const upd=()=>{const p=waPhone(g("#clph").value);g("#clwa").href="https://wa.me/"+(p.length>=11?p:"")+"?text="+encodeURIComponent(msg())};upd();g("#clph").oninput=upd;
+      g("#clcp").onclick=async()=>{try{await navigator.clipboard.writeText(CARDUP_BASE+L.tok);toast("تم نسخ الرابط")}catch(e){g("#cll").select();document.execCommand("copy");toast("تم النسخ")}}}
+    d.querySelectorAll("[data-clsh]").forEach(b=>b.onclick=()=>paint(S.vclink[b.dataset.clsh]));
+    d.querySelectorAll("[data-cloff]").forEach(b=>b.onclick=async()=>{if(!confirm("توقف هذا الرابط؟ المندوب ما يقدر يرفع فيه بعدها."))return;const l={...S.vclink[b.dataset.cloff],off:true};try{await S.db.doc("vclink/"+l.tok).set(l);S.vclink[l.tok]=l;paint(L&&L.tok===l.tok?null:L)}catch(e){toast("تعذّر")}})};
+  paint(null);d.showModal()}
+/* --- PDF of a set of cards: name on top, front and back side by side, three cards a page --- */
+function txtImg(lines,w){const c=document.createElement("canvas");c.width=w;c.height=26*lines.length+14;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.direction="rtl";x.textAlign="right";
+  lines.forEach((l,i)=>{x.font=(i?"400 18px":"700 22px")+" system-ui,Tahoma,Arial";x.fillStyle=i?"#555":"#111";x.fillText(l,w-6,24+i*26)});return c}
+async function cardsPdfBlob(list,title){await loadLibs();const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"p",unit:"mm",format:"a4",compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=10;
+  const hd=txtImg([title,`${list.length} كارت · ${new Date().toLocaleDateString("en-GB")}`],1600);pdf.addImage(hd.toDataURL("image/png"),"PNG",m,m,W-2*m,(W-2*m)*hd.height/hd.width);
+  let y=m+(W-2*m)*hd.height/hd.width+4;const cw=(W-3*m)/2,chh=cw*0.6;
+  for(const c of list){const blk=12+chh+6;if(y+blk>H-m){pdf.addPage();y=m}
+    const t=txtImg([c.cname||"غير مربوط بعميل",[brLabel(c.br),c.city].filter(Boolean).join(" · ")],1600);pdf.addImage(t.toDataURL("image/png"),"PNG",m,y,W-2*m,(W-2*m)*t.height/t.width);y+=(W-2*m)*t.height/t.width+1;
+    for(const [i,s] of [[0,"f"],[1,"b"]]){if(s==="b"&&!c.back)continue;const src=await cardImg(c.id,s);if(!src)continue;const im=await new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=src});if(!im)continue;
+      const r=Math.min(cw/im.width,chh/im.height),iw=im.width*r,ih=im.height*r;const x0=W-m-(i+1)*cw-i*m+(cw-iw)/2;const cc=document.createElement("canvas");cc.width=im.width;cc.height=im.height;cc.getContext("2d").drawImage(im,0,0);
+      pdf.addImage(cc.toDataURL("image/jpeg",.85),"JPEG",x0,y,iw,ih);pdf.setDrawColor(200);pdf.rect(x0,y,iw,ih)}
+    y+=chh+6}
+  return pdf.output("blob")}
+/* --- views --- */
+function cardsView(app,n){const all=Object.values(S.vcard||{});
+  if(!n.br){const bs=Object.keys(S.D.branches||{}).filter(b=>(S.D.visits||{})[b]||Object.values(vReps()||{}).some(r=>r.br===b));
+    app.innerHTML=`<div class="stack"><h1>🪪 كروت المحلات</h1><p class="muted small" style="margin:0">اختر الفرع، وصوّر كارت المحل من قدّام ومن ورا، والذكاء الاصطناعي يقرأه ويقترح العميل.</p>
+     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const k=all.filter(c=>c.br===b),ok=k.filter(c=>c.oid||c.vn).length;return `<button class="tile" data-cb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${k.length} كارت${k.length?` · ${ok} مربوط بعميل`:""}</span></button>`}).join("")}</div></div>`;
+    app.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>go({t:"visits",k:"cards",br:b.dataset.cb}));return}
+  const br=n.br,K=all.filter(c=>c.br===br).sort((a,b)=>String(b.at).localeCompare(String(a.at)));const grps=[...new Set(K.flatMap(c=>c.grps||[]))].sort((a,b)=>a.localeCompare(b,"ar"));
+  const g=S.opt.cgrp||"",q=S.opt.cq||"",sel=S.opt.csel||(S.opt.csel=new Set());
+  const V=K.filter(c=>(!g||(g==="__none"?!(c.grps||[]).length:(c.grps||[]).includes(g)))&&(!q||vNorm((c.cname||"")+" "+(c.city||"")).includes(vNorm(q))));
+  app.innerHTML=`<div class="stack"><h1>🪪 كروت ${esc(brLabel(br))}</h1>
+   ${K.some(c=>c.pend)?`<div class="card row" style="border:2px solid var(--warn,#d9a400);gap:8px"><b style="flex:1">📩 وصلتك ${K.filter(c=>c.pend).length} كروت من رابط المندوب — راجعها عشان الذكاء الاصطناعي يربطها بالعملاء</b><button class="btn pri" id="cpend">⚙️ مراجعة الكروت</button></div>`:""}
+   <div class="row"><button class="btn pri" id="cnew">📷 كارت جديد</button><button class="btn" id="clinkup">🔗 إرسال لنك</button><input type="search" id="cq" placeholder="ابحث باسم العميل" value="${esc(q)}" style="flex:1;min-width:160px"></div>
+   <div class="row"><span class="small muted">المجموعات:</span><div class="seg"><button data-cg="" aria-pressed="${!g}">الكل (${K.length})</button>${grps.map(x=>`<button data-cg="${esc(x)}" aria-pressed="${g===x}">📁 ${esc(x)} (${K.filter(c=>(c.grps||[]).includes(x)).length})</button>`).join("")}<button data-cg="__none" aria-pressed="${g==="__none"}">بدون مجموعة</button></div></div>
+   <div class="row"><span class="small muted">${sel.size?`محدد ${sel.size}`:"حدد كروت (☑) لتضيفها لمجموعة أو تطلعها PDF"}</span><button class="btn sm" id="csall">☑ تحديد الظاهر</button>${sel.size?`<button class="btn sm" id="csnone">إلغاء التحديد</button><button class="btn sm" id="cgadd">📁 إضافة لمجموعة</button><button class="btn sm" id="cgrem">➖ إزالة من المجموعة</button>`:""}
+    <button class="btn sm" id="cpdf">⬇️ PDF</button><button class="btn sm" id="cshare">📤 إرسال PDF</button></div>
+   <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${V.map(c=>`<div class="tile" style="align-items:stretch;gap:6px;cursor:default">
+      <div class="row" style="align-items:flex-start;gap:6px"><input type="checkbox" data-csel="${c.id}" ${sel.has(c.id)?"checked":""} style="width:auto;margin-top:4px"><div style="flex:1"><b style="color:${c.vn?"var(--ok)":"var(--ink)"}">${c.cname?(c.vn?"📋 ":"")+esc(c.cname):'<span style="color:var(--bad)">غير مربوط بعميل</span>'}</b>${c.city?`<div class="small muted">${esc(c.city)}</div>`:""}
+       ${c.rep&&vReps()[c.rep]?`<div class="small">👤 ${esc(vR(c.rep).name)}</div>`:""}${c.nc?'<div class="small" style="color:var(--warn,#d9a400)">🆕 عميل جديد</div>':""}${c.viaLink?`<div class="small" style="color:${c.pend?"var(--warn,#d9a400)":"var(--muted,#888)"}">📩 من رابط ${esc(c.linkRepName||"المندوب")}${c.pend?" — بانتظار المراجعة":""}</div>`:""}<div class="small muted">${esc(fd(String(c.at||"").slice(0,10)))} · ${esc(c.by==="link"?(c.linkRepName||"المندوب"):pname(c.by))}${(c.grps||[]).length?` · 📁 ${esc(c.grps.join("، "))}`:""}</div></div></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap"><img data-cimg="${c.id}_f" alt="الوجه الأمامي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"><img data-cimg="${c.id}_b" alt="الوجه الخلفي" style="width:50%;aspect-ratio:1.6;object-fit:contain;background:var(--sunk);border-radius:6px"></div>
+      <div class="row" style="gap:4px">${c.pend?`<button class="btn sm pri" data-crev="${c.id}">⚙️ مراجعة</button>`:""}<button class="btn sm" data-cview="${c.id}">👁 عرض</button><button class="btn sm" data-clink="${c.id}">🔗 ${c.cname?"تغيير العميل":"ربط بعميل"}</button><button class="btn sm" data-cback="${c.id}">📷 ${c.back?"إعادة الخلفي":"صوّر الخلفي"}</button><button class="btn sm" data-cwa="${c.id}">🟢 واتساب</button><button class="btn sm" data-cdel="${c.id}" aria-label="حذف الكارت">🗑</button></div></div>`).join("")||'<div class="empty">ما فيه كروت بعد — اضغط «📷 كارت جديد»</div>'}</div></div>`;
+  app.querySelectorAll("[data-cimg]").forEach(im=>{const [id,s]=im.dataset.cimg.split(/_(?=[fb]$)/);const c=S.vcard[id];if(s==="b"&&!c.back){im.replaceWith(Object.assign(document.createElement("div"),{className:"small muted",style:"width:50%;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:6px",textContent:"بدون خلفي"}));return}cardImg(id,s).then(u=>{if(u)im.src=u})});
+  const R_=()=>render();
+  $("#cq").oninput=e=>{S.opt.cq=e.target.value;clearTimeout(window._cqT);window._cqT=setTimeout(()=>{const p=e.target.selectionStart;R_();const x=$("#cq");if(x){x.focus();try{x.setSelectionRange(p,p)}catch(_){}}},350)};
+  app.querySelectorAll("[data-cg]").forEach(b=>b.onclick=()=>{S.opt.cgrp=b.dataset.cg;R_()});
+  app.querySelectorAll("[data-csel]").forEach(b=>b.onchange=()=>{b.checked?sel.add(b.dataset.csel):sel.delete(b.dataset.csel);R_()});
+  $("#csall").onclick=()=>{V.forEach(c=>sel.add(c.id));R_()};if($("#csnone"))$("#csnone").onclick=()=>{sel.clear();R_()};
+  const save=c=>S.db.doc("vcard/"+c.id).set(c);
+  if($("#cgadd"))$("#cgadd").onclick=async()=>{const nm=await new Promise(done=>{const d=document.createElement("dialog");d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">📁 إضافة ${sel.size} كارت لمجموعة</h2>${grps.length?`<div class="row">${grps.map(x=>`<button type="button" class="btn sm" data-pg="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}<label class="f">أو مجموعة جديدة<input name="g" placeholder="مثلاً: رحلة القصيم ديسمبر"></label><div class="row"><button class="btn pri" value="ok">إضافة</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+      document.body.append(d);d.showModal();d.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{d.querySelector("[name=g]").value=b.dataset.pg});d.addEventListener("close",()=>{const v=d.returnValue==="ok"?d.querySelector("[name=g]").value.trim():"";d.remove();done(v)})});
+    if(!nm)return;for(const id of sel){const c=S.vcard[id];if(c&&!(c.grps||[]).includes(nm))await save({...c,grps:[...(c.grps||[]),nm]})}toast("انضافت للمجموعة «"+nm+"»");sel.clear();S.opt.cgrp=nm;R_()};
+  if($("#cgrem"))$("#cgrem").onclick=async()=>{if(!g||g==="__none"){toast("اختر المجموعة من فوق أول");return}for(const id of sel){const c=S.vcard[id];if(c)await save({...c,grps:(c.grps||[]).filter(x=>x!==g)})}sel.clear();toast("انشالت من «"+g+"»");R_()};
+  const pdfList=()=>{const L=sel.size?K.filter(c=>sel.has(c.id)):V;return L};const pdfTitle=()=>"كروت "+brLabel(br)+(g&&g!=="__none"?" — "+g:"");
+  $("#cpdf").onclick=e=>{const L=pdfList();if(!L.length)return toast("ما فيه كروت");vecSave(()=>cardsPdfBlob(L,pdfTitle()),pdfTitle(),e.currentTarget)};
+  $("#cshare").onclick=e=>{const L=pdfList();if(!L.length)return toast("ما فيه كروت");vecSave(()=>cardsPdfBlob(L,pdfTitle()),pdfTitle(),e.currentTarget,true,pdfTitle())};
+  app.querySelectorAll("[data-cview]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cview];const d=document.createElement("dialog");d.style.cssText="max-width:900px;width:calc(100% - 16px)";
+    d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">${esc(c.cname||"كارت")}</h2><img id="vf" style="width:100%;border-radius:8px"><div class="row" style="justify-content:center"><button type="button" class="btn sm" data-vrot="f">↻ تدوير الأمامي</button></div>${c.back?'<img id="vb" style="width:100%;border-radius:8px"><div class="row" style="justify-content:center"><button type="button" class="btn sm" data-vrot="b">↻ تدوير الخلفي</button></div>':""}${c.ocr?`<details><summary class="small muted">النص اللي قرأه الذكاء الاصطناعي</summary><pre class="small" style="white-space:pre-wrap">${esc(c.ocr)}</pre></details>`:""}<div class="row"><button type="button" class="btn pri" id="vwa">🟢 إرسال واتساب (JPG)</button><button class="btn">إغلاق</button></div></form>`;
+    document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();d.querySelector("#vwa").onclick=e=>cardSendWa(S.vcard[c.id]||c,e.currentTarget);cardImg(c.id,"f").then(u=>{if(u)d.querySelector("#vf").src=u});if(c.back)cardImg(c.id,"b").then(u=>{const x=d.querySelector("#vb");if(u&&x)x.src=u});
+    d.querySelectorAll("[data-vrot]").forEach(bt=>bt.onclick=async()=>{const sd=bt.dataset.vrot,im=d.querySelector(sd==="f"?"#vf":"#vb");if(!im||!im.naturalWidth)return;bt.disabled=true;
+      try{const cv0=document.createElement("canvas");cv0.width=im.naturalWidth;cv0.height=im.naturalHeight;cv0.getContext("2d").drawImage(im,0,0);const r=scanRotate(cv0);const cur=S.vcard[c.id]||c;const ex=await cardUpload(c.id,sd,r);await save({...cur,...ex});im.src=r.toDataURL("image/jpeg",.82)}catch(e){toast("تعذّر التدوير")}bt.disabled=false})});
+  const linkTo=async(c,res)=>{if(!res)return;const u=res.u;const rep=cardRepOf(u,br);await save({...c,oid:u.oid||"",vn:u.vn||"",nc:u.nc||"",cname:u.n,city:c.city||u.city||"",rep,ai:!!res.ai,linkedBy:S.uid,linkedAt:nowIso()});toast("انربط الكارت مع «"+u.n+"»"+(rep&&vReps()[rep]?" — المندوب "+vR(rep).name:""))};
+  app.querySelectorAll("[data-clink]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.clink];const u=await custChooser(br,"اختر عميل الكارت");if(u)await linkTo(c,{u,ai:false})});
+  app.querySelectorAll("[data-cwa]").forEach(b=>b.onclick=()=>cardSendWa(S.vcard[b.dataset.cwa],b));
+  app.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cdel];if(!confirm("تحذف هذا الكارت"+(c.cname?" («"+c.cname+"»)":"")+"؟ ما يرجع بعد الحذف."))return;
+    try{await cardRemoveImgs(c);await S.db.doc("vcard/"+c.id).delete();sel.delete(c.id);toast("انحذف الكارت")}catch(e){toast("تعذّر الحذف")}});
+  app.querySelectorAll("[data-cback]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.cback];const f=await pickPhoto();if(!f)return;const o=await scanEdit(f,"الوجه الخلفي");if(!o)return;
+    try{const ex=await cardUpload(c.id,"b",o);await save({...S.vcard[c.id]||c,...ex,back:true});toast("انحفظ الوجه الخلفي")}catch(e){toast("تعذّر الحفظ")}});
+  $("#clinkup").onclick=()=>cardLinkDialog(br);
+  app.querySelectorAll("[data-crev]").forEach(b=>b.onclick=async()=>{const c=S.vcard[b.dataset.crev];if(c){await cardCapture(br,"",c);R_()}});
+  if($("#cpend"))$("#cpend").onclick=async()=>{for(const c of K.filter(c=>c.pend)){const cur=S.vcard[c.id];if(!cur||!cur.pend)continue;const r=await cardCapture(br,"",cur);if(r===null)break}R_()};
+  $("#cnew").onclick=async()=>{if(!S.db||S.offline)return toast("التصوير يحتاج اتصال");await cardCapture(br,g&&g!=="__none"?g:"");R_()};
+}
+
+const T=new URLSearchParams(location.search).get("t")||"";const $=q=>document.querySelector(q);
+const st={step:"f",f:null,b:null,busy:"",n:0,L:null,sent:false};
+const small=c=>{const k=Math.min(1,1600/Math.max(c.width,c.height));if(k>=1)return c;const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
+async function process(file){if(!file)return;const side=st.step;st.busy="⚙️ جاري قص الكارت وتوضيحه…";paint();let c;
+  try{c=await scanLoad(file)}catch(e){st.busy="";toast("تعذّر فتح الصورة");return paint()}
+  try{st[side]=await autoScan(c)}catch(e){st.busy="";toast("ما قدرنا نعالج الصورة، جرّب مرة ثانية");return paint()}st.busy="";
+  if(!st[side].sure){toast("حدد أطراف الكارت بسحب الزوايا الأربع");const o=await scanEdit(st[side].src,"حدد أطراف الكارت",st[side].P);if(o)st[side].out=await autoOrient(o)}
+  st.step=side==="f"?"b":"c";paint()}
+async function send(){const btn=$("#send");btn.disabled=true;btn.textContent="⬆️ جاري الإرسال…";
+  try{const post=async b=>{const r=await fetch("api/pub/vc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,...b})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j};
+    const a=await post({s:"f",data:small(st.f.out).toDataURL("image/jpeg",.86)});if(st.b)await post({s:"b",id:a.id,data:small(st.b.out).toDataURL("image/jpeg",.86)});
+    st.n++;st.sent=true;paint()}catch(e){btn.disabled=false;btn.textContent="📤 إرسال الكارت";toast(String(e.message)==="expired"?"انتهت صلاحية الرابط":"ما انرسل — تأكد من النت وحاول مرة ثانية")}}
+function paint(){const m=$("#main");
+  if(st.sent){m.className="card ok";m.innerHTML=`<div class="stack" style="text-align:center"><div style="font-size:44px">✅</div><b style="font-size:19px">وصل الكارت، شكراً</b><div class="muted">أرسلت ${st.n} كارت من هذا الرابط</div><button class="btn pri big" id="again">➕ كارت ثاني</button></div>`;
+    $("#again").onclick=()=>{Object.assign(st,{step:"f",f:null,b:null,sent:false});paint();scrollTo(0,0)};return}
+  m.className="card";const side=st.step==="f"||st.step==="b"?st.step:null;
+  const th=s=>st[s]?`<div><div class="small muted">${s==="f"?"الأمامي":"الخلفي"}</div><img src="${st[s].out.toDataURL("image/jpeg",.7)}" alt=""><div class="row" style="justify-content:center;margin-top:4px"><button class="btn sm" data-rot="${s}">↻ تدوير</button><button class="btn sm" data-ed="${s}">✂️ تعديل</button></div></div>`:"";
+  m.innerHTML=`<div class="stack"><div class="steps"><span class="${st.step==="f"?"on":""}">① الأمامي</span><span class="${st.step==="b"?"on":""}">② الخلفي</span><span class="${st.step==="c"?"on":""}">③ إرسال</span></div>
+   ${st.busy?`<div style="text-align:center;padding:24px"><b>${esc(st.busy)}</b></div>`:side?`<label class="btn pri big">📷 صوّر ${side==="f"?"الوجه الأمامي للكارت":"الوجه الخلفي للكارت"}<input type="file" accept="image/*" capture="environment" id="pk" hidden></label>
+     <div class="row"><label class="btn" style="flex:1">🖼️ من الصور<input type="file" accept="image/*" id="pk2" hidden></label>${side==="b"?'<button class="btn" id="skip" style="flex:1">⏭ بدون خلفي</button>':""}</div>
+     <div class="small muted">حط الكارت على طاولة (الأفضل خلفية فاتحة) وصوّره كامل — القص والتوضيح تلقائي.</div>`
+    :`<button class="btn pri big" id="send">📤 إرسال الكارت</button>`}
+   <div class="prev">${th("f")}${th("b")}</div></div>`;
+  ["#pk","#pk2"].forEach(q=>{const i=$(q);if(i)i.onchange=e=>process(e.target.files[0])});
+  if($("#skip"))$("#skip").onclick=()=>{st.b=null;st.step="c";paint()};if($("#send"))$("#send").onclick=send;
+  m.querySelectorAll("[data-rot]").forEach(b=>b.onclick=()=>{const x=st[b.dataset.rot];x.out=scanRotate(x.out);paint()});
+  m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=async()=>{const x=st[b.dataset.ed];const o=await scanEdit(x.src,"تعديل الحواف",x.P);if(o){x.out=o;paint()}})}
+(async()=>{const m=$("#main");
+  try{const r=await fetch("api/pub/vc?t="+encodeURIComponent(T));const j=await r.json().catch(()=>({}));
+    if(!r.ok){m.innerHTML=`<b class="bad">${r.status===410?"انتهت صلاحية هذا الرابط — اطلب رابط جديد.":"الرابط غير صحيح أو موقوف."}</b>`;return}
+    st.L=j.l;$("#who").textContent=[j.l.br,j.l.rep].filter(Boolean).join(" — ");if(/المقاولين/.test(j.l.br||""))document.querySelector(".top b").textContent="رفع كروت المقاولين";paint();
+    cvLib().catch(()=>{})}catch(e){m.innerHTML='<b class="bad">ما قدرنا نفتح الرابط — تأكد من النت وحاول مرة ثانية.</b>'}})();
+</script></body></html>
