@@ -832,15 +832,25 @@ async function cardLinkDialog(br){if(await capUse("assets"))return toast("راب
 /* --- PDF of a set of cards: name on top, front and back side by side, three cards a page --- */
 function txtImg(lines,w){const c=document.createElement("canvas");c.width=w;c.height=26*lines.length+14;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.direction="rtl";x.textAlign="right";
   lines.forEach((l,i)=>{x.font=(i?"400 18px":"700 22px")+" system-ui,Tahoma,Arial";x.fillStyle=i?"#555":"#111";x.fillText(l,w-6,24+i*26)});return c}
-async function cardsPdfBlob(list,title){await loadLibs();const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"p",unit:"mm",format:"a4",compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=10;
-  const hd=txtImg([title,`${list.length} كارت · ${new Date().toLocaleDateString("en-GB")}`],1600);pdf.addImage(hd.toDataURL("image/png"),"PNG",m,m,W-2*m,(W-2*m)*hd.height/hd.width);
-  let y=m+(W-2*m)*hd.height/hd.width+4;const cw=(W-3*m)/2,chh=cw*0.6;
-  for(const c of list){const blk=12+chh+6;if(y+blk>H-m){pdf.addPage();y=m}
-    const t=txtImg([c.cname||"غير مربوط بعميل",[brLabel(c.br),c.city].filter(Boolean).join(" · ")],1600);pdf.addImage(t.toDataURL("image/png"),"PNG",m,y,W-2*m,(W-2*m)*t.height/t.width);y+=(W-2*m)*t.height/t.width+1;
-    for(const [i,s] of [[0,"f"],[1,"b"]]){if(s==="b"&&!c.back)continue;const src=await cardImg(c.id,s);if(!src)continue;const im=await new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=src});if(!im)continue;
-      const r=Math.min(cw/im.width,chh/im.height),iw=im.width*r,ih=im.height*r;const x0=W-m-(i+1)*cw-i*m+(cw-iw)/2;const cc=document.createElement("canvas");cc.width=im.width;cc.height=im.height;cc.getContext("2d").drawImage(im,0,0);
-      pdf.addImage(cc.toDataURL("image/jpeg",.85),"JPEG",x0,y,iw,ih);pdf.setDrawColor(200);pdf.rect(x0,y,iw,ih)}
-    y+=chh+6}
+async function cardsPdfBlob(list,title){await loadLibs();const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"p",unit:"mm",format:"a4",compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=8;
+  /* like a card binder page: each row = one card, FRONT on the right, BACK on the left */
+  const bg=()=>{pdf.setFillColor(238,240,243);pdf.rect(0,0,W,H,"F")};bg();
+  const hd=txtImg([title,`${list.length} كارت · ${new Date().toLocaleDateString("en-GB")} · يمين = الوجه الأمامي · يسار = الخلفي`],1600);const hh=(W-2*m)*hd.height/hd.width;
+  pdf.setFillColor(255,255,255);pdf.roundedRect(m,m,W-2*m,hh+2,2,2,"F");pdf.addImage(hd.toDataURL("image/png"),"PNG",m+1,m+1,W-2*m-2,hh);
+  let y=m+hh+6;const gap=5,pad=2.5,slotW=(W-2*m-2*pad-gap)/2,slotH=38,capH=5.5,rowH=capH+slotH+2*pad;
+  const ld=src=>new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>r(null);a.src=src});
+  const jpg=im=>{const k=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.85)};
+  for(const c of list){if(y+rowH>H-m){pdf.addPage();bg();y=m}
+    /* the sleeve */
+    pdf.setFillColor(250,251,252);pdf.setDrawColor(205,210,218);pdf.setLineWidth(.3);pdf.roundedRect(m,y,W-2*m,rowH,2.5,2.5,"FD");
+    const t=txtImg([(c.cname||"غير مربوط بعميل")+([c.city].filter(Boolean).length?"  ·  "+c.city:"")],1600);const tw=(capH-1)*t.width/t.height;pdf.addImage(t.toDataURL("image/png"),"PNG",W-m-pad-Math.min(tw,W-2*m-2*pad),y+.8,Math.min(tw,W-2*m-2*pad),capH-1);
+    for(const [i,sd] of [[0,"f"],[1,"b"]]){const sy=y+capH+pad-1,slotX=i===0?W-m-pad-slotW:m+pad;
+      pdf.setFillColor(255,255,255);pdf.setDrawColor(225,228,233);pdf.roundedRect(slotX,sy,slotW,slotH,2,2,"FD");
+      const src=(sd==="b"&&!c.back)?null:await cardImg(c.id,sd);const im=src?await ld(src):null;
+      if(!im){const e=txtImg([sd==="b"?"بدون وجه خلفي":"بدون صورة"],600);const ew=slotW*.5;pdf.addImage(e.toDataURL("image/png"),"PNG",slotX+(slotW-ew)/2,sy+slotH/2-ew*e.height/e.width/2,ew,ew*e.height/e.width);continue}
+      const r=Math.min((slotW-2)/im.naturalWidth,(slotH-2)/im.naturalHeight),iw=im.naturalWidth*r,ih=im.naturalHeight*r;
+      pdf.addImage(jpg(im),"JPEG",slotX+(slotW-iw)/2,sy+(slotH-ih)/2,iw,ih)}
+    y+=rowH+4}
   return pdf.output("blob")}
 /* --- views --- */
 function cardsView(app,n){const all=Object.values(S.vcard||{});
