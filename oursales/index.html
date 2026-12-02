@@ -1689,9 +1689,7 @@ function pwOverHtml(role){
      <div class="pw-kpi" style="--c:#1D5C8F"><span>نسبة الفوز</span><b>${wr===null?"—":wr+"%"}</b><small>${dec.length} عرض انحسم</small></div>
      <div class="pw-kpi" style="--c:#E0A100"><span>متابعات مستحقة ومتأخرة</span><b>${due.length}</b><small>${fo.length} متابعة مفتوحة</small></div></div>
    <div class="pw-card"><div class="hd"><h3>حجم عروض الأسعار شهرياً (ريال) — ${oy}</h3><span class="small muted">من بداية السنة</span></div>${chart}</div>${prepBoxes}${repBoxes}
-   <div class="pw-card"><div class="hd"><h3>آخر عروض الأسعار</h3><button class="btn sm" data-pwgo="quote">كل العروض</button></div>
-     <div class="tbl"><table><thead><tr><th>الرقم</th><th>التاريخ</th><th>العميل</th><th>المشروع</th><th>الإجمالي</th><th>المندوب</th><th>الحالة</th></tr></thead><tbody>
-     ${recent.map(x=>`<tr ${x.calc?`data-qcoff="${esc(x.id)}"`:`data-qid="${esc(x.id)}"`} style="cursor:pointer"><td><b class="ltr">${esc(x.calc?x.qref:qRef(x))}</b></td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName||"")}</td><td><b>${fmt(val(x))}</b></td><td>${esc(x.sales||"—")}</td><td>${x.calc?qpill({id:"calc:"+x.id,status:x.status}):qpill(x)}</td></tr>`).join("")}</tbody></table></div></div>
+
 `}
 
 /* ---------- follow-ups ---------- */
