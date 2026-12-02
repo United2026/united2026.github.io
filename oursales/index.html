@@ -1623,8 +1623,8 @@ const quoteValidTo=q=>addDays(q.date,q.valid||7);
 function pwCss(){if(document.getElementById("pwcss"))return;const st=document.createElement("style");st.id="pwcss";st.textContent=`.pillbtn{background:none;border:0;padding:0;cursor:pointer;font:inherit;white-space:nowrap}.pillbtn:hover .pill{outline:2px solid var(--accent)}a.cvl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}a.cvl:hover{color:var(--accent)}
 .pw{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
 .pw-side{position:sticky;top:76px;background:linear-gradient(180deg,#15202B,#1E2B38);color:#E8EEF3;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.pw-side .brand{display:flex;gap:10px;align-items:center;padding:6px 8px 12px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:6px}
-.pw-side .brand b{font-size:15px}.pw-side .brand span{font-size:11px;opacity:.7}
+.pw-side .brand{display:flex;flex-direction:column;gap:10px;align-items:stretch;padding:10px 12px 14px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:8px}.pw-side .pw-logo{width:100%;max-width:170px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}.pw-side .pw-bt{display:flex;align-items:baseline;justify-content:center;gap:8px;white-space:nowrap;position:relative;padding-top:10px}.pw-side .pw-bt:before{content:"";position:absolute;top:0;left:50%;width:36px;height:2px;margin-left:-18px;background:#E8343A;border-radius:2px}
+.pw-side .brand b{font-size:15px;letter-spacing:.3px}.pw-side .brand span{font-size:11px;opacity:.6;letter-spacing:1.5px;text-transform:uppercase}
 .pw-side button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;padding:9px 10px;border-radius:10px;cursor:pointer;text-align:start}
 .pw-side button:hover{background:rgba(255,255,255,.07)}
 .pw-side button[aria-current=page]{background:linear-gradient(90deg,#8B1A1A,#B3261E);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(139,26,26,.35)}
@@ -2017,7 +2017,7 @@ function projectsView(app,n){
   else if(tab==="calc"&&canCalc(role))body=calcListHtml(role);
   else body=quoteReportHtml();
   const cnt=pwCounts();const nav=PW_NAV.filter(x=>x[0]!=="dqr").map(x=>x[0]==="calc"&&!canCalcEdit(role)?["calc","🧾","عروض أسعار عرفان"]:x).filter(([k])=>(k!=="calc"||canCalc(role))&&(k!=="team"||canTeam(role))&&(k!=="set"||canSet(role)||isProj(role))&&(!projScope()||!["pf","so","inv","subm","team","set"].includes(k)));const cur=(nav.find(x=>x[0]===tab)||PW_NAV[0]);
-  app.innerHTML=`<div class="pw"><nav class="pw-side" aria-label="أقسام المشاريع"><div class="brand"><img src="img/logo.png" style="height:26px;background:#fff;border-radius:6px;padding:2px 4px"><div><b>المشاريع</b><br><span>United · Projects</span></div></div>
+  app.innerHTML=`<div class="pw"><nav class="pw-side" aria-label="أقسام المشاريع"><div class="brand"><img src="img/logo-dark.png" alt="United" class="pw-logo"><div class="pw-bt"><b>المشاريع</b><span>Projects</span></div></div>
      ${nav.map(([k,ic,l])=>`<button data-pwnav="${k}" ${tab===k?'aria-current="page"':""}><span>${ic}</span><span>${l}</span>${k==="fup"&&cnt.fup?`<span class="cnt hot">${cnt.fup}</span>`:cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`).join("")}</nav>
     <div class="pw-main"><div class="pw-head"><h1>${cur[1]} ${cur[2]}</h1>${tab==="over"?`<button class="btn pri" data-pwq="1">＋ عرض سعر جديد</button>`:""}${isProj(role)?`<label class="f">اليوم<input type="date" id="qdd0" value="${esc(S.opt.qdd||todayR())}" max="${todayR()}"></label><button class="btn" id="qday0" style="align-self:flex-end">📸 تقرير اليوم</button>`:""}</div>
     ${body}</div></div>`;
