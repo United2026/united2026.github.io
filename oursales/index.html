@@ -2584,7 +2584,7 @@ function cOfferSnap(c){const P=cPrices(c);return {ref:cRef(c),rev:p2(c.rev),date
   tech:(c.panels||[]).map(p=>({name:p.name,qty:cNum(p.qty)||1,rows:cDropEmptySec(p.rows).map(r=>r.sec?{sec:r.sec}:{ref:r.ref||"",desc:r.desc||"",unit:r.unit||"",qty:r.qty,mfr:r.mfr||""})}))}}
 
 /* list (projects tab) */
-function calcListHtml(role){const ro=!canCalcEdit(role);const q=(S.opt.cq||"").trim().toLowerCase(),by=S.opt.cby||"";let L=calcList();if(ro)L=L.filter(c=>isIrfan(c.by));const csp=S.opt.csp||"",cct=S.opt.cct||"";const Lall=L;if(csp)L=L.filter(c=>(c.sales||"-")===csp);if(cct)L=L.filter(c=>(c.cat||"MDB")===cct);const cvf=S.opt.cvf||"act",Lv=L;if(cvf==="act")L=L.filter(c=>!c.void);else if(cvf==="err")L=L.filter(c=>c.void);
+function calcListHtml(role){const ro=!canCalcEdit(role);const q=(S.opt.cq||"").trim().toLowerCase(),by=S.opt.cby||"";let L=calcList();{const lt={};L.forEach(c=>{const k=c.code||c.id;if(!lt[k]||(c.rev||0)>(lt[k].rev||0))lt[k]=c});L=L.filter(c=>lt[c.code||c.id]===c)}if(ro)L=L.filter(c=>isIrfan(c.by));const csp=S.opt.csp||"",cct=S.opt.cct||"";const Lall=L;if(csp)L=L.filter(c=>(c.sales||"-")===csp);if(cct)L=L.filter(c=>(c.cat||"MDB")===cct);const cvf=S.opt.cvf||"act",Lv=L;if(cvf==="act")L=L.filter(c=>!c.void);else if(cvf==="err")L=L.filter(c=>c.void);
   const bys=[...new Set(L.map(c=>c.by))];if(by)L=L.filter(c=>c.by===by);if(q)L=L.filter(c=>[c.csno,cRef(c),c.hdr&&c.hdr.project,c.hdr&&c.hdr.to].join(" ").toLowerCase().includes(q));
   const tot=sum(L.filter(c=>!c.void).map(c=>(c.offer||{}).tot||0));
   return `<div dir="ltr" style="text-align:left"><div class="row">${ro?`<b style="align-self:center">Irfan's quotations — view only</b>`:`<button class="btn pri" id="cnew">＋ New Calculation Sheet</button>`}
@@ -2592,10 +2592,10 @@ function calcListHtml(role){const ro=!canCalcEdit(role);const q=(S.opt.cq||"").t
      <label class="f">Salesperson<select id="csp"><option value="">All</option>${[...new Set(Lall.map(c=>c.sales||"-"))].sort().map(n=>`<option value="${esc(n)}" ${csp===n?"selected":""}>${esc(n==="-"?"(none)":n)} (${Lall.filter(c=>(c.sales||"-")===n).length})</option>`).join("")}</select></label>
      <div class="seg" style="align-self:flex-end"><button data-cct="" aria-pressed="${!cct}">All</button>${myCats().map(k=>`<button data-cct="${k}" aria-pressed="${cct===k}">${k} (${Lall.filter(c=>(c.cat||"MDB")===k).length})</button>`).join("")}</div>
      ${bys.length>1?`<label class="f">Prepared by<select id="cby"><option value="">All</option>${bys.map(u=>`<option value="${esc(u)}" ${by===u?"selected":""}>${esc(pname(u))}</option>`).join("")}</select></label>`:""}</div>
-   <p class="small muted" style="margin:4px 0 10px">Every save gets a new offer number and is locked after that. A saved sheet can't be edited — «⧉ New offer from this» makes a new offer with a new number. Each record gives two PDFs: «🖨️ Calc PDF» (calculation sheet) and «📄 Offer PDF» (offer letter). ${L.length} records · ${fmt(tot,2)} SAR before VAT</p>
+   <p class="small muted" style="margin:4px 0 10px">Every save gets a new offer number and is locked after that. A saved sheet can't be edited — «✏️ Revised» opens the same sheet and saving gives the next revision (R01, R02 …); «⧉ New offer from this» makes a new offer with a new number. Only the latest revision is listed — click the offer number to see the old ones. Each record gives two PDFs: «🖨️ Calc PDF» (calculation sheet) and «📄 Offer PDF» (offer letter). ${L.length} records · ${fmt(tot,2)} SAR before VAT</p>
    ${L.length?`<div class="tbl"><table><thead><tr><th>Offer Ref</th><th>Salesperson</th><th>Date</th><th>Project</th><th>Customer</th><th>Panels</th><th>Before VAT</th><th>With VAT</th><th style="padding:2px 4px"><select id="cvf" style="font-weight:700;border:1px solid #9DB3D6;background:${cvf==="act"?"#fff":"#FFF4E0"};border-radius:6px;padding:4px 6px"><option value="act" ${cvf==="act"?"selected":""}>Status: Current (${Lv.filter(c=>!c.void).length})</option><option value="err" ${cvf==="err"?"selected":""}>Cancelled — error (${Lv.filter(c=>c.void).length})</option><option value="all" ${cvf==="all"?"selected":""}>All (${Lv.length})</option></select></th><th></th><th>Section</th><th>Prepared by</th><th>Saved at</th></tr></thead><tbody>
-    ${L.map(c=>{const o=c.offer||{};return `<tr ${c.void?'style="background:#FDECEC"':""}><td><b>${esc(cRef(c))}</b>${c.parent&&S.calc[c.parent]?`<div class="small muted">↩ ${esc(cRef(S.calc[c.parent]))}</div>`:""}</td><td>${esc(c.sales||"—")}</td><td>${dmy(c.date)}</td><td>${esc((c.hdr||{}).project||"")}</td><td>${esc((c.hdr||{}).to||"")}</td><td>${(c.panels||[]).length}</td><td>${fmt(o.tot,2)}</td><td><b>${fmt(o.net,2)}</b></td><td class="small" style="min-width:150px">${cVoidTxt(c)||"Active"}${c.void?"":pbuyBtn("calc",c.id)}</td><td style="white-space:nowrap"><div style="display:grid;grid-template-rows:auto auto;grid-auto-flow:column;gap:6px;justify-content:start"><button class="btn sm" data-cpdf="${esc(c.id)}">🖨️ Calc PDF</button> <button class="btn sm pri" data-coffer="${esc(c.id)}">📄 Offer PDF</button>
-      ${ro?"":`<button class="btn sm" data-ccopy="${esc(c.id)}" title="New quotation with the same data and a new offer number — the old one is not changed">⧉ New offer from this</button>${c.void?"":` <button class="btn sm bad" data-cvoid="${esc(c.id)}" title="Cancel this quotation because of a mistake">⛔ Cancel (error)</button>`}`}</div></td><td>${esc(c.cat||"MDB")}</td><td>${esc(pname(c.by))}</td><td class="small">${esc(tmFmt(c.createdAt))}</td></tr>`}).join("")}</tbody></table></div>`
+    ${L.map(c=>{const o=c.offer||{};return `<tr ${c.void?'style="background:#FDECEC"':""}><td><button class="btn sm" data-copen="${esc(c.id)}" title="Open the sheet and its old revisions" style="font-weight:700">${esc(cRef(c))}</button>${(n=>n>1?`<div class="small muted">${n} revisions</div>`:"")(cRevs(c).length)}</td><td>${esc(c.sales||"—")}</td><td>${dmy(c.date)}</td><td>${esc((c.hdr||{}).project||"")}</td><td>${esc((c.hdr||{}).to||"")}</td><td>${(c.panels||[]).length}</td><td>${fmt(o.tot,2)}</td><td><b>${fmt(o.net,2)}</b></td><td class="small" style="min-width:150px">${cVoidTxt(c)||"Active"}${c.void?"":pbuyBtn("calc",c.id)}</td><td style="white-space:nowrap"><div style="display:grid;grid-template-rows:auto auto;grid-auto-flow:column;gap:6px;justify-content:start"><button class="btn sm" data-cpdf="${esc(c.id)}">🖨️ Calc PDF</button> <button class="btn sm pri" data-coffer="${esc(c.id)}">📄 Offer PDF</button>
+      ${ro?"":`${c.void?"":`<button class="btn sm pri" data-crevise="${esc(c.id)}" title="Same sheet, change it and save as the next revision">✏️ Revised</button>`}<button class="btn sm" data-ccopy="${esc(c.id)}" title="New quotation with the same data and a new offer number — the old one is not changed">⧉ New offer from this</button>${c.void?"":` <button class="btn sm bad" data-cvoid="${esc(c.id)}" title="Cancel this quotation because of a mistake">⛔ Cancel (error)</button>`}`}</div></td><td>${esc(c.cat||"MDB")}</td><td>${esc(pname(c.by))}</td><td class="small">${esc(tmFmt(c.createdAt))}</td></tr>`}).join("")}</tbody></table></div>`
    :`<div class="empty">No calculation sheets yet. Click «＋ New Calculation Sheet».</div>`}</div>`}
 function wireCalcList(app){
   const nw=app.querySelector("#cnew");if(nw)nw.onclick=()=>go({t:"calc",id:"new"});
@@ -2604,6 +2604,7 @@ function wireCalcList(app){
   const csp=app.querySelector("#csp");if(csp)csp.onchange=()=>{S.opt.csp=csp.value;render()};{const cv=app.querySelector("#cvf");if(cv)cv.onchange=()=>{S.opt.cvf=cv.value;render()}}app.querySelectorAll("[data-cct]").forEach(b=>b.onclick=()=>{S.opt.cct=b.dataset.cct;render()});
   app.querySelectorAll("[data-copen]").forEach(b=>b.onclick=()=>go({t:"calc",id:b.dataset.copen}));
   app.querySelectorAll("[data-ccopy]").forEach(b=>b.onclick=()=>cCopyNew(S.calc[b.dataset.ccopy]));
+  app.querySelectorAll("[data-crevise]").forEach(b=>b.onclick=()=>cRevise(S.calc[b.dataset.crevise]));
   app.querySelectorAll("[data-cvoid]").forEach(b=>b.onclick=()=>cVoidDialog(S.calc[b.dataset.cvoid]));
   app.querySelectorAll("[data-cpdf]").forEach(b=>b.onclick=e=>{const c=S.calc[b.dataset.cpdf];pdfPreview(()=>calcPdfBlob(c),"Calculation Sheet "+c.csno)});
   app.querySelectorAll("[data-coffer]").forEach(b=>b.onclick=e=>{const c=S.calc[b.dataset.coffer];pdfPreview(()=>offerPdfBlob(c),"Offer "+cRef(c))})}
@@ -2623,6 +2624,18 @@ function cVoidDialog(c){if(!c)return;const others=calcList().filter(x=>x.id!==c.
 function cCopyNew(src){if(!src)return;const c=JSON.parse(JSON.stringify({date:todayR(),prefix:src.prefix,round:src.round,notes:src.notes||"",sales:src.sales||"",city:src.city||"",cat:src.cat||"MDB",hdr:src.hdr,panels:src.panels}));c.copyOf=src.id;c._dirty=1;c._for="new";
   try{localStorage.setItem("cdraft:new",JSON.stringify(c))}catch(e){}S.cdraft=c;go({t:"calc",id:"new"});setTimeout(()=>toast("Copied from "+cRef(src)+" — change the quantities / items and save to get a new offer number"),300)}
 
+/* «Revised»: the same sheet opened for changes; saving keeps the offer number and gives the next revision (-R01, -R02 …) */
+function cRevise(src){if(!src)return;if(!src.code){cCopyNew(src);return}
+  const c=JSON.parse(JSON.stringify({date:todayR(),prefix:src.prefix,round:src.round,notes:src.notes||"",sales:src.sales||"",city:src.city||"",cat:src.cat||"MDB",code:src.code,seq:src.seq||0,series:src.series,hdr:src.hdr,panels:src.panels}));
+  c.base=src.id;c.revOf=src.id;c._dirty=1;c._for="new";try{localStorage.setItem("cdraft:new",JSON.stringify(c))}catch(e){}S.cdraft=c;go({t:"calc",id:"new"});
+  setTimeout(()=>toast("Revision of "+cRef(src)+" — make your changes and save: it becomes "+cNextIds(c).csno),300)}
+/* all revisions of one offer number, oldest first */
+const cRevs=c=>c&&c.code?Object.values(S.calc||{}).filter(x=>x.code===c.code).sort((a,b)=>(a.rev||0)-(b.rev||0)):[c].filter(Boolean);
+const cLatest=c=>{const L=cRevs(c);return L[L.length-1]||c};
+function lockCalcView(app){const m=app.querySelector(".pw-main");if(!m)return;
+  m.querySelectorAll("input,select,textarea").forEach(e=>{if(!e.closest(".pw-head")&&!e.closest("#crevs"))e.disabled=true});
+  m.querySelectorAll("button").forEach(b=>{if(!b.closest(".pw-head")&&!b.closest("#crevs"))b.style.display="none"})}
+
 /* items used before (all sheets + the RD02 sample): description -> its last line, to fill price / brand when adding */
 function cItemLib(){if(S._cil&&S._cilN===Object.keys(S.calc||{}).length)return S._cil;const L={};const take=rows=>(rows||[]).forEach(r=>{if(!r.sec&&String(r.desc||"").trim())L[String(r.desc).trim()]=r});
   (CALC_TMPL.panels||[]).forEach(p=>take(p.rows));Object.values(S.calc||{}).sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||"")).forEach(c=>(c.panels||[]).forEach(p=>take(p.rows)));
@@ -2633,14 +2646,15 @@ function cAddToSec(p,sec,row){const R=p.rows=p.rows||[];let i=R.findIndex(r=>r.s
   let j=i+1;while(j<R.length&&!R[j].sec)j++;R.splice(j,0,row)}
 
 /* editor */
-function calcView(app,n){pwCss();const role=myRole();if(!canCalcEdit(role)){S.nav=[{t:"home"}];return render()}
-  /* a saved sheet is never edited: only «New offer from this» (a new number) */
-  if(n.id!=="new"){S.nav.pop();setTimeout(()=>toast("A saved quotation can't be edited — use «New offer from this»"),50);return render()}
+function calcView(app,n){pwCss();const role=myRole();const VIEW=n.id!=="new";
+  if(!canCalcEdit(role)&&!(VIEW&&canProj(role))){S.nav=[{t:"home"}];return render()}
+  /* a saved sheet is shown locked (view only): «✏️ Revised» opens it for changes and saves the next revision */
+  if(VIEW)queueMicrotask(()=>lockCalcView(app));
   const key="cdraft:"+n.id;
   if(!S.cdraft||S.cdraft._for!==n.id+(n.tmpl?"t":"")){const src=n.id==="new"?null:(S.calc||{})[n.id];
     if(n.id!=="new"&&!src){app.innerHTML='<div class="empty" dir="ltr">Calculation sheet not found</div>';return}
     let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
-    if(saved&&!n.tmpl){S.cdraft=saved;setTimeout(()=>toast("Your unsaved changes were restored"),300)}
+    if(saved&&!n.tmpl&&n.id==="new"){S.cdraft=saved;setTimeout(()=>toast("Your unsaved changes were restored"),300)}
     else S.cdraft=src?JSON.parse(JSON.stringify({date:src.date,prefix:src.prefix,round:src.round,notes:src.notes||"",sales:src.sales||"",city:src.city||"",code:src.code||"",seq:src.seq||0,cat:src.cat||"MDB",hdr:src.hdr,panels:src.panels,series:src.series,base:src.id})):(n.tmpl?cFromTmpl():cBlank());
     cSplitBus(S.cdraft.panels);S.cdraft._for=n.id+(n.tmpl?"t":"")}
   const c=S.cdraft,src=n.id==="new"?null:S.calc[n.id];const keep=()=>{c._dirty=1;try{localStorage.setItem(key,JSON.stringify(c))}catch(e){}};
@@ -2650,11 +2664,12 @@ function calcView(app,n){pwCss();const role=myRole();if(!canCalcEdit(role)){S.na
   app.innerHTML=`<div class="pw-main" dir="ltr" style="max-width:1300px;margin:auto;text-align:left">
    <datalist id="citems">${Object.keys(cItemLib()).slice(0,1500).map(d=>`<option value="${esc(d)}">`).join("")}</datalist>
    <datalist id="ctypes">${C_TYPES.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
-   <div class="pw-head"><h1>🧮 ${src?`Calculation Sheet ${esc(src.csno)} · <span class="small">${esc(cRef(src))}</span>`:"New Calculation Sheet"}</h1>
-    <button class="btn pri" id="csave">💾 Save (new number)</button><button class="btn" id="cpdf">🖨️ Calculation Sheet PDF</button><button class="btn" id="coff">📄 Offer Letter PDF</button>
-    ${src?`<button class="btn" id="ccopy1">⧉ New offer from this</button>${src.void?"":`<button class="btn bad" id="cvoid1">⛔ Cancel (error)</button>`}`:""}${src?"":`<button class="btn" id="ctmpl" title="Replace the panels with the RD02-08 sample (6 panels)">📋 Load RD02 sample</button>`}<button class="btn" id="cdisc">↺ Discard changes</button></div>
+   <div class="pw-head"><h1>🧮 ${src?`Calculation Sheet · <span class="ltr">${esc(cRef(src))}</span>`:c.revOf&&(S.calc||{})[c.revOf]?`Revision of ${esc(cRef(S.calc[c.revOf]))} → <span class="ltr">${esc(cNextIds(c).csno)}</span>`:"New Calculation Sheet"}</h1>
+    ${src&&canCalcEdit(role)&&!src.void?`<button class="btn pri" id="crev1" title="Open this sheet for changes — saving gives the next revision number">✏️ Revised</button>`:""}<button class="btn pri" id="csave" ${src?'style="display:none"':""}>💾 ${c.revOf?"Save revision":"Save (new number)"}</button><button class="btn" id="cpdf">🖨️ Calculation Sheet PDF</button><button class="btn" id="coff">📄 Offer Letter PDF</button>
+    ${src&&canCalcEdit(role)?`<button class="btn" id="ccopy1">⧉ New offer from this</button>${src.void?"":`<button class="btn bad" id="cvoid1">⛔ Cancel (error)</button>`}`:""}${src||c.revOf?"":`<button class="btn" id="ctmpl" title="Replace the panels with the RD02-08 sample (6 panels)">📋 Load RD02 sample</button>`}<button class="btn" id="cdisc" ${src?'style="display:none"':""}>↺ Discard changes</button></div>
+   ${(()=>{const base=src||(c.revOf&&(S.calc||{})[c.revOf]);const L=base?cRevs(base):[];return L.length>1||(base&&c.revOf)?`<div id="crevs" class="card" style="padding:10px 12px"><b>Revisions of ${esc(base.code||"")}:</b> ${L.map(x=>`<button class="btn sm ${src&&x.id===src.id?"pri":""}" data-crv="${esc(x.id)}" title="${esc(dmy(x.date))} · ${esc(fmt((x.offer||{}).net||0,2))} SAR${x.void?" · cancelled":""}" ${x.void?'style="text-decoration:line-through"':""}>${esc(cRef(x))}</button>`).join(" ")}${c.revOf&&!src?` <span class="pill s-info">new: ${esc(cNextIds(c).csno)}</span>`:""}<div class="small muted" style="margin-top:4px">Click a number to open that sheet (view only).</div></div>`:""})()}
    ${src&&src.void?`<p style="background:#FDECEC;border:1px solid #F3B4B4;border-radius:8px;padding:8px 10px">${cVoidTxt(src)}</p>`:""}${c.copyOf&&!src&&(S.calc||{})[c.copyOf]?`<p class="small" style="background:#EEF6EE;border-radius:8px;padding:6px 10px">Copied from ${esc(cRef(S.calc[c.copyOf]))} — saving gives a <b>new offer number</b>; ${esc(cRef(S.calc[c.copyOf]))} stays as it is.</p>`:""}
-   <p class="small muted">${src?`This record is saved and locked. Any change here is saved as a new revision (${esc(src.code||cRef(src))}-R..). `:""}The two PDFs are built from what is on screen; unsaved changes are marked DRAFT until you save.</p>
+   <p class="small muted">${src?`This sheet is saved and locked (view only). To change it press «✏️ Revised»: it opens the same sheet and saving gives ${esc(cNextIds({code:src.code,date:src.date}).csno)}. `:""}The two PDFs are built from what is on screen; unsaved changes are marked DRAFT until you save.</p>
    <div class="card"><h2 style="margin-top:0">Sheet</h2><div style="${grid}">
      <label class="f">Date${inp('data-ck="date"',c.date,"100%","date")}</label>
      <label class="f">Project Name${inp('data-ch="project"',H.project,"100%")}</label>
@@ -2717,7 +2732,8 @@ function calcView(app,n){pwCss();const role=myRole();if(!canCalcEdit(role)){S.na
   app.querySelector("#cpaddo").onclick=()=>{const t=(prompt("Panel type (e.g. SMDB, ATS, MCC)","SMDB")||"").trim();if(!t)return;const p=cNewPanel("MDB",t.toUpperCase()+"-"+(c.panels.length+1));p.type=t;const d=cTypeDef(t);if(d){p.type=t.toUpperCase();Object.assign(p,d)}c.panels.push(p);redraw()};
   const tm=app.querySelector("#ctmpl");if(tm)tm.onclick=()=>{if((c.panels||[]).some(p=>(p.rows||[]).some(r=>!r.sec&&(r.ref||r.desc)))&&!confirm("Replace the current panels with the RD02-08 sample panels?"))return;
     const t=cFromTmpl();c.panels=t.panels;if(!H.project)H.project=t.hdr.project;redraw()};
-  const cc1=app.querySelector("#ccopy1");if(cc1)cc1.onclick=()=>cCopyNew(src);const cv1=app.querySelector("#cvoid1");if(cv1)cv1.onclick=()=>cVoidDialog(src);
+  const cc1=app.querySelector("#ccopy1");if(cc1)cc1.onclick=()=>cCopyNew(src);const cr1=app.querySelector("#crev1");if(cr1)cr1.onclick=()=>cRevise(cLatest(src));
+  app.querySelectorAll("[data-crv]").forEach(b=>b.onclick=()=>{S.cdraft=null;S.nav[S.nav.length-1]={t:"calc",id:b.dataset.crv};render();scrollTo(0,0)});const cv1=app.querySelector("#cvoid1");if(cv1)cv1.onclick=()=>cVoidDialog(src);
   app.querySelector("#cdisc").onclick=()=>{if(!confirm("Discard all unsaved changes?"))return;try{localStorage.removeItem(key)}catch(e){}S.cdraft=null;render()};
   /* PDFs: the saved record as it is, or a DRAFT preview of what is on screen */
   const pdfRec=()=>{if(src&&!c._dirty)return src;const x=cNextIds(c);const r={...JSON.parse(JSON.stringify(c)),hdr:JSON.parse(JSON.stringify(H)),prefix:x.pre,series:x.series,code:x.code,seq:x.seq,rev:x.rev,csno:x.csno+" (DRAFT)",round:cNum(c.round)};r.offer=cOfferSnap(r);r.offer.ref+=" (DRAFT)";return r};
