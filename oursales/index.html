@@ -251,7 +251,7 @@ const custAlertCount=ids=>sum(alertIds(ids).map(i=>R(i).alerts.length));
 /* ---------- activity log: every action a user does, for the daily report ---------- */
 async function logAct(kind,text,extra){try{if(!S.db||S.offline||!S.uid)return;const now=new Date();const id=S.uid.slice(-8)+"_"+now.getTime().toString(36)+Math.random().toString(36).slice(2,5);
   await S.db.doc("log/"+id).set({by:S.uid,at:now.toISOString(),d:new Date(now.getTime()+3*3600e3).toISOString().slice(0,10),kind,text:String(text||"").slice(0,500),...(extra||{})})}catch(e){}}
-const LOGK={fup_add:"متابعة عرض",fup_done:"إنجاز متابعة",pf_add:"بروفورما جديدة",pf_edit:"تعديل بروفورما",so_add:"أمر بيع جديد",so_edit:"تعديل أمر بيع",inv_add:"فاتورة جديدة",inv_edit:"تعديل فاتورة",subm_add:"تقديم جديد",subm_edit:"تعديل تقديم",pcust:"عميل",pprod:"منتج",pset:"إعدادات",cust_note:"ملاحظة عميل",cust_col:"متابعة تحصيل",cust_data:"تحديث بيانات عميل",cust_target:"هدف عميل",el_add:"إضافة كهربائي",el_call:"مكالمة كهربائي",el_edit:"تعديل كهربائي",el_draft:"تعديل كهربائي (مسودة)",el_ok:"اعتماد تعديل كهربائي",el_rej:"رفض تعديل كهربائي",el_move:"نقل كهربائي",el_link:"لنك كهربائي للمندوب",el_link_add:"لنك إضافة كهربائي",rep_move:"نقل مندوب",user:"صلاحيات المستخدمين",daily:"إضافات التقرير اليومي",proj_add:"مشروع جديد",proj_edit:"تحديث مشروع",proj_note:"ملاحظة مشروع",quote_add:"عرض سعر جديد",quote_edit:"تعديل عرض سعر",tgt_set:"تحديد أهداف الشهر",task_add:"مهمة جديدة",task_done:"إنجاز مهمة",task_undo:"إلغاء إنجاز مهمة",agr:"اتفاقية عميل",quote_day:"تقرير عروض الأسعار اليومي"};
+const LOGK={fup_add:"متابعة عرض",fup_done:"إنجاز متابعة",pf_add:"بروفورما جديدة",pf_edit:"تعديل بروفورما",so_add:"أمر بيع جديد",so_edit:"تعديل أمر بيع",inv_add:"فاتورة جديدة",inv_edit:"تعديل فاتورة",subm_add:"تقديم جديد",subm_edit:"تعديل تقديم",pcust:"عميل",pprod:"منتج",pset:"إعدادات",cust_note:"ملاحظة عميل",cust_col:"متابعة تحصيل",cust_data:"تحديث بيانات عميل",cust_target:"هدف عميل",el_add:"إضافة كهربائي",el_call:"مكالمة كهربائي",el_edit:"تعديل كهربائي",el_draft:"تعديل كهربائي (مسودة)",el_ok:"اعتماد تعديل كهربائي",el_rej:"رفض تعديل كهربائي",el_move:"نقل كهربائي",el_link:"لنك كهربائي للمندوب",pbuy:"طلب شراء مواد مشروع",el_link_add:"لنك إضافة كهربائي",rep_move:"نقل مندوب",user:"صلاحيات المستخدمين",daily:"إضافات التقرير اليومي",proj_add:"مشروع جديد",proj_edit:"تحديث مشروع",proj_note:"ملاحظة مشروع",quote_add:"عرض سعر جديد",quote_edit:"تعديل عرض سعر",tgt_set:"تحديد أهداف الشهر",task_add:"مهمة جديدة",task_done:"إنجاز مهمة",task_undo:"إلغاء إنجاز مهمة",agr:"اتفاقية عميل",quote_day:"تقرير عروض الأسعار اليومي"};
 /* ---------- electricians: imported list (elec.json) + changes and new ones in the shared db ---------- */
 function mergeElec(){
   const M=new Map();((S.elecBase&&S.elecBase.items)||[]).forEach(e=>M.set(e.id,e));
@@ -1912,6 +1912,40 @@ function pwWire(app,tab,role){
     app.querySelectorAll("[data-tmrm]").forEach(b=>b.onclick=()=>{ps.terms.splice(+b.dataset.tmrm,1);save()});}
 }
 
+/* ---------- material purchase request from a calc sheet / quotation (projects team): ticked lines go to the production app's purchasing — MDB from عرفان, HVAC from نجف (and هاشم) ---------- */
+const pbuyKind=()=>{const n=pname(S.uid)||"";return /عرفان|irfan/i.test(n)?"MDB":/نجف|najaf|هاشم|hashim|hashem/i.test(n)?"HVAC":""};
+const canPbuy=()=>{const r=myRole();return !!S.db&&!S.offline&&(r==="sales_mgr"||r==="proj_head"||(r==="proj_member"&&!!pbuyKind()))};
+function pbuyBtn(col,id){if(!canPbuy())return "";const d=(S[col]||{})[id]||{};const P=d.preq||[];
+  return `<div style="margin-top:4px"><button type="button" class="btn sm" data-pbuy="${col}|${esc(id)}">🛒 طلب شراء المواد</button>${P.length?`<div class="small" style="color:var(--ok)">✅ ${P.map(x=>esc(x.no)).join("، ")}</div>`:""}</div>`}
+function pbuyLines(col,d){const M=new Map();const add=(code,name,uom,qty)=>{name=String(name||"").trim();if(!name||!(qty>0))return;const k=(code||"")+"|"+name;const o=M.get(k)||{code:code||"",name,uom:uom||"",qty:0};o.qty+=qty;M.set(k,o)};
+  if(col==="calc")(d.panels||[]).forEach(p=>{const pq=cNum(p.qty)||1;(p.rows||[]).forEach(r=>{if(r.sec)return;add(String(r.ref||"").trim(),[r.desc,r.mfr].filter(Boolean).join(" — ")||r.ref,r.unit,(r.lot?1:cNum(r.qty))*pq)})});
+  else (d.items||[]).forEach(it=>add(String(it.code||"").trim(),it.name||it.desc,it.uom||it.unit,+it.qty||0));
+  return [...M.values()].map(x=>({...x,qty:Math.round(x.qty*1000)/1000}))}
+async function pbuyDialog(col,id){const d=(S[col]||{})[id];if(!d)return;const L=pbuyLines(col,d);if(!L.length)return toast("ما فيه مواد في هذا العرض");
+  const ref0=(col==="calc"?cRef(d):qRef(d))+"-"+Date.now().toString(36).slice(-4).toUpperCase();let kind=pbuyKind()||(String(d.cat||"").toUpperCase()==="HVAC"?"HVAC":"MDB");
+  const dl=document.createElement("dialog");dl.style.cssText="max-width:860px;width:calc(100% - 16px)";document.body.append(dl);dl.addEventListener("close",()=>dl.remove());
+  const sel=new Set();
+  dl.innerHTML=`<div class="stack"><div class="row"><h2 style="margin:0;margin-inline-end:auto">🛒 طلب شراء المواد — <span class="ltr">${esc(col==="calc"?cRef(d):qRef(d))}</span></h2><button class="btn sm" id="pbx">إغلاق</button></div>
+   <div class="small muted">${esc((col==="calc"?(d.hdr||{}).to:d.customer)||"")}${(col==="calc"?(d.hdr||{}).project:d.projName)?" · "+esc(col==="calc"?d.hdr.project:d.projName):""} — علّم ✓ على المواد المطلوب شراؤها وعدّل الكمية إذا لزم. الطلب يروح لقسم المشتريات في برنامج الإنتاج.</div>
+   ${pbuyKind()?`<div><span class="pill s-info">قسم المشتريات: ${kind}</span></div>`:`<div class="row"><span class="small muted">قسم المشتريات:</span><div class="seg"><button type="button" data-pk="MDB" aria-pressed="${kind==="MDB"}">MDB (عرفان)</button><button type="button" data-pk="HVAC" aria-pressed="${kind==="HVAC"}">HVAC (نجف)</button></div></div>`}
+   <div class="row"><button type="button" class="btn sm" id="pball">☑ تحديد الكل</button><button type="button" class="btn sm" id="pbnone">إلغاء التحديد</button><span class="small muted" id="pbn"></span></div>
+   <div class="tbl" style="max-height:48vh"><table><thead><tr><th></th><th>الكود</th><th>المادة</th><th>الوحدة</th><th class="n">الكمية</th></tr></thead><tbody>
+    ${L.map((x,i)=>`<tr><td><input type="checkbox" data-pbi="${i}" style="width:20px;height:20px"></td><td class="ltr small">${esc(x.code)}</td><td class="wrap" dir="auto">${esc(x.name)}</td><td class="small">${esc(x.uom)}</td><td class="n"><input type="number" min="0" step="any" data-pbq="${i}" value="${x.qty}" style="width:90px"></td></tr>`).join("")}</tbody></table></div>
+   <div class="row"><label class="f">مطلوبة قبل تاريخ<input type="date" id="pbd"></label><label class="f" style="flex:1;min-width:200px">ملاحظة للمشتريات<input id="pbnote"></label></div>
+   <div class="row"><button type="button" class="btn pri" id="pbgo">📤 إرسال للمشتريات</button></div></div>`;
+  const g=q=>dl.querySelector(q);const cnt=()=>{g("#pbn").textContent=sel.size?`محدد ${sel.size} من ${L.length}`:""};
+  dl.querySelectorAll("[data-pbi]").forEach(c=>c.onchange=()=>{c.checked?sel.add(+c.dataset.pbi):sel.delete(+c.dataset.pbi);cnt()});
+  g("#pball").onclick=()=>dl.querySelectorAll("[data-pbi]").forEach(c=>{c.checked=true;sel.add(+c.dataset.pbi)})||cnt();g("#pbnone").onclick=()=>{dl.querySelectorAll("[data-pbi]").forEach(c=>c.checked=false);sel.clear();cnt()};
+  dl.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{kind=b.dataset.pk;dl.querySelectorAll("[data-pk]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+  g("#pbx").onclick=()=>dl.close();
+  g("#pbgo").onclick=async e=>{if(!sel.size)return toast("علّم ✓ على المواد المطلوب شراؤها");const items=[...sel].sort((a,b)=>a-b).map(i=>({...L[i],qty:+(g(`[data-pbq="${i}"]`).value)||0})).filter(x=>x.qty>0);if(!items.length)return toast("الكميات صفر");
+    const bt=e.currentTarget;bt.disabled=true;bt.textContent="⏳ جاري الإرسال…";
+    const body={kind,ref:ref0,project:col==="calc"?(d.hdr||{}).project||"":d.projName||"",company:col==="calc"?(d.hdr||{}).to||"":d.customer||"",rep:d.sales||"",needBy:g("#pbd").value||"",note:g("#pbnote").value.trim(),by:myName(),items};
+    try{const r=await fetch("api/projreq",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.no)throw new Error(j.error||r.status);
+      const cur=(S[col]||{})[id]||d;await S.db.doc(col+"/"+id).set({...cur,preq:[...(cur.preq||[]),{no:j.no,rid:j.id,kind,at:nowIso(),by:S.uid,n:items.length}]});
+      logAct("pbuy",`${j.no} — ${body.company||""} — ${items.length} مادة (${kind})`,{});toast(`✅ انرسل طلب الشراء ${j.no} لقسم المشتريات (${kind})`);dl.close();render()}
+    catch(err){bt.disabled=false;bt.textContent="📤 إرسال للمشتريات";toast(String(err.message)==="no_purchasing"||/40[34]|503/.test(err.message)?"طلب الشراء يشتغل من التطبيق — افتح التطبيق وأرسل من هناك":"تعذّر الإرسال — حاول مرة ثانية")}};
+  dl.showModal()}
 function projectsView(app,n){
   const role=myRole();if(!canProj(role)){S.nav=[{t:"home"}];return render()}
   if(role==="sales_mgr"&&n&&n.t==="projects"&&n.k!=="q"){const T=(k,ic,t,d)=>`<button class="tile" data-pk="${k}" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">${ic}</span><b style="font-size:18px">${t}</b><span class="small muted">${d}</span></button>`;
@@ -1951,7 +1985,7 @@ function projectsView(app,n){
       <button class="btn" id="qdir" style="align-self:flex-end" title="ترتيب حسب التاريخ">${qasc?"↑ الأقدم أولاً":"↓ الأحدث أولاً"}</button>${qd1||qd2?`<button class="btn sm" id="qdclr" style="align-self:flex-end">✕ مسح التاريخ</button>`:""}
       <span class="small muted" style="align-self:flex-end">${L.length} عرض · ${fmt(sum(L.map(qv)))}</span></div>
      ${ymTree("q",L,{autoOpen:!!(fsp||fcu||q)&&L.length<=80,group:x=>x.sales||"",year:x=>x.calc?(x.date||"").slice(0,4):qYear(x),val:qv,cols:8,empty:"لا توجد عروض أسعار",head:"<th>رقم العرض</th><th>التاريخ</th>"+thSel("qfcu","العميل",Lcu,"customer",fcu,"بدون عميل")+"<th>المشروع</th>"+thSel("qfsp","المندوب",Lsp,"sales",fsp,"بدون مندوب")+"<th>الأصناف</th><th>الحالة</th><th>الإجمالي شامل الضريبة</th>",
-       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div></td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":qpill({id:"calc:"+x.id,status:(S.calc[x.id]||{}).status||"s1"})}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
+       row:x=>x.calc?`<tr data-qcoff="${esc(x.id)}" style="cursor:pointer" title="Offer PDF"><td><b class="ltr">${esc(x.qref)}</b><div class="small" style="color:#1D5C8F">🧮 Calc Sheet — عرفان</div>${pbuyBtn("calc",x.id)}</td><td>${fd(x.date)}</td><td>${cvLink(x.customer)}</td><td>${esc(x.projName)}</td><td>${esc(x.sales||"—")}</td><td>${esc(x.cat)}</td><td>${(S.calc[x.id]||{}).void?"ملغي":qpill({id:"calc:"+x.id,status:(S.calc[x.id]||{}).status||"s1"})}</td><td><b>${fmt(x.total,2)}</b></td></tr>`:`<tr data-qid="${esc(x.id)}" style="cursor:pointer"><td><b class="ltr">${esc(qRef(x))}</b>${x.isRev?`<div class="small" style="color:#B26A00">معدّل${x.revOf?` من <span class="ltr">${esc(x.revOf)}</span>`:""}</div>`:""}${pbuyBtn("quote",x.id)}</td><td>${fd(x.date)}</td><td>${custOrContact(x)}</td><td>${esc(x.projName||"")}</td><td>${esc(x.sales||"—")}</td><td>${(x.items||[]).length}</td><td>${qpill(x)}</td><td><b>${fmt(qTotal(x).total,2)}</b></td></tr>`})}`;
   }else if(tab==="team"&&canTeam(role))body=teamHtml();
   else if(tab==="charts")body=pchartsHtml();
   else if(tab==="over")body=pwOverHtml(role);
@@ -1988,6 +2022,7 @@ function projectsView(app,n){
   const pn=app.querySelector("#pnew");if(pn)pn.onclick=()=>go({t:"proj",id:"new"});
   const qn=app.querySelector("#qnew");if(qn)qn.onclick=()=>go({t:"quote",id:"new"});
   wireYmt(app);
+  app.querySelectorAll("[data-pbuy]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [col,id]=b.dataset.pbuy.split("|");pbuyDialog(col,id)});
   app.querySelectorAll("[data-qcoff]").forEach(r=>r.onclick=e=>{const c=S.calc[r.dataset.qcoff];if(c)vecSave(()=>offerPdfBlob(c),"Offer "+cRef(c),null)});
   const qbc=app.querySelector("#qbyclr");if(qbc)qbc.onclick=()=>{S.opt.qby="";render()};
   app.querySelectorAll("[data-qct]").forEach(b=>b.onclick=()=>{S.opt.qct=b.dataset.qct;render()});
