@@ -28,7 +28,7 @@ dialog{border:0;border-radius:14px;padding:12px;box-shadow:0 10px 40px rgba(0,0,
    ["عنده مشاريع ثانية قائمة؟","Does he have other running projects?"],["نعم","Yes"],["لا","No"],["المشاريع القائمة","Running projects"],["اسم المشروع","Project name"],["الموقع","Location"],["➕ أضف مشروع","➕ Add project"],["متى أقرب مشروع بيجي؟","When is the next project expected?"],["مثلاً: بداية 2027","e.g. early 2027"],
    ["📇 صوّر الكارت","📇 Photograph the card"],["صوّر من جديد","Retake"],["+ خلفي","+ back"],["ينضاف تلقائياً للكروت","Added automatically to the cards"],["صورة المشروع","Project photo"],["صورة بيانات المشروع","Project information photo"],["(اختياري)","(optional)"],["📷 صوّر","📷 Camera"],["🖼️ من الصور","🖼️ From photos"],
    ["المسؤولين","Contacts"],["(الأول إلزامي)","(the first one is required)"],["الاسم","Name"],["المهنة","Job"],["الجوال","Mobile"],["➕ مسؤول آخر","➕ Another contact"],["وش صار في الزيارة","What happened in the visit"],["💾 حفظ الزيارة","💾 Save the visit"],["⬆️ جاري الحفظ…","⬆️ Saving…"],
-   ["كمّل:","Complete:"],["خانات","fields"],["نوع منتجات يونايتد","United product type"],["الاحتياج","Requirement"],["هل عنده مشاريع ثانية قائمة","Other running projects"],["المشاريع القائمة (مشروع واحد على الأقل)","Running projects (at least one)"],["متى أقرب مشروع","Next project"],["اسم المسؤول","Contact name"],["مهنة المسؤول","Contact job"],["جوال المسؤول","Contact mobile"],
+   ["➕ مادة أخرى","➕ Another item"],["اسم المادة","Item name"],["الكمية","Quantity"],["📦 الاحتياج —","📦 Requirement —"],["كمّل:","Complete:"],["خانات","fields"],["نوع منتجات يونايتد","United product type"],["الاحتياج","Requirement"],["هل عنده مشاريع ثانية قائمة","Other running projects"],["المشاريع القائمة (مشروع واحد على الأقل)","Running projects (at least one)"],["متى أقرب مشروع","Next project"],["اسم المسؤول","Contact name"],["مهنة المسؤول","Contact job"],["جوال المسؤول","Contact mobile"],
    ["📷 صوّر الوجه الأمامي للكارت","📷 Photograph the card front"],["📷 صوّر الوجه الخلفي للكارت","📷 Photograph the card back"],["⏭ بدون خلفي","⏭ No back"],["✓ تمام","✓ Done"],["إغلاق","Close"],["الأمامي","Front"],["الخلفي","Back"],["↻ تدوير","↻ Rotate"],["✂️ تعديل","✂️ Adjust"],
    ["حط الكارت على طاولة وصوّره كامل — القص والتوضيح تلقائي.","Put the card on a table and photograph all of it — cropping is automatic."],["⚙️ جاري قص الكارت وتوضيحه…","⚙️ Cropping and cleaning the card…"],["حدد أطراف الكارت بسحب الزوايا الأربع","Drag the four corners to the card's edges"],["حدد أطراف الكارت","Mark the card's edges"],["تعديل الحواف","Adjust the edges"],
    ["✅ انحفظت الزيارة، شكراً","✅ Visit saved, thank you"],["➕ زيارة ثانية","➕ Another visit"],["زياراتي الأخيرة","My recent visits"],["التاريخ","Date"],["المشروع","Project"],["الرابط غير صحيح أو موقوف.","This link is not valid or has been stopped."],["ما قدرنا نفتح الرابط — تأكد من النت وحاول مرة ثانية.","Could not open the link — check the internet and try again."],
@@ -389,8 +389,12 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
 const PV_STG=[["first","أول زيارة"],["follow","زيارة متابعة"],["approve","زيارة اعتماد مواد"],["periodic","زيارة دورية"],["supply","زيارة توريد"],["result","زيارة معرفة النتيجة"]];
 const PV_MAT=[["MDB","MDB"],["HVAC","HVAC"],["UP","United Products"]];
 const PV_UP=[["steel","المراوح الحديد"],["plastic","المراوح البلاستيك"],["db","الطبالين"],["new","البضائع الجديدة"]];
-const pvNew=(rep,city)=>({rep:rep||"",cn:"",city:city||"",proj:"",cons:"",own:"",mats:[],up:[],need:"",dur:"",stg:"",other:"",others:[{n:"",loc:""}],next:"",cts:[{n:"",j:"",p:""}],note:"",img:{}});
+const pvNew=(rep,city)=>({rep:rep||"",cn:"",city:city||"",proj:"",cons:"",own:"",mats:[],up:[],need:"",items:{},dur:"",stg:"",other:"",others:[{n:"",loc:""}],next:"",cts:[{n:"",j:"",p:""}],note:"",img:{}});
 const pvLbl=(L,k)=>(L.find(x=>x[0]===k)||[0,k||""])[1];
+/* one requirement box per chosen material (United Products: one per chosen kind) */
+const pvKeys=f=>[...(f.mats.includes("MDB")?["MDB"]:[]),...(f.mats.includes("HVAC")?["HVAC"]:[]),...(f.mats.includes("UP")?f.up.map(u=>"UP:"+u):[])];
+const pvKeyLbl=k=>k.startsWith("UP:")?"United Products — "+pvLbl(PV_UP,k.slice(3)):k;
+const pvNeedTxt=items=>Object.entries(items||{}).map(([k,L])=>pvKeyLbl(k)+": "+(L||[]).filter(r=>r.n).map(r=>r.n+(r.q?" × "+r.q:"")).join("، ")).filter(t=>!/: $/.test(t)).join(" | ");
 /* text of a saved visit (for the visits tables) */
 function pvTxt(p){if(!p)return "";const o=(p.others||[]).filter(x=>x.n);return [["المشروع",p.proj],["المقاول",p.ctr],["الاستشاري",p.cons],["المالك",p.own],["نوع الزيارة",pvLbl(PV_STG,p.stg)],
   ["المواد",(p.mats||[]).map(m=>m==="UP"?"United Products"+((p.up||[]).length?" ("+p.up.map(u=>pvLbl(PV_UP,u)).join("، ")+")":""):m).join(" + ")],["الاحتياج",p.need],["مدة التوريد",p.dur],
@@ -421,7 +425,8 @@ function pvCardShot(){return new Promise(done=>{const d=document.createElement("
 /* the form. ctx: {reps:[[id,name]], fixedRep, cities:[..], contractors:[{n,cts}], save:async(f)=>bool} */
 function pvMissing(f){const m=[];const req=(c,l,sel)=>{if(c)m.push([l,sel])};
   req(!f.rep,"المندوب","#pvrep");req(!f.cn.trim(),"المقاول","#pvcn");req(!f.city,"المدينة","#pvcity");req(!f.proj.trim(),"اسم المشروع",'[data-pv="proj"]');req(!f.cons.trim(),"اسم الاستشاري",'[data-pv="cons"]');req(!f.own.trim(),"اسم المالك",'[data-pv="own"]');
-  req(!f.mats.length,"المواد اللي يحتاجونها","#pvmats");req(f.mats.includes("UP")&&!f.up.length,"نوع منتجات يونايتد","#pvup");req(!f.need.trim(),"الاحتياج",'[data-pv="need"]');req(!f.dur.trim(),"المدة المرادة للتوريد",'[data-pv="dur"]');
+  req(!f.mats.length,"المواد اللي يحتاجونها","#pvmats");req(f.mats.includes("UP")&&!f.up.length,"نوع منتجات يونايتد","#pvup");
+  pvKeys(f).forEach(k=>{const L=(f.items[k]||[]);req(!L.some(r=>String(r.n||"").trim()),"اسم المادة — "+pvKeyLbl(k),`[data-pvit="${k}|0|n"]`);req(L.some(r=>String(r.n||"").trim()&&!String(r.q||"").trim()),"الكمية — "+pvKeyLbl(k),`[data-pvit^="${k}|"][data-k="q"]`)});req(!f.dur.trim(),"المدة المرادة للتوريد",'[data-pv="dur"]');
   req(!f.stg,"نوع الزيارة","#pvstg");req(!f.other,"هل عنده مشاريع ثانية قائمة","#pvother");req(f.other==="yes"&&!f.others.some(x=>x.n.trim()),"المشاريع القائمة (مشروع واحد على الأقل)",'[data-pvo="0"][data-k="n"]');req(f.other==="no"&&!f.next.trim(),"متى أقرب مشروع",'[data-pv="next"]');
   req(!f.img.card,"صورة كارت المهندس أو المشتريات","#pvcard");req(!f.img.proj,"صورة المشروع","#pvph_proj");
   const c0=f.cts[0]||{};req(!(c0.n||"").trim(),"اسم المسؤول",'[data-pvc="0"][data-k="n"]');req(!(c0.j||"").trim(),"مهنة المسؤول",'[data-pvc="0"][data-k="j"]');req(!(c0.p||"").trim(),"جوال المسؤول",'[data-pvc="0"][data-k="p"]');
@@ -439,7 +444,7 @@ function pvRender(root,f,ctx){
     <div class="pvrow">${inp("proj","اسم المشروع")}${inp("cons","اسم الاستشاري")}${inp("own","اسم المالك")}</div>
     <div class="pvf" id="pvmats">المواد اللي يحتاجونها <span class="pvr">*</span><div class="pvchips">${PV_MAT.map(([k,l])=>`<label class="pvchip ${f.mats.includes(k)?"on":""}"><input type="checkbox" data-pvmat="${k}" ${f.mats.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
     ${f.mats.includes("UP")?`<div class="pvf" id="pvup">منتجات يونايتد <span class="pvr">*</span><div class="pvchips">${PV_UP.map(([k,l])=>`<label class="pvchip ${f.up.includes(k)?"on":""}"><input type="checkbox" data-pvup="${k}" ${f.up.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>`:""}
-    <label class="pvf">الاحتياج (اكتب المواد والكميات) <span class="pvr">*</span><textarea data-pv="need" rows="3">${esc(f.need)}</textarea></label>
+    ${pvKeys(f).map(k=>{const L=f.items[k]&&f.items[k].length?f.items[k]:(f.items[k]=[{n:"",q:""}]);return `<div class="pvf pvneed"><b>📦 الاحتياج — ${esc(pvKeyLbl(k))}</b> <span class="pvr">*</span>${L.map((r,i)=>`<div class="pvrow pvir"><input data-pvit="${k}|${i}|n" data-k="n" value="${esc(r.n)}" placeholder="اسم المادة" style="flex:3"><input data-pvit="${k}|${i}|q" data-k="q" value="${esc(r.q)}" placeholder="الكمية" inputmode="decimal" style="flex:1;min-width:90px">${i?`<button type="button" class="btn sm" data-pvitdel="${k}|${i}">🗑</button>`:""}</div>`).join("")}<button type="button" class="btn sm" data-pvitadd="${k}" style="align-self:flex-start;margin-top:6px">➕ مادة أخرى</button></div>`}).join("")}
     ${ph("prod","صورة المنتج من النظام",false)}
     <div class="pvrow">${inp("dur","المدة المرادة للتوريد","مثلاً: خلال شهرين")}<label class="pvf">نوع الزيارة <span class="pvr">*</span><select id="pvstg"><option value="">— اختر —</option>${PV_STG.map(([k,l])=>`<option value="${k}" ${f.stg===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
     <label class="pvf">عنده مشاريع ثانية قائمة؟ <span class="pvr">*</span><select id="pvother"><option value="">—</option><option value="yes" ${f.other==="yes"?"selected":""}>نعم</option><option value="no" ${f.other==="no"?"selected":""}>لا</option></select></label>
@@ -451,7 +456,7 @@ function pvRender(root,f,ctx){
    <label class="pvf">وش صار في الزيارة <span class="pvr">*</span><textarea data-pv="note" rows="4">${esc(f.note)}</textarea></label>
    <button type="button" class="btn pri" id="pvsave" style="font-size:18px;padding:14px">💾 حفظ الزيارة</button></div>`;
   const $$=s=>root.querySelector(s),all=s=>root.querySelectorAll(s),re=()=>{keep();pvRender(root,f,ctx)};
-  const keep=()=>{all("[data-pv]").forEach(e=>f[e.dataset.pv]=e.value);all("[data-pvc]").forEach(e=>f.cts[+e.dataset.pvc][e.dataset.k]=e.value);all("[data-pvo]").forEach(e=>f.others[+e.dataset.pvo][e.dataset.k]=e.value)};
+  const keep=()=>{all("[data-pv]").forEach(e=>f[e.dataset.pv]=e.value);all("[data-pvit]").forEach(e=>{const [k,i,fl]=e.dataset.pvit.split("|");if(f.items[k]&&f.items[k][+i])f.items[k][+i][fl]=e.value});all("[data-pvc]").forEach(e=>f.cts[+e.dataset.pvc][e.dataset.k]=e.value);all("[data-pvo]").forEach(e=>f.others[+e.dataset.pvo][e.dataset.k]=e.value)};
   if($$("#pvrep"))$$("#pvrep").onchange=e=>{f.rep=e.target.value;re()};if($$("#pvcity"))$$("#pvcity").onchange=e=>{f.city=e.target.value};
   const flt=()=>{const i=$$("#pvq");if(!i)return;const v=i.value.replace(/\s+/g," ").trim();f._q=i.value;all("[data-pvcn]").forEach(b=>b.style.display=!v||b.dataset.pvcn.includes(v)?"block":"none");const nb=$$("#pvnewc");if(nb){nb.style.display=v.length>=2&&!C.some(c=>c.n===v)?"block":"none";nb.textContent="➕ مقاول جديد: «"+v+"»"}};
   if($$("#pvq")){$$("#pvq").oninput=flt;flt()}
@@ -460,6 +465,8 @@ function pvRender(root,f,ctx){
   if($$("#pvcnx"))$$("#pvcnx").onclick=()=>{keep();f.cn="";f._newc=false;pvRender(root,f,ctx)};
   all("[data-pvmat]").forEach(c=>c.onchange=()=>{keep();const k=c.dataset.pvmat;f.mats=c.checked?[...new Set([...f.mats,k])]:f.mats.filter(x=>x!==k);if(k==="UP"&&!c.checked)f.up=[];pvRender(root,f,ctx)});
   all("[data-pvup]").forEach(c=>c.onchange=()=>{keep();const k=c.dataset.pvup;f.up=c.checked?[...new Set([...f.up,k])]:f.up.filter(x=>x!==k);pvRender(root,f,ctx)});
+  all("[data-pvitadd]").forEach(b=>b.onclick=()=>{keep();(f.items[b.dataset.pvitadd]=f.items[b.dataset.pvitadd]||[]).push({n:"",q:""});pvRender(root,f,ctx);const L=root.querySelectorAll(`[data-pvit^="${b.dataset.pvitadd}|"][data-k="n"]`);if(L.length)L[L.length-1].focus()});
+  all("[data-pvitdel]").forEach(b=>b.onclick=()=>{keep();const [k,i]=b.dataset.pvitdel.split("|");f.items[k].splice(+i,1);pvRender(root,f,ctx)});
   $$("#pvstg").onchange=e=>{f.stg=e.target.value};$$("#pvother").onchange=e=>{keep();f.other=e.target.value;pvRender(root,f,ctx)};
   if($$("#pvoadd"))$$("#pvoadd").onclick=()=>{keep();f.others.push({n:"",loc:""});pvRender(root,f,ctx)};all("[data-pvodel]").forEach(b=>b.onclick=()=>{keep();f.others.splice(+b.dataset.pvodel,1);pvRender(root,f,ctx)});
   $$("#pvcadd").onclick=()=>{keep();f.cts.push({n:"",j:"",p:""});pvRender(root,f,ctx)};all("[data-pvcdel]").forEach(b=>b.onclick=()=>{keep();f.cts.splice(+b.dataset.pvcdel,1);pvRender(root,f,ctx)});
@@ -472,13 +479,13 @@ function pvRender(root,f,ctx){
 function pvDoc(f){const t=s=>String(s||"").replace(/\s+/g," ").trim();const now=new Date(Date.now()+3*3600e3);
   const cts=f.cts.map(c=>({n:t(c.n),j:t(c.j),p:t(c.p)})).filter(c=>c.n||c.p);
   return {n:t(f.cn),city:t(f.city),rep:f.rep,y:now.getUTCFullYear(),m:now.getUTCMonth()+1,note:String(f.note||"").trim(),ct:cts.map(c=>[[c.n,c.j].filter(Boolean).join(" — "),c.p]),
-    pj:{proj:t(f.proj),ctr:t(f.cn),cons:t(f.cons),own:t(f.own),mats:f.mats.slice(),up:f.mats.includes("UP")?f.up.slice():[],need:String(f.need||"").trim(),dur:t(f.dur),stg:f.stg,other:f.other,others:f.other==="yes"?f.others.map(o=>({n:t(o.n),loc:t(o.loc)})).filter(o=>o.n):[],next:f.other==="no"?t(f.next):"",cts,newc:!!f._newc,v:2}}}
+    pj:{proj:t(f.proj),ctr:t(f.cn),cons:t(f.cons),own:t(f.own),mats:f.mats.slice(),up:f.mats.includes("UP")?f.up.slice():[],items:Object.fromEntries(pvKeys(f).map(k=>[k,(f.items[k]||[]).map(r=>({n:t(r.n),q:t(r.q)})).filter(r=>r.n)])),need:pvNeedTxt(Object.fromEntries(pvKeys(f).map(k=>[k,(f.items[k]||[]).map(r=>({n:t(r.n),q:t(r.q)})).filter(r=>r.n)]))),dur:t(f.dur),stg:f.stg,other:f.other,others:f.other==="yes"?f.others.map(o=>({n:t(o.n),loc:t(o.loc)})).filter(o=>o.n):[],next:f.other==="no"?t(f.next):"",cts,newc:!!f._newc,v:2}}}
 const PV_CSS=`.pvform{display:flex;flex-direction:column;gap:12px}.pvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.pvrow>*{flex:1;min-width:170px}.pvf{display:block}.pvf>input,.pvf>select,.pvf>textarea,.pvf>div,.pvf>b,.pvf>button{margin-top:5px}.pvf>.pvrow{margin-top:6px}
  .pvf input,.pvf select,.pvf textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #cfd8e3;border-radius:9px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
  .pvr{color:#B42318}.pvo{color:#6b7785;font-size:13px}.pvfix{font-size:16px;padding:9px 0}.pvbox{display:flex;flex-direction:column;gap:12px;border:1px solid #cfd8e3;border-radius:12px;padding:12px;background:rgba(31,78,121,.05)}
  .pvchips{display:flex;gap:8px;flex-wrap:wrap}.pvchip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd8e3;border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;font-weight:600}.pvchip.on{background:#1F4E79;color:#fff;border-color:#1F4E79}
  .pvlist{max-height:260px;overflow:auto;border:1px solid #cfd8e3;border-radius:9px;padding:4px;display:flex;flex-direction:column;gap:2px}.pvopt{text-align:start;background:none;border:0;border-bottom:1px solid #e6ebf1;padding:9px 6px;cursor:pointer;font:inherit;color:inherit}
- .pvsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}`;
+ .pvneed{border:1px dashed #cfd8e3;border-radius:10px;padding:10px;background:#fff}.pvir{margin-top:6px;flex-wrap:nowrap}.pvir>input{min-width:0!important}.pvir>button{flex:0 0 auto!important;min-width:0!important;width:auto}.pvsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}`;
 
 const T=new URLSearchParams(location.search).get("t")||"";const $=q=>document.querySelector(q);
 const st={L:null,cs:[],mine:[],f:null,done:false};
