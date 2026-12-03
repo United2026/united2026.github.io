@@ -3548,7 +3548,8 @@ function commView(app,n){
   const els=elecOf(reps,null).concat(S.elec.filter(e=>!e.rep&&brs.includes(elecBrOf(e))&&!(wrole==="nada"&&elecBrOf(e)==="RI"))).filter((e,ix,a)=>a.indexOf(e)===ix).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
   const inShops=key=>{const t=D.shops[key]||{};return shops.some(x=>x.cid===key)||(!cb&&true)||brs.includes(brOf(t.rep))};
   const inEls=key=>els.some(x=>x.id===key)||!cb;
-  const edt=t=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr&&!S.preview&&t.s==="pending";
+  const UL=S.opt.cul=S.opt.cul||{};   // rows the sales manager unlocked with «✏️ تعديل»
+  const edt=(t,k,key)=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr&&!S.preview&&(t.s==="pending"||t.s==="approved")&&!!UL[k+"|"+key];
   const inp=(k,key,f,v,ph,w,on)=>`<input data-cf="${k}|${esc(key)}|${f}" type="number" inputmode="decimal" ${f==="sp"||f==="cp"||f==="p"?`step="0.1" min="0"`:"min=\"0\""} value="${esc(v??"")}" placeholder="${ph}" ${on?"":"disabled"} style="width:${w||110}px">`;
   const amtTxt=(k,t)=>{const a=commAmt(k,t);return a?fmt(a):"—"};
   const st=t=>t.s?commPill(t.s)+(t.mnote?`<div class="small" style="color:#B42318;max-width:190px">📝 ${esc(t.mnote)}</div>`:""):'<span class="small muted">جديد</span>';
@@ -3556,11 +3557,12 @@ function commView(app,n){
     if(mine){if(edt(t))return `<button class="btn sm pri" data-csend="${K}">📤 إرسال للموافقة</button>${t.s||k==="reps"?"":` <button class="btn sm" data-cdel="${K}" title="حذف">🗑</button>`}`;
       if(t.s==="pending")return `<button class="btn sm" data-cpull="${K}">↩️ سحب للتعديل</button>`;
       if(t.s==="approved")return `<button class="btn sm" data-credo="${K}">✏️ تعديل</button>`;return ""}
-    if(mgr&&!S.preview&&t.s==="pending")return `<button class="btn sm pri" data-capp="${K}">✅ اعتماد</button> <button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`;return ""};
+    if(mgr&&!S.preview&&(t.s==="pending"||t.s==="approved")){const u=UL[k+"|"+key];
+      return (u?`<button class="btn sm" data-cun="${K}">✕ إلغاء التعديل</button> `:`<button class="btn sm" data-cedit="${K}">✏️ تعديل</button> `)+(t.s==="pending"||u?`<button class="btn sm pri" data-capp="${K}">✅ ${u&&t.s==="approved"?"حفظ التعديل":"اعتماد"}</button> `:"")+(t.s==="pending"?`<button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`:"")}return ""};
   const qs=[...new Set([qOf(),qOf(new Date(Date.now()+3*3600e3+92*864e5).toISOString().slice(0,10)),...commList().filter(c=>c.uid===who).map(c=>c.q)])].sort().reverse();
   const T=commTotals(D,q),TA=commTotals(D,q,"approved"),TP=commTotals(D,q,"pending");const asM=monthOf(S.D.asof);
   const repsTab=()=>`<div class="tbl"><table><thead><tr><th>المندوب</th><th>هدف البيع الربعي</th><th>نسبة العمولة %</th><th>بيع الربع (المحقق)</th><th>هدف التحصيل الشهري</th><th>نسبة العمولة %</th><th>تحصيل أشهر الربع</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
-    ${reps.map(i=>{const t=D.reps[i]||{};const a=commRepAch(i,q);const on=edt(t);return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div></td>
+    ${reps.map(i=>{const t=D.reps[i]||{};const a=commRepAch(i,q);const on=edt(t,"reps",i);return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div></td>
       <td>${inp("reps",i,"st",t.st,"ريال",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"%",80,on)}</td>
       <td class="n">${fmt(a.sale)}${t.st?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}</td>
       <td>${inp("reps",i,"ct",t.ct,"ريال",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
@@ -3571,11 +3573,11 @@ function commView(app,n){
     return `<div class="row"><input id="cpick" list="cpickL" ${mine?"":"disabled"} placeholder="🔎 ${lab} — اكتبي جزء من الاسم أو اختاري من السهم" autocomplete="off" style="flex:1;min-width:240px;max-width:620px"><datalist id="cpickL">${F.map(x=>`<option value="${esc(x[1])}"></option>`).join("")}</datalist></div>`};
   const shopsTab=()=>{const L=Object.entries(D.shops).filter(([k])=>inShops(k));return `${pick("shops",shops.map(s=>[s.cid,s.name+" — "+R(s.rep).name]),"اختاري المحل ("+shops.length+" محل)")}
     ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>المحل</th><th>المندوب</th><th>بيع السنة</th><th>هدف المحل للربع</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
-    ${L.map(([cid,t])=>{const s=shops.find(x=>x.cid===cid)||{name:t.name,rep:t.rep,ys:null};const on=edt(t);return `<tr><td><b>${esc(s.name||t.name)}</b></td><td>${esc(R(s.rep)?R(s.rep).name:"")}</td><td class="n">${fmt(s.ys)}</td>
+    ${L.map(([cid,t])=>{const s=shops.find(x=>x.cid===cid)||{name:t.name,rep:t.rep,ys:null};const on=edt(t,"shops",cid);return `<tr><td><b>${esc(s.name||t.name)}</b></td><td>${esc(R(s.rep)?R(s.rep).name:"")}</td><td class="n">${fmt(s.ys)}</td>
       <td>${inp("shops",cid,"t",t.t,"ريال",120,on)}</td><td>${inp("shops",cid,"p",t.p,"%",80,on)}</td><td class="n" data-camt="shops|${esc(cid)}"><b>${amtTxt("shops",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("shops",cid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه محلات مختارة — اختاري من القائمة فوق.</div>'}`};
   const elsTab=()=>{const L=Object.entries(D.els).filter(([k])=>inEls(k));return `${pick("els",els.map(e=>[e.id,e.name+(e.phone?" — "+e.phone:"")+(R(e.rep)?" ("+R(e.rep).name+")":"")]),"اختاري الكهربائي ("+els.length+" كهربائي)")}
     ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>الكهربائي</th><th>المنطقة</th><th>المندوب</th><th>الهدف (ريال)</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
-    ${L.map(([eid,t])=>{const e=els.find(x=>x.id===eid)||S.elec.find(x=>x.id===eid)||{name:t.name};const on=edt(t);return `<tr><td><b>${esc(e.name||t.name)}</b>${e.phone?`<div class="small muted ltr">${esc(e.phone)}</div>`:""}</td><td>${esc(e.region||e.area||"")}</td><td>${esc(R(e.rep)?R(e.rep).name:"")}</td>
+    ${L.map(([eid,t])=>{const e=els.find(x=>x.id===eid)||S.elec.find(x=>x.id===eid)||{name:t.name};const on=edt(t,"els",eid);return `<tr><td><b>${esc(e.name||t.name)}</b>${e.phone?`<div class="small muted ltr">${esc(e.phone)}</div>`:""}</td><td>${esc(e.region||e.area||"")}</td><td>${esc(R(e.rep)?R(e.rep).name:"")}</td>
       <td>${inp("els",eid,"t",t.t,"ريال",120,on)}</td><td>${inp("els",eid,"p",t.p,"%",80,on)}</td><td class="n" data-camt="els|${esc(eid)}"><b>${amtTxt("els",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("els",eid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه كهربائيين مختارين — اختاري من القائمة فوق.</div>'}`};
   const nOf=k=>Object.keys(D[k]).filter(x=>k==="reps"?reps.includes(x):k==="shops"?inShops(x):inEls(x)).length;const pend=commItems(D).filter(x=>x[2].s==="pending").length;
   app.innerHTML=`<div class="stack"><div class="row"><h1 style="margin-inline-end:auto">💰 الأهداف والعمولات${mgr?" — "+esc(pname(who)):""}</h1>
@@ -3602,11 +3604,13 @@ function commView(app,n){
   app.querySelectorAll("[data-csend]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.csend);const t=D[k][key]||{};const e=commCheck(k,t,key);if(e){toast(e);return}
     const it={...t,s:"pending",sentAt:nowIso(),mnote:"",name:nm(k,key)};if(k==="shops")it.rep=(shops.find(x=>x.cid===key)||{}).rep||t.rep;
     write(d=>d[k][key]=it,"إرسال عمولة "+it.name+" للموافقة — "+fmtN(commAmt(k,it))+" ريال")});
+  app.querySelectorAll("[data-cedit]").forEach(b=>b.onclick=()=>{UL[b.dataset.cedit]=1;render()});
+  app.querySelectorAll("[data-cun]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.cun);delete UL[b.dataset.cun];const c=commOf(who,q)||{};D[k][key]=JSON.parse(JSON.stringify((c[k]||{})[key]||{}));render()});
   app.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.cdel);delete D[k][key];render()});
   app.querySelectorAll("[data-cpull]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.cpull);write(d=>d[k][key]={...d[k][key],s:"draft"},"سحب عمولة "+nm(k,key)+" للتعديل")});
   app.querySelectorAll("[data-credo]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.credo);write(d=>d[k][key]={...d[k][key],s:"draft"},"فتح عمولة "+nm(k,key)+" المعتمدة للتعديل")});
   const mset=(k,key,s,extra)=>d=>{const t=D[k][key]||{};const o={...d[k][key],st:t.st,sp:t.sp,ct:t.ct,cp:t.cp,t:t.t,p:t.p,s,apBy:S.uid,apAt:nowIso(),...(extra||{})};Object.keys(o).forEach(f=>o[f]==null&&delete o[f]);d[k][key]=o};
-  app.querySelectorAll("[data-capp]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.capp);const e=commCheck(k,D[k][key],key);if(e){toast(e);return}write(mset(k,key,"approved",{mnote:""}),"اعتماد عمولة "+nm(k,key)+" ("+pname(who)+")")});
+  app.querySelectorAll("[data-capp]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.capp);const e=commCheck(k,D[k][key],key);if(e){toast(e);return}const was=(D[k][key]||{}).s;delete UL[k+"|"+key];write(mset(k,key,"approved",{mnote:""}),(was==="approved"?"تعديل عمولة معتمدة ":"اعتماد عمولة ")+nm(k,key)+" ("+pname(who)+")")});
   app.querySelectorAll("[data-crej]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.crej);const m=prompt("ملاحظتك للمديرة (وش تعدّل):","");if(m==null)return;write(mset(k,key,"rejected",{mnote:m.trim()}),"إرجاع عمولة "+nm(k,key)+" ("+pname(who)+")")});
   const pa=app.querySelector("#cappall");if(pa)pa.onclick=()=>{const L=commItems(D).filter(x=>x[2].s==="pending");const bad=L.find(([k,key,t])=>commCheck(k,t,key));if(bad){toast(nm(bad[0],bad[1])+": "+commCheck(bad[0],bad[2],bad[1]));return}
     write(d=>L.forEach(([k,key])=>mset(k,key,"approved",{mnote:""})(d)),"اعتماد "+L.length+" عمولة ("+pname(who)+")")};
