@@ -300,7 +300,8 @@ function go(n){S.nav.push(n);S.opt={};render();window.scrollTo(0,0)}
 function back(i){S.nav=S.nav.slice(0,i+1);S.opt={};render();window.scrollTo(0,0)}
 const PB={1:"RI",25:"RI",64:"RI",30:"JE",36:"JE",31:"KH",32:"DA",35:"DA",27:"SA",28:"TA",29:"MA",26:"QA"};
 const prodOf=b=>S.prod?(S.prod.items||[]).filter(x=>PB[x.branch]===b):(S.D.branches[b].prod||[]);
-const brLabel=b=>b==="PJ"?"المقاولين":(b==="DP"?"":"فرع ")+S.D.branches[b].name;
+const vRB=b=>String(b||"").startsWith("P_")?b.slice(2):b;
+const brLabel=b=>String(b||"").startsWith("P_")?"مشاريع — "+brLabel(b.slice(2)):b==="PJ"?"المقاولين":(b==="DP"?"":"فرع ")+S.D.branches[b].name;
 /* contractor visits & cards (المشاريع) use the pseudo-branch «PJ»; its reps are the projects team */
 const VBR_EXTRA={RI:["1858","1859","2706","2807","2799"]};
 let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).filter(([u,m])=>m&&isProj(m.role));const k=pm.map(x=>x[0]).join(",");if(_vrp&&_vrp.__d===S.D&&_vrpK===k)return _vrp;
@@ -532,7 +533,7 @@ const vKey=(br,n)=>{let h=5381;const t=String(n).replace(/\s+/g,"");for(let i=0;
 /* rep of a visited customer: the branch's only rep, else the branch rep whose Odoo customer matches the name, else the rep named on the trip sheet */
 const VSHEET={"الغالي":"2739","خالد":"1877","محمود عوني":"2717","وليد":"2728"};
 const vNorm=t=>String(t||"").replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\(.*?\)/g,"").replace(/[^\p{L}\p{N}]/gu,"").replace(/^(شركه|مؤسسه|موسسه|محلات|محل)/,"");
-let _vrep=null;function vRepOf(br,c){if(!_vrep)_vrep={};if(!_vrep[br]){const ids=Object.keys(vReps()).filter(k=>vReps()[k].br===br);
+let _vrep=null;function vRepOf(br,c){if(!_vrep)_vrep={};if(!_vrep[br]){const ids=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(br));
     _vrep[br]={ids,cands:ids.flatMap(k=>(vReps()[k].customers||[]).map(x=>[vNorm(x[1]),k]))}}
   const o=_vrep[br];if(o.ids.length===1)return o.ids[0];const n=vNorm(c.n);
   if(n.length>=3){const ks=new Set(o.cands.filter(([cn])=>cn&&(cn===n||(n.length>=4&&cn.includes(n))||(cn.length>=4&&n.includes(cn)))).map(x=>x[1]));if(ks.size===1)return [...ks][0]}
@@ -910,22 +911,22 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
   $("#cnew").onclick=async()=>{if(!S.db||S.offline)return toast("التصوير يحتاج اتصال");await cardCapture(br,g&&g!=="__none"?g:"");R_()};
 }
 
-function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&(S.D.branches[x.br]||x.br==="PJ"))V[x.br]=vMerge(x.br)});
+function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&(S.D.branches[x.br]||x.br==="PJ"||String(x.br).startsWith("P_")))V[x.br]=vMerge(x.br)});
   if(myRole()!=="sales_mgr"){app.innerHTML='<div class="empty">هذي الصفحة لمدير المبيعات.</div>';return}
   if(n.k==="cards")return cardsView(app,n);
   if(n.k==="rbr"){const bs=Object.keys(S.D.branches).filter(b=>Object.values(vReps()).some(r=>r.br===b));
     app.innerHTML=`<div class="stack"><h1>🧑‍💼 زيارات المناديب</h1><p class="muted small" style="margin:0">اختر الفرع</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${bs.map(b=>{const nr=Object.values(vReps()).filter(r=>r.br===b).length;return `<button class="tile" data-rb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${nr} مندوب</span></button>`}).join("")}</div></div>`;
     app.querySelectorAll("[data-rb]").forEach(b=>b.onclick=()=>go({t:"visits",k:"rrep",br:b.dataset.rb}));return}
-  if(n.k==="rrep"){const ids=Object.keys(vReps()).filter(k=>vReps()[k].br===n.br).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
-    const o=V[n.br]||{trips:[],cust:[]};const cnt=id=>o.cust.filter(c=>{const d=(S.vrate||{})[vKey(n.br,c.n)]||{};return (d.rep!=null?d.rep:vRepOf(n.br,c))===id}).length;
-    app.innerHTML=`<div class="stack"><h1>🧑‍💼 مناديب ${esc(brLabel(n.br))}</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ids.map(id=>`<button class="tile" data-rr="${esc(id)}" style="align-items:flex-start"><b style="font-size:18px">👤 ${esc(vR(id).name)}</b><span class="small muted">${cnt(id)} عميل في الزيارات</span></button>`).join("")||'<div class="empty">لا يوجد مناديب في هذا الفرع</div>'}</div></div>`;
-    app.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>go({t:"visits",br:n.br,rep:b.dataset.rr}));return}
+  if(n.k==="rrep"){const ids=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(n.br)).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
+    const pb="P_"+n.br;const cnt=id=>Object.values(S.vnew||{}).filter(x=>x.br===pb&&x.rep===id).length;
+    app.innerHTML=`<div class="stack"><h1>🧑‍💼 مناديب ${esc(brLabel(n.br))}</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ids.map(id=>`<button class="tile" data-rr="${esc(id)}" style="align-items:flex-start"><b style="font-size:18px">👤 ${esc(vR(id).name)}</b><span class="small muted">${cnt(id)} زيارة</span></button>`).join("")||'<div class="empty">لا يوجد مناديب في هذا الفرع</div>'}</div></div>`;
+    app.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>go({t:"visits",br:pb,rep:b.dataset.rr}));return}
   if(!n.br&&!n.k){const nc=Object.keys(S.vcard||{}).length;
     app.innerHTML=`<div class="stack"><h1>زيارات الفروع</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
       <button class="tile" data-vk="br" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🏢</span><b style="font-size:18px">الفروع</b><span class="small muted">رحلات زيارة العملاء في كل فرع، والزيارات الجديدة</span></button>
       <button class="tile" data-vk="cards" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">🪪</span><b style="font-size:18px">كروت المحلات</b><span class="small muted">صوّر كارت المحل، والذكاء الاصطناعي يقرأه ويربطه بالعميل${nc?` · ${nc} كارت`:""}</span></button></div></div>`;
     app.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>go({t:"visits",k:b.dataset.vk}));return}
-  if(!n.br){const bs=Object.keys(V).filter(b=>b!=="PJ");
+  if(!n.br){const bs=Object.keys(V).filter(b=>b!=="PJ"&&!String(b).startsWith("P_"));
     app.innerHTML=`<div class="stack"><h1>زيارات الفروع</h1><p class="muted small" style="margin:0">رحلات زيارة العملاء في الفروع من 2022 لين 2026. اضغط الفرع تشوف كل عميل ووش صار معه في كل سنة.</p>
      <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${bs.map(b=>{const o=V[b];const ys=[...new Set(o.trips.map(t=>t[0]))].sort((x,y)=>y-x);
       return `<button class="tile" data-vb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${o.cust.length} عميل · ${new Set(o.trips.map(t=>t[0]+"-"+t[1])).size} رحلة</span><span class="small">${ys.join(" · ")}</span></button>`}).join("")}</div></div>`;
@@ -938,7 +939,7 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
     app.querySelectorAll("[data-vm]").forEach(b=>b.onclick=()=>go({t:"visits",br:n.br,m:b.dataset.vm,rep:n.rep}));return}
   if(n.m==="new"){if(n.rep&&!S.opt.vf)S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:n.rep,src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0};return vNewView(app,n,V[n.br]||{trips:[],cust:[]})}
   const o=V[n.br]||{trips:[],cust:[]};const YS=[...new Set([new Date().getFullYear(),2022,2023,2024,2025,2026,...o.cust.flatMap(c=>c.v.map(v=>v[0]))])].sort((a,b)=>b-a);const q=(S.opt.vq||"").trim(),vc=S.opt.vcity||"",vr=S.opt.vrf||"",vp=S.opt.vrep!=null?S.opt.vrep:(n.rep||"");
-  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===n.br);const vdoc=c=>(S.vrate||{})[vKey(n.br,c.n)]||{};const rp=c=>{const d=vdoc(c);return d.rep!=null?d.rep:vRepOf(n.br,c)};const repN=id=>id&&vReps()[id]?vR(id).name:"غير محدد";const repIds=[...new Set(o.cust.map(rp))].sort((a,b)=>repN(a).localeCompare(repN(b),"ar"));
+  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(n.br));const vdoc=c=>(S.vrate||{})[vKey(n.br,c.n)]||{};const rp=c=>{const d=vdoc(c);return d.rep!=null?d.rep:vRepOf(n.br,c)};const repN=id=>id&&vReps()[id]?vR(id).name:"غير محدد";const repIds=[...new Set(o.cust.map(rp))].sort((a,b)=>repN(a).localeCompare(repN(b),"ar"));
   const trips=[...new Set(o.trips.map(t=>t[0]*100+t[1]))].sort((x,y)=>y-x);
   const rt=c=>((S.vrate||{})[vKey(n.br,c.n)]||{}).r||0;
   const cities=[...new Set(o.cust.map(c=>c.city||""))].filter(Boolean).sort();
@@ -974,7 +975,7 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
     try{await S.db.doc("vrate/"+k).set(S.vrate[k])}catch(e){toast("ما انحفظ المندوب")}})}
 /* new branch visit: rep of the branch, customer from the visits table or from the system, info shown only here */
 function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:"",src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0});
-  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===n.br).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
+  const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(n.br)).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
   const repN=id=>id&&vReps()[id]?vR(id).name:"";
   const tCust=[...o.cust].sort((a,b)=>a.n.localeCompare(b.n,"ar"));
   const lastV=c=>{const v=c&&c.v.filter(x=>x[3]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).pop();return v?MON_AR[v[1]-1]+" "+v[0]:""};
