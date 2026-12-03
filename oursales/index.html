@@ -3441,6 +3441,7 @@ function targetsView(app){
 /*COMM_START*/
 /* ----- commission targets of نسرين / عيدة: reps (quarterly sales + monthly collection), shops, electricians.
    She types the target and a commission % (max 2%) — the amount is calculated; each row is sent on its own to the sales manager, who approves or returns it ----- */
+const COMM_NADA_RI=/شهاب|shab|عون/i;   // Nada's commissions: all of Jeddah + only Shahab and Ahmed Awni in Riyadh
 const COMM_ROLES=["nada","nesreen","eida"],COMM_MAXP=2,COMM_UP=1.2;
 const COMM_ST={draft:["مسودة","s-done"],pending:["بانتظار الموافقة","s-warn"],approved:["معتمد","s-ok"],rejected:["مرجّع للتعديل","s-bad"]};
 const commPill=s=>{const x=COMM_ST[s]||COMM_ST.draft;return `<span class="pill ${x[1]}">${x[0]}</span>`};
@@ -3475,11 +3476,11 @@ function commView(app,n){
   const q=n.q||S.opt.cq||qOf();const id=who+"_"+q;const C0=commOf(who,q)||{};const mine=!S.preview&&!mgr&&who===S.uid;
   if(S.opt.cdk!==id+"|"+(C0.at||"")){S.opt.cdk=id+"|"+(C0.at||"");S.opt.cd=JSON.parse(JSON.stringify({reps:C0.reps||{},shops:C0.shops||{},els:C0.els||{}}))}
   const D=S.opt.cd;const tab=S.opt.ck||"reps";
-  const allBrs=branchesOfArea(wrole);   // her own branches only (Nada: not her managers' branches)
+  const allBrs=wrole==="nada"?branchesOfArea(wrole).filter(b=>b==="JE"||b==="RI"):branchesOfArea(wrole);   // her own branches only (Nada: not her managers' branches)
   const cb=allBrs.includes(S.opt.cbr)?S.opt.cbr:"";const brs=cb?[cb]:allBrs;
-  const reps=brs.flatMap(repsOfBranch).filter(i=>i&&R(i));
+  const reps=brs.flatMap(repsOfBranch).filter(i=>i&&R(i)&&!(wrole==="nada"&&brOf(i)==="RI"&&!COMM_NADA_RI.test(R(i).name)));
   const shops=[];const seen={};reps.forEach(i=>R(i).customers.forEach(c=>{const k=String(c[0]);if(seen[k])return;seen[k]=1;shops.push({cid:k,name:c[1],rep:i,ys:+c[6]||0})}));shops.sort((a,b)=>b.ys-a.ys);
-  const els=elecOf(reps,null).concat(S.elec.filter(e=>!e.rep&&brs.includes(elecBrOf(e)))).filter((e,ix,a)=>a.indexOf(e)===ix).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
+  const els=elecOf(reps,null).concat(S.elec.filter(e=>!e.rep&&brs.includes(elecBrOf(e))&&!(wrole==="nada"&&elecBrOf(e)==="RI"))).filter((e,ix,a)=>a.indexOf(e)===ix).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
   const inShops=key=>{const t=D.shops[key]||{};return shops.some(x=>x.cid===key)||(!cb&&true)||brs.includes(brOf(t.rep))};
   const inEls=key=>els.some(x=>x.id===key)||!cb;
   const edt=t=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr&&!S.preview&&t.s==="pending";
