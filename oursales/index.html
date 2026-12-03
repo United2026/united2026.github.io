@@ -3384,9 +3384,9 @@ function commTotals(C,q,only){const T={reps:0,shops:0,els:0,all:0,earned:0};
     if(k==="reps"&&t.s==="approved"&&R(id)){const x=commRepAch(id,q);if(t.st&&x.sale>=t.st)T.earned+=t.st*(t.sp||0)/100;if(t.ct)T.earned+=t.ct*(t.cp||0)/100*x.mon.filter(m=>m.m<=monthOf(S.D.asof)&&m.col>=t.ct).length}});return T}
 function commCheck(k,t,id){const P=v=>v!=null&&v>0&&v<=COMM_MAXP;t=t||{};
   if(k==="reps"){const a=t.st!=null||t.sp!=null,b=t.ct!=null||t.cp!=null;if(!a&&!b)return "اكتبي هدف البيع أو التحصيل";
-    if(a&&!(t.st>0))return "اكتبي هدف البيع الربعي";if(a&&!P(t.sp))return "نسبة عمولة البيع من 0.1% إلى 2% بحد أقصى";
-    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الشهري";if(b&&!P(t.cp))return "نسبة عمولة التحصيل من 0.1% إلى 2% بحد أقصى";return ""}
-  if(!(t.t>0))return "اكتبي الهدف";if(!P(t.p))return "نسبة العمولة من 0.1% إلى 2% بحد أقصى";
+    if(a&&!(t.st>0))return "اكتبي هدف البيع الربعي";if(a&&!P(t.sp))return "نسبة عمولة البيع غير مقبولة";
+    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الشهري";if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
+  if(!(t.t>0))return "اكتبي الهدف";if(!P(t.p))return "نسبة العمولة غير مقبولة";
   if(k==="shops"){const b=commBase(id);if(b&&t.t<b*COMM_UP)return "هدف المحل لازم يكون فوق هدف بداية السنة بـ 20% على الأقل: الحد الأدنى "+fmtN(Math.ceil(b*COMM_UP))+" ريال للربع"}return ""}
 function commView(app,n){
   const role=myRole();const mgr=role==="sales_mgr";
@@ -3405,11 +3405,11 @@ function commView(app,n){
   const inShops=key=>{const t=D.shops[key]||{};return shops.some(x=>x.cid===key)||(!cb&&true)||brs.includes(brOf(t.rep))};
   const inEls=key=>els.some(x=>x.id===key)||!cb;
   const edt=t=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr&&!S.preview&&t.s==="pending";
-  const inp=(k,key,f,v,ph,w,on)=>`<input data-cf="${k}|${esc(key)}|${f}" type="number" inputmode="decimal" ${f==="sp"||f==="cp"||f==="p"?`step="0.1" min="0" max="${COMM_MAXP}"`:"min=\"0\""} value="${esc(v??"")}" placeholder="${ph}" ${on?"":"disabled"} style="width:${w||110}px">`;
+  const inp=(k,key,f,v,ph,w,on)=>`<input data-cf="${k}|${esc(key)}|${f}" type="number" inputmode="decimal" ${f==="sp"||f==="cp"||f==="p"?`step="0.1" min="0"`:"min=\"0\""} value="${esc(v??"")}" placeholder="${ph}" ${on?"":"disabled"} style="width:${w||110}px">`;
   const amtTxt=(k,t)=>{const a=commAmt(k,t);return a?fmt(a):"—"};
   const st=t=>t.s?commPill(t.s)+(t.mnote?`<div class="small" style="color:#B42318;max-width:190px">📝 ${esc(t.mnote)}</div>`:""):'<span class="small muted">جديد</span>';
   const act=(k,key,t)=>{const K=`${k}|${esc(key)}`;
-    if(mine){if(edt(t))return `<button class="btn sm pri" data-csend="${K}">📤 إرسال للموافقة</button>${t.s?"":` <button class="btn sm" data-cdel="${K}" title="حذف">🗑</button>`}`;
+    if(mine){if(edt(t))return `<button class="btn sm pri" data-csend="${K}">📤 إرسال للموافقة</button>${t.s||k==="reps"?"":` <button class="btn sm" data-cdel="${K}" title="حذف">🗑</button>`}`;
       if(t.s==="pending")return `<button class="btn sm" data-cpull="${K}">↩️ سحب للتعديل</button>`;
       if(t.s==="approved")return `<button class="btn sm" data-credo="${K}">✏️ تعديل</button>`;return ""}
     if(mgr&&!S.preview&&t.s==="pending")return `<button class="btn sm pri" data-capp="${K}">✅ اعتماد</button> <button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`;return ""};
@@ -3417,9 +3417,9 @@ function commView(app,n){
   const T=commTotals(D,q),TA=commTotals(D,q,"approved"),TP=commTotals(D,q,"pending");const asM=monthOf(S.D.asof);
   const repsTab=()=>`<div class="tbl"><table><thead><tr><th>المندوب</th><th>هدف البيع الربعي</th><th>نسبة العمولة %</th><th>بيع الربع (المحقق)</th><th>هدف التحصيل الشهري</th><th>نسبة العمولة %</th><th>تحصيل أشهر الربع</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${reps.map(i=>{const t=D.reps[i]||{};const a=commRepAch(i,q);const on=edt(t);return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div></td>
-      <td>${inp("reps",i,"st",t.st,"ريال",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"حتى 2%",80,on)}</td>
+      <td>${inp("reps",i,"st",t.st,"ريال",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"%",80,on)}</td>
       <td class="n">${fmt(a.sale)}${t.st?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}</td>
-      <td>${inp("reps",i,"ct",t.ct,"ريال",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"حتى 2%",80,on)}</td>
+      <td>${inp("reps",i,"ct",t.ct,"ريال",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
       <td class="small" style="white-space:nowrap">${a.mon.map(x=>`<div>شهر ${+x.m.slice(5)}: ${x.m>asM?"—":fmt(x.col)}${t.ct&&x.m<=asM?(x.col>=t.ct?" ✅":""):""}</div>`).join("")}</td>
       <td class="n" data-camt="reps|${esc(i)}"><b>${amtTxt("reps",t)}</b></td>
       <td>${st(t)}</td><td style="white-space:nowrap">${act("reps",i,t)}</td></tr>`}).join("")||'<tr><td colspan="10" class="muted">لا يوجد مناديب</td></tr>'}</tbody></table></div>`;
@@ -3428,26 +3428,26 @@ function commView(app,n){
     ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>المحل</th><th>المندوب</th><th>بيع السنة</th><th>هدف بداية السنة (للربع)</th><th>الحد الأدنى (+20%)</th><th>هدف المحل للربع</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${L.map(([cid,t])=>{const s=shops.find(x=>x.cid===cid)||{name:t.name,rep:t.rep,ys:null};const b=commBase(cid);const on=edt(t);return `<tr><td><b>${esc(s.name||t.name)}</b></td><td>${esc(R(s.rep)?R(s.rep).name:"")}</td><td class="n">${fmt(s.ys)}</td>
       <td class="n">${b?fmt(b):'<span class="small muted">ما له هدف</span>'}</td><td class="n">${b?fmt(Math.ceil(b*COMM_UP)):"—"}</td>
-      <td>${inp("shops",cid,"t",t.t,"ريال",120,on)}</td><td>${inp("shops",cid,"p",t.p,"حتى 2%",80,on)}</td><td class="n" data-camt="shops|${esc(cid)}"><b>${amtTxt("shops",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("shops",cid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه محلات مختارة — اختاري من القائمة فوق.</div>'}`};
+      <td>${inp("shops",cid,"t",t.t,"ريال",120,on)}</td><td>${inp("shops",cid,"p",t.p,"%",80,on)}</td><td class="n" data-camt="shops|${esc(cid)}"><b>${amtTxt("shops",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("shops",cid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه محلات مختارة — اختاري من القائمة فوق.</div>'}`};
   const elsTab=()=>{const L=Object.entries(D.els).filter(([k])=>inEls(k));return `${pick("els",els.map(e=>[e.id,e.name+(e.phone?" — "+e.phone:"")+(R(e.rep)?" ("+R(e.rep).name+")":"")]),"⬇️ اختاري الكهربائي ("+els.length+" كهربائي)")}
     ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>الكهربائي</th><th>المنطقة</th><th>المندوب</th><th>الهدف (ريال)</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${L.map(([eid,t])=>{const e=els.find(x=>x.id===eid)||S.elec.find(x=>x.id===eid)||{name:t.name};const on=edt(t);return `<tr><td><b>${esc(e.name||t.name)}</b>${e.phone?`<div class="small muted ltr">${esc(e.phone)}</div>`:""}</td><td>${esc(e.region||e.area||"")}</td><td>${esc(R(e.rep)?R(e.rep).name:"")}</td>
-      <td>${inp("els",eid,"t",t.t,"ريال",120,on)}</td><td>${inp("els",eid,"p",t.p,"حتى 2%",80,on)}</td><td class="n" data-camt="els|${esc(eid)}"><b>${amtTxt("els",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("els",eid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه كهربائيين مختارين — اختاري من القائمة فوق.</div>'}`};
+      <td>${inp("els",eid,"t",t.t,"ريال",120,on)}</td><td>${inp("els",eid,"p",t.p,"%",80,on)}</td><td class="n" data-camt="els|${esc(eid)}"><b>${amtTxt("els",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("els",eid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه كهربائيين مختارين — اختاري من القائمة فوق.</div>'}`};
   const nOf=k=>Object.keys(D[k]).filter(x=>k==="reps"?reps.includes(x):k==="shops"?inShops(x):inEls(x)).length;const pend=commItems(D).filter(x=>x[2].s==="pending").length;
   app.innerHTML=`<div class="stack"><div class="row"><h1 style="margin-inline-end:auto">💰 الأهداف والعمولات${mgr?" — "+esc(pname(who)):""}</h1>
      <label class="f">الربع<select id="cq">${qs.map(x=>`<option value="${x}" ${x===q?"selected":""}>${esc(qLabel(x))}</option>`).join("")}</select></label></div>
-   <div class="kpis"><div class="kpi"><span>عمولات المناديب</span><b>${fmt(T.reps)}</b></div><div class="kpi"><span>عمولات المحلات</span><b>${fmt(T.shops)}</b></div><div class="kpi"><span>عمولات الكهربائيين</span><b>${fmt(T.els)}</b></div><div class="kpi"><span>المعتمد</span><b style="color:#1E7B3E">${fmt(TA.all)}</b></div><div class="kpi"><span>بانتظار الموافقة</span><b style="color:#B7791F">${fmt(TP.all)}</b></div><div class="kpi"><span>المستحق حتى الآن (المناديب المعتمدة)</span><b style="color:#1E7B3E">${fmt(T.earned)}</b></div></div>
+   ${mgr?`<div class="kpis"><div class="kpi"><span>عمولات المناديب</span><b>${fmt(T.reps)}</b></div><div class="kpi"><span>عمولات المحلات</span><b>${fmt(T.shops)}</b></div><div class="kpi"><span>عمولات الكهربائيين</span><b>${fmt(T.els)}</b></div><div class="kpi"><span>المعتمد</span><b style="color:#1E7B3E">${fmt(TA.all)}</b></div><div class="kpi"><span>بانتظار الموافقة</span><b style="color:#B7791F">${fmt(TP.all)}</b></div><div class="kpi"><span>المستحق حتى الآن (المناديب المعتمدة)</span><b style="color:#1E7B3E">${fmt(T.earned)}</b></div></div>`:""}
    <div class="seg" style="flex-wrap:wrap"><button data-cbr="" aria-pressed="${!cb}">🏙️ كل المدن</button>${allBrs.map(b=>`<button data-cbr="${b}" aria-pressed="${cb===b}">📍 ${esc(brLabel(b).replace(/^فرع /,""))}</button>`).join("")}</div>
    <div class="seg"><button data-ck="reps" aria-pressed="${tab==="reps"}">🧑‍💼 المندوب (${nOf("reps")})</button><button data-ck="shops" aria-pressed="${tab==="shops"}">🏪 المحلات (${nOf("shops")})</button><button data-ck="els" aria-pressed="${tab==="els"}">⚡ الكهربائيين (${nOf("els")})</button></div>
    ${mgr&&!S.preview&&pend?`<div class="row"><button class="btn pri" id="cappall">✅ اعتماد كل اللي بانتظار الموافقة (${pend})</button></div>`:""}
    <div class="card">${tab==="reps"?repsTab():tab==="shops"?shopsTab():elsTab()}
-    <p class="small muted" style="margin:8px 0 0">${tab==="reps"?"اكتبي الهدف ونسبة العمولة (2% بحد أقصى) ويتحسب المبلغ تلقائياً. عمولة التحصيل عن كل شهر يوصل فيه المندوب لهدف الشهر (المبلغ الظاهر = 3 أشهر). المحقق من البيانات حتى "+fd(S.D.asof)+".":tab==="shops"?"هدف المحل للربع لازم يكون فوق هدف بداية السنة بـ 20% على الأقل (هدف السنة ÷ 4 × 1.2). نسبة العمولة 2% بحد أقصى ويتحسب المبلغ تلقائياً.":"اكتبي هدف الكهربائي بالريال ونسبة العمولة (2% بحد أقصى) ويتحسب المبلغ تلقائياً."} كل صف ينرسل لوحده لمدير المبيعات بزر «📤 إرسال للموافقة».</p></div></div>`;
+    <p class="small muted" style="margin:8px 0 0">${tab==="reps"?"اكتبي الهدف ونسبة العمولة ويتحسب المبلغ تلقائياً. المحقق من البيانات حتى "+fd(S.D.asof)+".":tab==="shops"?"اختاري المحل، اكتبي هدفه للربع ونسبة العمولة ويتحسب المبلغ تلقائياً.":"اختاري الكهربائي، اكتبي هدفه بالريال ونسبة العمولة ويتحسب المبلغ تلقائياً."} بعدها اضغطي «📤 إرسال للموافقة» آخر الصف.</p></div></div>`;
   app.querySelector("#cq").onchange=e=>{S.opt.cq=e.target.value;if(n.q)S.nav[S.nav.length-1]={...n,q:e.target.value};render()};
   app.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{S.opt.ck=b.dataset.ck;render()});
   app.querySelectorAll("[data-cbr]").forEach(b=>b.onclick=()=>{S.opt.cbr=b.dataset.cbr;render()});
   const sp=x=>x.split("|");
   app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};t[f]=commNum(e.value);
-    if((f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة 2% بحد أقصى");
+    if((f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة غير مقبولة");
     const c=app.querySelector(`[data-camt="${k}|${CSS.escape(key)}"] b`);if(c)c.innerHTML=amtTxt(k,t)});
   const write=async(fn,msg)=>{const cur=commOf(who,q)||{};const doc={uid:who,role:wrole,q,reps:{...(cur.reps||{})},shops:{...(cur.shops||{})},els:{...(cur.els||{})},by:cur.by||S.uid};fn(doc);doc.at=nowIso();doc.upBy=S.uid;
     try{await S.db.doc("comm/"+id).set(doc);S.opt.cdk=id+"|"+doc.at;
