@@ -2169,6 +2169,35 @@ const canPbuy=()=>{const r=myRole();return !!S.db&&!S.offline&&(r==="sales_mgr"|
 function pbuyBtn(col,id){if(!canPbuy())return "";const d=(S[col]||{})[id]||{};const P=d.preq||[];
   return `<div style="margin-top:4px"><button type="button" class="btn sm" data-pbuy="${col}|${esc(id)}">🛒 طلب شراء المواد</button>${P.length?`<div class="small" style="color:var(--ok)">✅ ${P.map(x=>esc(x.no)+(myRole()==="sales_mgr"&&x.amt?`<div class="small muted">التكاليف ${fmtN(x.amt.costEx)} (بالضريبة ${fmtN(x.amt.costInc)}) · التحويل ${fmtN(x.amt.pay)} · العرض ${fmtN(x.amt.offerEx)} (بالضريبة ${fmtN(x.amt.offerInc)})</div>`:"")+(myRole()==="sales_mgr"&&x.ref&&(x.att||[]).length?" "+(x.att||[]).map(a=>{const b=String(a.k).replace(/\d+$/,""),n=String(a.k).slice(b.length);return `<button type="button" class="btn sm" data-pbatt="${esc(x.ref)}|${esc(a.k)}" title="${esc((PB_ATT.find(z=>z[0]===b)||[0,""])[1]+(n?" "+n:"")+" — "+(a.name||""))}">📎 ${PB_ATT_S[b]||b}${n?" "+n:""}</button>`}).join(""):"")).join("<br>")}</div>`:""}</div>`}
 const PB_ATT=[["cost","سعر التكاليف"],["pay","قسيمة التحويل من العميل"],["offer","عرض السعر المقدم"]],PB_ATT_S={cost:"التكاليف",pay:"التحويل",offer:"العرض"};
+/* ----- read the amounts from the attached papers (no typing): PDF text via pdf.js, photos / scanned PDFs via OCR (tesseract) ----- */
+let _tess=null;function tessLoad(){if(_tess)return _tess;_tess=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=()=>ok(window.Tesseract);s.onerror=()=>{_tess=null;no(new Error("ocr"))};document.head.append(s)});return _tess}
+async function pbOcr(img){const T=await tessLoad();const r=await T.recognize(img,"eng+ara");return (r&&r.data&&r.data.text)||""}
+async function pbFileText(f){
+  if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){const lib=await pdfjsLoad();const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let t="";
+    for(let i=1;i<=Math.min(doc.numPages,6);i++){const pg=await doc.getPage(i);const c=await pg.getTextContent();
+      let lastY=null;c.items.forEach(x=>{const y=Math.round(x.transform[5]);t+=(lastY!==null&&Math.abs(y-lastY)>3?"\n":" ")+x.str;lastY=y});t+="\n"}
+    if(t.replace(/\s/g,"").length>30)return t;
+    let o="";for(let i=1;i<=Math.min(doc.numPages,2);i++){const pg=await doc.getPage(i);const v=pg.getViewport({scale:2.2});const cv=document.createElement("canvas");cv.width=v.width;cv.height=v.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:v}).promise;o+=await pbOcr(cv)+"\n"}return o}
+  return await pbOcr(f)}
+const pbDigits=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/٬/g,",");
+function pbNums(text){const t=pbDigits(text);const out=[];const re=/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+(?:\.\d{1,3})?)(?![\d,]*\d)/g;let m;
+  while(m=re.exec(t)){const raw=m[1];const v=parseFloat(raw.replace(/,/g,""));const intLen=raw.split(".")[0].replace(/,/g,"").length;
+    if(!isFinite(v)||v<=0||intLen>9)continue;if(/^20[1-3]\d$/.test(raw))continue;            // years, account numbers
+    const around=t.slice(Math.max(0,m.index-2),m.index+raw.length+2);if(/\d[\/\-]$|^[\/\-]|[\/\-]\d/.test(around.replace(raw,"")))continue;  // dates
+    out.push({v,i:m.index,dec:/\./.test(raw)||/,/.test(raw)})}return out}
+/* cost sheet: the pair "before VAT" + "after VAT" (after ≈ before × 1.15); the largest such pair */
+function pbCostAmt(text){const N=pbNums(text).filter(x=>x.v>=1);let best=null;
+  for(const a of N)for(const b of N){if(b.v<=a.v)continue;if(Math.abs(b.v-a.v*1.15)<=Math.max(0.05,a.v*0.0015)&&(!best||a.v>best.ex))best={ex:a.v,inc:b.v}}
+  if(best)return best;
+  const t=pbDigits(text);const K=/(grand\s*total|net\s*total|total|الإجمالي|الاجمالي|المجموع|الصافي)/ig;let m,c=[];
+  while(m=K.exec(t)){const after=pbNums(t.slice(m.index,m.index+80)).filter(x=>x.dec);if(after.length)c.push(after[0].v)}
+  if(c.length){const inc=Math.max(...c);return {ex:Math.round(inc/1.15*100)/100,inc,guess:1}}return null}
+/* transfer receipt: the amount next to «amount / المبلغ / SAR / ريال» */
+function pbPayAmt(text){const t=pbDigits(text);const K=/(amount|transfer(?:red)?\s*amount|المبلغ|مبلغ|قيمة\s*التحويل|SAR|ريال|ر\.س)/ig;let m,c=[];
+  while(m=K.exec(t)){const near=pbNums(t.slice(Math.max(0,m.index-25),m.index+70)).filter(x=>x.v>=1);near.forEach(x=>c.push(x))}
+  const dec=c.filter(x=>x.dec);const pick=(dec.length?dec:c);if(pick.length){const f={};pick.forEach(x=>f[x.v]=(f[x.v]||0)+1);
+    return {pay:+Object.entries(f).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]}}
+  const all=pbNums(t).filter(x=>x.dec);if(all.length)return {pay:Math.max(...all.map(x=>x.v)),guess:1};return null}
 const pbKey=x=>(x.code||"")+"|"+x.name;
 /* lines of this quotation already sent in an earlier purchase request (one request per item) */
 function pbDone(d,L){const m={};(d.preq||[]).forEach(x=>{if(Array.isArray(x.keys))x.keys.forEach(k=>{m[k]=m[k]||x.no});else if((x.n||0)>=L.length)L.forEach(l=>{m[pbKey(l)]=m[pbKey(l)]||x.no})});return m}
@@ -2193,29 +2222,43 @@ async function pbuyDialog(col,id){const d=(S[col]||{})[id];if(!d)return;const L=
    ${nLeft<L.length?`<div class="small" style="background:#FFF7E0;border-radius:8px;padding:6px 10px">${nLeft?`${L.length-nLeft} من مواد هذا العرض انطلب شراؤها قبل — ما تنطلب مرة ثانية. تقدر ترفع طلب للمواد الباقية (${nLeft}).`:"كل مواد هذا العرض انطلب شراؤها — ما يمديك ترفع طلب ثاني لنفس المواد."}</div>`:""}
    <div class="card stack" style="gap:6px"><b>📎 المرفقات (الثلاثة إلزامية)</b>${myRole()==="sales_mgr"?'<div class="small muted">تظهر لمدير المبيعات والمحاسبة بس، والمشتريات تشوف المواد بس.</div>':""}
     ${PB_ATT.map(([k,l])=>{const auto=k==="offer"||(k==="cost"&&col==="calc");return `<div class="row" style="gap:8px;align-items:center"><span style="min-width:170px"><b>${l}</b></span>${auto?`<span class="small" style="color:var(--ok)" id="pbauto_${k}">✓ ${k==="offer"?"عرض السعر المقدم للعميل (PDF) — تلقائي":"Calculation Sheet (PDF) — تلقائي"}</span>`:""}<label class="btn sm" id="pbl_${k}">${auto?(k==="offer"?"تغيير الملف":"📎 إرفاق ملف بداله"):"📎 إرفاق ملف"}<input type="file" accept="application/pdf,image/*" data-pbf="${k}" hidden></label><span class="small muted" id="pbfn_${k}"></span></div>
-     <div class="row" style="gap:8px;align-items:center;margin:-2px 0 6px;padding-inline-start:178px;flex-wrap:wrap">${k==="cost"?`<label class="small">المبلغ قبل الضريبة <span style="color:#B42318">*</span> <input id="pbcx" type="number" step="any" min="0" inputmode="decimal" style="width:130px" value="${PBO.cost?Math.round(PBO.cost*100)/100:""}"></label><label class="small">بعد الضريبة <input id="pbci" type="number" step="any" min="0" inputmode="decimal" style="width:130px" value="${PBO.cost?Math.round(PBO.cost*115)/100:""}"></label>`
-       :k==="pay"?`<label class="small">مبلغ التحويل <span style="color:#B42318">*</span> <input id="pbpa" type="number" step="any" min="0" inputmode="decimal" style="width:130px"></label>`
+     <div class="row" style="gap:8px;align-items:center;margin:-2px 0 6px;padding-inline-start:178px;flex-wrap:wrap">${k==="cost"?`<span class="small" id="pbcv"></span><span id="pbcm" hidden><label class="small">قبل الضريبة <input id="pbcx" type="number" step="any" min="0" inputmode="decimal" style="width:120px"></label> <label class="small">بعد الضريبة <input id="pbci" type="number" step="any" min="0" inputmode="decimal" style="width:120px"></label></span>`
+       :k==="pay"?`<span class="small" id="pbpv"></span><span id="pbpm" hidden><label class="small">مبلغ التحويل <input id="pbpa" type="number" step="any" min="0" inputmode="decimal" style="width:120px"></label></span>`
        :`<span class="small">قبل الضريبة <b class="ltr">${fmt(PBO.ex,2)}</b> · بالضريبة <b class="ltr">${fmt(PBO.inc,2)}</b> ريال</span>`}</div>`}).join("")}
-    <div class="small muted">التكاليف والتحويل: تقدر ترفق أكثر من ملف («＋ إرفاق ملف آخر»). المبالغ تظهر للمحاسبة ومدير المبيعات بس.</div></div>
+    <div class="small muted">التكاليف والتحويل: تقدر ترفق أكثر من ملف («＋ إرفاق ملف آخر»). المبالغ 🤖 تنقرأ تلقائياً من الملفات المرفقة (وتظهر للمحاسبة ومدير المبيعات بس).</div></div>
    <div class="row"><label class="f">مطلوبة قبل تاريخ<input type="date" id="pbd"></label><label class="f" style="flex:1;min-width:200px">ملاحظة للمشتريات<input id="pbnote"></label></div>
    <div class="row"><button type="button" class="btn pri" id="pbgo">📤 إرسال للمشتريات</button></div></div>`;
-  const g=q=>dl.querySelector(q);const cnt=()=>{g("#pbn").textContent=sel.size?`محدد ${sel.size} من ${L.length}`:""};
+  const g=q=>dl.querySelector(q);setTimeout(()=>amtShow&&amtShow(),0);const cnt=()=>{g("#pbn").textContent=sel.size?`محدد ${sel.size} من ${L.length}`:""};
   const files={cost:[],pay:[],offer:[]};
   const showF=k=>{const box=g("#pbfn_"+k);box.innerHTML=files[k].map((f,j)=>`<span style="margin-inline-end:8px">📄 ${esc(f.name)} <button type="button" class="btn sm" data-pbfx="${k}|${j}" title="حذف">✕</button></span>`).join("");
-    box.querySelectorAll("[data-pbfx]").forEach(b=>b.onclick=()=>{const [kk,j]=b.dataset.pbfx.split("|");files[kk].splice(+j,1);showF(kk)});
+    box.querySelectorAll("[data-pbfx]").forEach(b=>b.onclick=()=>{const [kk,j]=b.dataset.pbfx.split("|");files[kk].splice(+j,1);showF(kk);if(kk!=="offer")amtShow()});
     const a=g("#pbauto_"+k);if(a)a.style.textDecoration=files[k].length?"line-through":"";
     const lb=g("#pbl_"+k);if(lb&&k!=="offer")lb.firstChild.textContent=files[k].length?"＋ إرفاق ملف آخر":(a?"📎 إرفاق ملف بداله":"📎 إرفاق ملف")};
   dl.querySelectorAll("[data-pbf]").forEach(i=>i.onchange=()=>{const f=i.files[0];i.value="";if(!f)return;if(f.size>12e6)return toast("الملف أكبر من 12 ميجا");const k=i.dataset.pbf;
-    if(k==="offer")files.offer=[f];else{if(files[k].length>=9)return toast("حد أقصى 9 ملفات");files[k].push(f)}showF(k)});
+    if(k==="offer")files.offer=[f];else{if(files[k].length>=9)return toast("حد أقصى 9 ملفات");files[k].push(f);readAmt(k,f)}showF(k)});
   g("#pbcx").oninput=()=>{const v=cNum(g("#pbcx").value);g("#pbci").value=v?Math.round(v*115)/100:""};
+  let reading=0;const AUTO={cost:col==="calc"?{ex:Math.round(PBO.cost*100)/100,inc:Math.round(PBO.cost*115)/100,src:"calc"}:null,pay:null};
+  const amtShow=()=>{const r2=x=>fmt(x,2);
+    for(const k of ["cost","pay"]){const F=files[k];const busy=F.some(f=>f._amt===undefined);const bad=F.filter(f=>f._amt===null);const ok=F.filter(f=>f._amt);
+      let a=null;if(ok.length)a=k==="cost"?{ex:sum(ok.map(f=>f._amt.ex)),inc:sum(ok.map(f=>f._amt.inc)),src:"file"}:{pay:sum(ok.map(f=>f._amt.pay)),src:"file"};else if(k==="cost"&&!F.length&&AUTO.cost)a=AUTO.cost;
+      AUTO[k]=bad.length?null:a;const v=g(k==="cost"?"#pbcv":"#pbpv"),m=g(k==="cost"?"#pbcm":"#pbpm");m.hidden=!bad.length;
+      v.innerHTML=busy?"⏳ جاري قراءة المبلغ من الملف…":bad.length?`<span style="color:#B42318">⚠️ ما قدرنا نقرأ المبلغ من «${esc(bad.map(f=>f.name).join("، "))}» — اكتبه هنا:</span>`
+        :a?(k==="cost"?`🤖 قبل الضريبة <b class="ltr">${r2(a.ex)}</b> · بعد الضريبة <b class="ltr">${r2(a.inc)}</b> ريال <span class="muted">(${a.src==="calc"?"من الـ Calculation Sheet":"مقروء من الملف"})</span>`:`🤖 مبلغ التحويل <b class="ltr">${r2(a.pay)}</b> ريال <span class="muted">(مقروء من الملف)</span>`)
+        :`<span class="muted">${k==="cost"?"أرفق ملف التكاليف ويُقرأ المبلغ تلقائياً":"أرفق قسيمة التحويل ويُقرأ المبلغ تلقائياً"}</span>`}};
+  const readAmt=async(k,f)=>{reading++;amtShow();try{const t=await pbFileText(f);f._amt=(k==="cost"?pbCostAmt(t):pbPayAmt(t))||null}catch(e){f._amt=null}reading--;amtShow()};
   dl.querySelectorAll("[data-pbi]").forEach(c=>c.onchange=()=>{c.checked?sel.add(+c.dataset.pbi):sel.delete(+c.dataset.pbi);cnt()});
   g("#pball").onclick=()=>dl.querySelectorAll("[data-pbi]").forEach(c=>{c.checked=true;sel.add(+c.dataset.pbi)})||cnt();if(!nLeft){g("#pbgo").disabled=true;g("#pball").disabled=true}g("#pbnone").onclick=()=>{dl.querySelectorAll("[data-pbi]").forEach(c=>c.checked=false);sel.clear();cnt()};
   dl.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{kind=b.dataset.pk;dl.querySelectorAll("[data-pk]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   g("#pbx").onclick=()=>dl.close();
   g("#pbgo").onclick=async e=>{if(!sel.size)return toast("علّم ✓ على المواد المطلوب شراؤها");const D2=pbDone((S[col]||{})[id]||d,L);const items=[...sel].sort((a,b)=>a-b).map(i=>({...L[i]})).filter(x=>x.qty>0&&!D2[pbKey(x)]);if(!items.length)return toast(sel.size?"المواد المحددة انطلب شراؤها سابقاً":"الكميات صفر");
     if(col!=="calc"&&!files.cost.length)return toast("أرفق سعر التكاليف");if(!files.pay.length)return toast("أرفق قسيمة التحويل من العميل");
-    const amt={costEx:cNum(g("#pbcx").value),costInc:cNum(g("#pbci").value),pay:cNum(g("#pbpa").value),offerEx:Math.round(PBO.ex*100)/100,offerInc:Math.round(PBO.inc*100)/100};
-    if(!(amt.costEx>0))return toast("اكتب مبلغ التكاليف قبل الضريبة");if(!(amt.costInc>0))amt.costInc=Math.round(amt.costEx*115)/100;if(!(amt.pay>0))return toast("اكتب مبلغ التحويل");
+    if(reading)return toast("⏳ لحظة — جاري قراءة المبالغ من الملفات");
+    const okF=k=>files[k].filter(f=>f._amt);const manC=!g("#pbcm").hidden,manP=!g("#pbpm").hidden;
+    const cE=sum(okF("cost").map(f=>f._amt.ex))+(manC?cNum(g("#pbcx").value):0)+(!files.cost.length&&AUTO.cost?AUTO.cost.ex:0);
+    const cI=sum(okF("cost").map(f=>f._amt.inc))+(manC?(cNum(g("#pbci").value)||Math.round(cNum(g("#pbcx").value)*115)/100):0)+(!files.cost.length&&AUTO.cost?AUTO.cost.inc:0);
+    const pA=sum(okF("pay").map(f=>f._amt.pay))+(manP?cNum(g("#pbpa").value):0);
+    const amt={costEx:Math.round(cE*100)/100,costInc:Math.round(cI*100)/100,pay:Math.round(pA*100)/100,offerEx:Math.round(PBO.ex*100)/100,offerInc:Math.round(PBO.inc*100)/100,src:{cost:manC?"manual":files.cost.length?"file":"calc",pay:manP?"manual":"file"}};
+    if(!(amt.costEx>0))return toast("مبلغ التكاليف ما انقرأ — اكتبه في الخانة");if(!(amt.pay>0))return toast("مبلغ التحويل ما انقرأ — اكتبه في الخانة");
     const bt=e.currentTarget;bt.disabled=true;bt.textContent="⏳ جاري رفع المرفقات…";
     const att=[];try{const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
       const up=[];for(const [k] of PB_ATT){let F=files[k];if(!F.length){const blob=k==="offer"?(col==="calc"?await offerPdfBlob(d):await quotePdfBlob(d)):await calcPdfBlob(d);F=[new File([blob],(k==="offer"?"Offer ":"Calculation Sheet ")+(col==="calc"?cRef(d):qRef(d))+".pdf",{type:"application/pdf"})]}F.forEach((f,j)=>up.push([j?k+(j+1):k,f]))}
