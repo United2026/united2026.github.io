@@ -915,7 +915,7 @@ function cardsView(app,n){const all=Object.values(S.vcard||{});
 }
 
 function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b]=vMerge(b));Object.values(S.vnew||{}).forEach(x=>{if(!V[x.br]&&(S.D.branches[x.br]||x.br==="PJ"||String(x.br).startsWith("P_")))V[x.br]=vMerge(x.br)});
-  if(myRole()!=="sales_mgr"){app.innerHTML='<div class="empty">هذي الصفحة لمدير المبيعات.</div>';return}
+  if(myRole()!=="sales_mgr"&&!(myRole()==="nada"&&nadaVisitOk(n))){app.innerHTML='<div class="empty">هذي الصفحة لمدير المبيعات.</div>';return}
   if(n.k==="cards")return cardsView(app,n);
   if(n.k==="rbr"){const bs=Object.keys(S.D.branches).filter(b=>Object.values(vReps()).some(r=>r.br===b));
     app.innerHTML=`<div class="stack"><h1>🧑‍💼 زيارات المناديب</h1><p class="muted small" style="margin:0">اختر الفرع</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${bs.map(b=>{const nr=Object.values(vReps()).filter(r=>r.br===b).length;return `<button class="tile" data-rb="${b}" style="align-items:flex-start"><b style="font-size:19px">${esc(brLabel(b))}</b><span class="small muted">${nr} مندوب</span></button>`}).join("")}</div></div>`;
@@ -2190,8 +2190,18 @@ async function pbuyDialog(col,id){const d=(S[col]||{})[id];if(!d)return;const L=
 async function preqWonFix(){if(S._pwf||myRole()!=="sales_mgr"||S.preview)return;S._pwf=1;
   for(const col of ["quote","calc"])for(const x of Object.values(S[col]||{}))if((x.preq||[]).length&&x.status!=="won"&&!x.void){const r=x.preq[0];
     try{await S.db.doc(col+"/"+x.id).set({...x,status:"won",updatedAt:nowIso(),updBy:S.uid,hist:[...(x.hist||[]),{at:nowIso(),by:S.uid,t:`المرحلة: ${P_ST[x.status||"s1"]?P_ST[x.status||"s1"][1]:""} ← ${P_ST.won[1]} — تلقائي: طلب شراء ${r.no||""}`}]})}catch(_){}}}
+const nadaShahab=()=>Object.keys(vReps()).find(k=>vReps()[k].br==="RI"&&/شهاب|shab/i.test(vR(k).name))||"";
+/* projects-visit pages Nada may open: Riyadh = Shahabuddin only, Jeddah = all its reps */
+const nadaVisitOk=n=>n.k==="rrep"?n.br==="JE":n.br==="P_JE"||(n.br==="P_RI"&&n.rep&&n.rep===nadaShahab());
 function projectsView(app,n){
   const role=myRole();if(!canProj(role)){S.nav=[{t:"home"}];return render()}preqWonFix();
+  /* نَدى: عروض الأسعار + زيارات المقاولين (فرع الرياض: شهاب الدين، فرع جدة كامل) */
+  if(role==="nada"&&n&&n.t==="projects"&&n.k!=="q"){const T=(k,ic,t,d)=>`<button class="tile" data-pk="${k}" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">${ic}</span><b style="font-size:18px">${t}</b><span class="small muted">${d}</span></button>`;
+    if(n.k==="cv"){const sh=nadaShahab();const cnt=b=>Object.values(S.vnew||{}).filter(x=>x.br===b&&(b!=="P_RI"||x.rep===sh)).length;
+      app.innerHTML=`<div class="stack"><h1>🦺 زيارات المقاولين</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("ri","🏢","فرع الرياض",(sh?"👤 "+esc(vR(sh).name):"شهاب الدين")+` · ${cnt("P_RI")} زيارة`)}${T("je","🏢","فرع جدة",`كل مناديب الفرع · ${cnt("P_JE")} زيارة`)}</div></div>`;
+      app.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{if(b.dataset.pk==="ri"){if(!sh)return toast("ما لقينا شهاب الدين في مناديب الرياض");go({t:"visits",br:"P_RI",rep:sh})}else go({t:"visits",k:"rrep",br:"JE"})});return}
+    app.innerHTML=`<div class="stack"><h1>🏗️ المشاريع</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("q","🧾","عروض الأسعار","المشاريع وعروض الأسعار والمتابعات")}${T("cv","🦺","زيارات المقاولين","فرع الرياض (شهاب الدين) وفرع جدة")}</div></div>`;
+    app.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>go({t:"projects",k:b.dataset.pk}));return}
   if(role==="sales_mgr"&&n&&n.t==="projects"&&n.k!=="q"){const T=(k,ic,t,d)=>`<button class="tile" data-pk="${k}" style="align-items:center;text-align:center;padding:22px 14px"><span style="font-size:34px;line-height:1" aria-hidden="true">${ic}</span><b style="font-size:18px">${t}</b><span class="small muted">${d}</span></button>`;
     if(n.k==="cv"){const nv=Object.values(S.vnew||{}).filter(x=>x.br==="PJ").length,nc=Object.values(S.vcard||{}).filter(c=>c.br==="PJ").length;
       app.innerHTML=`<div class="stack"><h1>🦺 زيارات المقاولين</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${T("cvv","👷","المقاولين","زيارات المقاولين وتقاريرها — نفس زيارات المحلات في الفروع"+(nv?` · ${nv} زيارة`:""))}${T("cvc","🪪","الكروت","صوّر كارت المقاول، والذكاء الاصطناعي يقرأه ويربطه"+(nc?` · ${nc} كارت`:""))}</div></div>`;
