@@ -2149,8 +2149,8 @@ function pwWire(app,tab,role){
     app.querySelectorAll("[data-tmrm]").forEach(b=>b.onclick=()=>{ps.terms.splice(+b.dataset.tmrm,1);save()});}
 }
 
-/* ---------- material purchase request from a calc sheet / quotation (projects team): ticked lines go to the production app's purchasing — MDB from عرفان, HVAC from نجف (and هاشم) ---------- */
-const pbuyKind=()=>{const n=pname(S.uid)||"";return (/عرفان|irfan/i.test(n)||isIrfan())?"MDB":/نجف|najaf|هاشم|hashim|hashem/i.test(n)?"HVAC":""};
+/* ---------- material purchase request from a calc sheet / quotation (projects team): ticked lines go to the production app's purchasing — MDB from عرفان, HVAC from نجف, حمزة (and هاشم) ---------- */
+const pbuyKind=()=>{const n=pname(S.uid)||"";return (/عرفان|irfan/i.test(n)||isIrfan())?"MDB":/نجف|najaf|حمز|hamza|هاشم|hashim|hashem/i.test(n)||isNH()?"HVAC":""};
 const canPbuy=()=>{const r=myRole();return !!S.db&&!S.offline&&(r==="sales_mgr"||r==="proj_head"||(r==="proj_member"&&!!pbuyKind()))};
 function pbuyBtn(col,id){if(!canPbuy())return "";const d=(S[col]||{})[id]||{};const P=d.preq||[];
   return `<div style="margin-top:4px"><button type="button" class="btn sm" data-pbuy="${col}|${esc(id)}">🛒 طلب شراء المواد</button>${P.length?`<div class="small" style="color:var(--ok)">✅ ${P.map(x=>esc(x.no)+(myRole()==="sales_mgr"&&x.ref&&(x.att||[]).length?" "+PB_ATT.filter(([k])=>(x.att||[]).some(a=>a.k===k)).map(([k,l])=>`<button type="button" class="btn sm" data-pbatt="${esc(x.ref)}|${k}" title="${l}">📎 ${PB_ATT_S[k]}</button>`).join(""):"")).join("<br>")}</div>`:""}</div>`}
