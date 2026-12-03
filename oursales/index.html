@@ -346,6 +346,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("daily").onSnapshot(s=>{S.daily=s.docs.map(d=>({id:d.id,...d.data()}));bgr()},()=>{});
   db.collection("elec").onSnapshot(s=>{S.elecDb=s.docs.map(d=>({id:d.id,...d.data()}));mergeElec();bgr()},()=>toast("تعذّر تحميل الكهربائيين"));
@@ -974,15 +975,162 @@ function visitsView(app,n){const V={};Object.keys(S.D.visits||{}).forEach(b=>V[b
     S.vrate[k]={br:n.br,n:sel.dataset.vn,r:((S.vrate[k]||{}).r)||0,...(S.vrate[k]||{}),rep:sel.value,by:S.uid,at:new Date().toISOString()};render();
     try{await S.db.doc("vrate/"+k).set(S.vrate[k])}catch(e){toast("ما انحفظ المندوب")}})}
 /* new branch visit: rep of the branch, customer from the visits table or from the system, info shown only here */
+/*PV_START*/
+/* ===== projects visit form — shared by the app (زيارة جديدة in المشاريع) and the rep's public link page (pvisit.html) ===== */
+const PV_STG=[["first","أول زيارة"],["follow","زيارة متابعة"],["approve","زيارة اعتماد مواد"],["periodic","زيارة دورية"],["supply","زيارة توريد"],["result","زيارة معرفة النتيجة"]];
+const PV_MAT=[["MDB","MDB"],["HVAC","HVAC"],["UP","United Products"]];
+const PV_UP=[["steel","المراوح الحديد"],["plastic","المراوح البلاستيك"],["db","الطبالين"],["new","البضائع الجديدة"]];
+const pvNew=(rep,city)=>({rep:rep||"",cn:"",city:city||"",proj:"",cons:"",own:"",mats:[],up:[],need:"",dur:"",stg:"",other:"",others:[{n:"",loc:""}],next:"",cts:[{n:"",j:"",p:""}],note:"",img:{}});
+const pvLbl=(L,k)=>(L.find(x=>x[0]===k)||[0,k||""])[1];
+/* text of a saved visit (for the visits tables) */
+function pvTxt(p){if(!p)return "";const o=(p.others||[]).filter(x=>x.n);return [["المشروع",p.proj],["المقاول",p.ctr],["الاستشاري",p.cons],["المالك",p.own],["نوع الزيارة",pvLbl(PV_STG,p.stg)],
+  ["المواد",(p.mats||[]).map(m=>m==="UP"?"United Products"+((p.up||[]).length?" ("+p.up.map(u=>pvLbl(PV_UP,u)).join("، ")+")":""):m).join(" + ")],["الاحتياج",p.need],["مدة التوريد",p.dur],
+  p.other==="yes"?["مشاريع قائمة أخرى",o.length+" مشروع: "+o.map(x=>x.n+(x.loc?" ("+x.loc+")":"")).join("، ")]:p.other==="no"?["لا يوجد مشاريع قائمة — أقرب مشروع",p.next]:null,
+  ["المسؤول",(p.cts||[]).filter(c=>c.n).map(c=>[c.n,c.j,c.p].filter(Boolean).join(" — ")).join(" · ")]].filter(r=>r&&r[1]).map(r=>r[0]+": "+r[1]).join(" · ")}
+/* photo helpers */
+function pvCanvas(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||1400)/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+const pvThumb=c=>{const t=document.createElement("canvas");const k=Math.min(1,260/Math.max(c.width,c.height));t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext("2d").drawImage(c,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.7)};
+const pvSmall=c=>{const k=Math.min(1,1600/Math.max(c.width,c.height));if(k>=1)return c;const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
+/* engineer / purchasing card: same automatic crop as «كارت جديد» (front, then back or skip) */
+function pvCardShot(){return new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:640px;width:calc(100% - 10px);padding:12px;border:0;border-radius:14px";document.body.append(d);
+  const st={step:"f",f:null,b:null,busy:""};let fin=false;const end=v=>{if(fin)return;fin=true;try{d.close()}catch(e){}d.remove();done(v)};d.addEventListener("close",()=>end(null));
+  const proc=async file=>{if(!file)return;const side=st.step;st.busy="⚙️ جاري قص الكارت وتوضيحه…";paint();let c;try{c=await scanLoad(file)}catch(e){st.busy="";toast("تعذّر فتح الصورة");return paint()}
+    try{st[side]=await autoScan(c)}catch(e){st.busy="";toast("ما قدرنا نعالج الصورة، جرّب مرة ثانية");return paint()}st.busy="";
+    if(!st[side].sure){toast("حدد أطراف الكارت بسحب الزوايا الأربع");const o=await scanEdit(st[side].src,"حدد أطراف الكارت",st[side].P);if(o)st[side].out=await autoOrient(o)}st.step=side==="f"?"b":"c";paint()};
+  const th=s=>st[s]?`<div style="flex:1;min-width:0;text-align:center"><div style="font-size:13px;color:#6b7785">${s==="f"?"الأمامي":"الخلفي"}</div><img src="${st[s].out.toDataURL("image/jpeg",.7)}" alt="" style="width:100%;max-height:200px;object-fit:contain;background:#111;border-radius:8px"><div style="display:flex;gap:4px;justify-content:center;margin-top:4px"><button type="button" class="btn sm" data-rot="${s}">↻ تدوير</button><button type="button" class="btn sm" data-ed="${s}">✂️ تعديل</button></div></div>`:"";
+  const paint=()=>{const side=st.step==="f"||st.step==="b"?st.step:null;
+    d.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:17px;flex:1">📇 كارت المهندس أو المشتريات</b><button type="button" class="btn sm" id="pvx">إغلاق</button></div>
+     ${st.busy?`<div style="text-align:center;padding:18px"><b>${esc(st.busy)}</b></div>`:side?`<label class="btn pri" style="font-size:18px;padding:14px">📷 صوّر ${side==="f"?"الوجه الأمامي للكارت":"الوجه الخلفي للكارت"}<input type="file" accept="image/*" capture="environment" id="pvp1" hidden></label>
+       <div style="display:flex;gap:8px"><label class="btn" style="flex:1">🖼️ من الصور<input type="file" accept="image/*" id="pvp2" hidden></label>${side==="b"?'<button type="button" class="btn" id="pvskip" style="flex:1">⏭ بدون خلفي</button>':""}</div>
+       <div style="font-size:13px;color:#6b7785">حط الكارت على طاولة وصوّره كامل — القص والتوضيح تلقائي.</div>`:`<button type="button" class="btn pri" id="pvok" style="font-size:18px;padding:14px">✓ تمام</button>`}
+     <div style="display:flex;gap:8px">${th("f")}${th("b")}</div></div>`;
+    const g=q=>d.querySelector(q);g("#pvx").onclick=()=>end(null);["#pvp1","#pvp2"].forEach(q=>{if(g(q))g(q).onchange=e=>proc(e.target.files[0])});
+    if(g("#pvskip"))g("#pvskip").onclick=()=>{st.b=null;st.step="c";paint()};if(g("#pvok"))g("#pvok").onclick=()=>end({f:st.f.out,b:st.b?st.b.out:null});
+    d.querySelectorAll("[data-rot]").forEach(b=>b.onclick=()=>{const x=st[b.dataset.rot];x.out=scanRotate(x.out);paint()});
+    d.querySelectorAll("[data-ed]").forEach(b=>b.onclick=async()=>{const x=st[b.dataset.ed];const o=await scanEdit(x.src,"تعديل الحواف",x.P);if(o){x.out=o;paint()}})};
+  paint();d.showModal();try{cvLib().catch(()=>{})}catch(e){}})}
+/* the form. ctx: {reps:[[id,name]], fixedRep, cities:[..], contractors:[{n,cts}], save:async(f)=>bool} */
+function pvMissing(f){const m=[];const req=(c,l,sel)=>{if(c)m.push([l,sel])};
+  req(!f.rep,"المندوب","#pvrep");req(!f.cn.trim(),"المقاول","#pvcn");req(!f.city,"المدينة","#pvcity");req(!f.proj.trim(),"اسم المشروع",'[data-pv="proj"]');req(!f.cons.trim(),"اسم الاستشاري",'[data-pv="cons"]');req(!f.own.trim(),"اسم المالك",'[data-pv="own"]');
+  req(!f.mats.length,"المواد اللي يحتاجونها","#pvmats");req(f.mats.includes("UP")&&!f.up.length,"نوع منتجات يونايتد","#pvup");req(!f.need.trim(),"الاحتياج",'[data-pv="need"]');req(!f.dur.trim(),"المدة المرادة للتوريد",'[data-pv="dur"]');
+  req(!f.stg,"نوع الزيارة","#pvstg");req(!f.other,"هل عنده مشاريع ثانية قائمة","#pvother");req(f.other==="yes"&&!f.others.some(x=>x.n.trim()),"المشاريع القائمة (مشروع واحد على الأقل)",'[data-pvo="0"][data-k="n"]');req(f.other==="no"&&!f.next.trim(),"متى أقرب مشروع",'[data-pv="next"]');
+  req(!f.img.card,"صورة كارت المهندس أو المشتريات","#pvcard");req(!f.img.proj,"صورة المشروع","#pvph_proj");
+  const c0=f.cts[0]||{};req(!(c0.n||"").trim(),"اسم المسؤول",'[data-pvc="0"][data-k="n"]');req(!(c0.j||"").trim(),"مهنة المسؤول",'[data-pvc="0"][data-k="j"]');req(!(c0.p||"").trim(),"جوال المسؤول",'[data-pvc="0"][data-k="p"]');
+  req(!f.note.trim(),"وش صار في الزيارة",'[data-pv="note"]');return m}
+function pvRender(root,f,ctx){
+  const C=ctx.contractors||[];const q=(f._q||"").trim();
+  const inp=(k,l,ph)=>`<label class="pvf">${l} <span class="pvr">*</span><input data-pv="${k}" value="${esc(f[k])}" placeholder="${esc(ph||"")}"></label>`;
+  const ph=(k,l,req)=>`<div class="pvf" id="pvph_${k}">${l} ${req?'<span class="pvr">*</span>':'<span class="pvo">(اختياري)</span>'}<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn sm">📷 صوّر<input type="file" accept="image/*" capture="environment" data-pvph="${k}" hidden></label><label class="btn sm">🖼️ من الصور<input type="file" accept="image/*" data-pvph="${k}" hidden></label>${f.img[k]?`<img src="${f.img[k].th}" alt="" style="max-height:90px;max-width:160px;border-radius:8px;border:1px solid #cfd8e3"><button type="button" class="btn sm" data-pvdel="${k}">🗑</button>`:""}</div></div>`;
+  root.innerHTML=`<div class="pvform">
+   <div class="pvrow">${ctx.fixedRep?`<div class="pvf">المندوب<b class="pvfix">👤 ${esc(f.repName||"")}</b></div>`:`<label class="pvf">المندوب <span class="pvr">*</span><select id="pvrep"><option value="">— اختر المندوب —</option>${(ctx.reps||[]).map(([id,n])=>`<option value="${esc(id)}" ${f.rep===id?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`}
+    ${(ctx.cities||[]).length>1?`<label class="pvf">المدينة <span class="pvr">*</span><select id="pvcity">${ctx.cities.map(c=>`<option ${f.city===c?"selected":""}>${esc(c)}</option>`).join("")}</select></label>`:`<div class="pvf">المدينة<b class="pvfix">📍 ${esc(f.city||"")}</b></div>`}</div>
+   <div class="pvf" id="pvcn">المقاول <span class="pvr">*</span>${f.cn?`<div class="pvsel"><b>🏢 ${esc(f.cn)}</b>${f._newc?' <span class="pvo">(مقاول جديد)</span>':""} <button type="button" class="btn sm" id="pvcnx">تغيير</button></div>`
+     :`<input id="pvq" value="${esc(f._q||"")}" placeholder="ابحث باسم المقاول — أو اكتب اسم مقاول جديد"><div class="pvlist"><button type="button" class="btn sm" id="pvnewc" style="width:100%;display:none"></button>${C.map(c=>`<button type="button" class="pvopt" data-pvcn="${esc(c.n)}">🏢 ${esc(c.n)}</button>`).join("")||'<div class="pvo">ما فيه مقاولين مسجلين في هذا الفرع للحين — اكتب اسم المقاول وأضفه.</div>'}</div>`}</div>
+   <div class="pvbox"><b>🏗️ بيانات المشروع</b>
+    <div class="pvrow">${inp("proj","اسم المشروع")}${inp("cons","اسم الاستشاري")}${inp("own","اسم المالك")}</div>
+    <div class="pvf" id="pvmats">المواد اللي يحتاجونها <span class="pvr">*</span><div class="pvchips">${PV_MAT.map(([k,l])=>`<label class="pvchip ${f.mats.includes(k)?"on":""}"><input type="checkbox" data-pvmat="${k}" ${f.mats.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
+    ${f.mats.includes("UP")?`<div class="pvf" id="pvup">منتجات يونايتد <span class="pvr">*</span><div class="pvchips">${PV_UP.map(([k,l])=>`<label class="pvchip ${f.up.includes(k)?"on":""}"><input type="checkbox" data-pvup="${k}" ${f.up.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>`:""}
+    <label class="pvf">الاحتياج (اكتب المواد والكميات) <span class="pvr">*</span><textarea data-pv="need" rows="3">${esc(f.need)}</textarea></label>
+    ${ph("prod","صورة المنتج من النظام",false)}
+    <div class="pvrow">${inp("dur","المدة المرادة للتوريد","مثلاً: خلال شهرين")}<label class="pvf">نوع الزيارة <span class="pvr">*</span><select id="pvstg"><option value="">— اختر —</option>${PV_STG.map(([k,l])=>`<option value="${k}" ${f.stg===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
+    <label class="pvf">عنده مشاريع ثانية قائمة؟ <span class="pvr">*</span><select id="pvother"><option value="">—</option><option value="yes" ${f.other==="yes"?"selected":""}>نعم</option><option value="no" ${f.other==="no"?"selected":""}>لا</option></select></label>
+    ${f.other==="yes"?`<div class="pvf">المشاريع القائمة (${f.others.filter(x=>x.n.trim()).length}) <span class="pvr">*</span>${f.others.map((o,i)=>`<div class="pvrow"><input data-pvo="${i}" data-k="n" value="${esc(o.n)}" placeholder="اسم المشروع ${i+1}" style="flex:2"><input data-pvo="${i}" data-k="loc" value="${esc(o.loc)}" placeholder="الموقع" style="flex:1">${i?`<button type="button" class="btn sm" data-pvodel="${i}">🗑</button>`:""}</div>`).join("")}<button type="button" class="btn sm" id="pvoadd" style="align-self:flex-start">➕ أضف مشروع</button></div>`
+     :f.other==="no"?inp("next","متى أقرب مشروع بيجي؟","مثلاً: بداية 2027"):""}
+    <div class="pvf" id="pvcard">صورة كارت المهندس أو المشتريات <span class="pvr">*</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm pri" id="pvcardbtn">📇 ${f.img.card?"صوّر من جديد":"صوّر الكارت"}</button>${f.img.card?`<img src="${f.img.card.th}" alt="" style="max-height:90px;max-width:160px;border-radius:8px;border:1px solid #cfd8e3">${f.img.card.b?'<span class="pvo">+ خلفي</span>':""}`:""}</div><div class="pvo">ينضاف تلقائياً للكروت</div></div>
+    ${ph("proj","صورة المشروع",true)}${ph("data","صورة بيانات المشروع",false)}</div>
+   <div class="pvf">المسؤول <span class="pvo">(الأول إلزامي)</span>${f.cts.map((c,i)=>`<div class="pvrow"><input data-pvc="${i}" data-k="n" value="${esc(c.n)}" placeholder="الاسم${i?"":" *"}" style="flex:2;min-width:140px"><input data-pvc="${i}" data-k="j" value="${esc(c.j)}" placeholder="المهنة${i?"":" *"}" style="flex:1.4;min-width:120px"><input data-pvc="${i}" data-k="p" value="${esc(c.p)}" placeholder="الجوال${i?"":" *"}" inputmode="tel" dir="ltr" style="flex:1;min-width:120px">${i?`<button type="button" class="btn sm" data-pvcdel="${i}">🗑</button>`:""}</div>`).join("")}<button type="button" class="btn sm" id="pvcadd" style="align-self:flex-start">➕ مسؤول آخر</button></div>
+   <label class="pvf">وش صار في الزيارة <span class="pvr">*</span><textarea data-pv="note" rows="4">${esc(f.note)}</textarea></label>
+   <button type="button" class="btn pri" id="pvsave" style="font-size:18px;padding:14px">💾 حفظ الزيارة</button></div>`;
+  const $$=s=>root.querySelector(s),all=s=>root.querySelectorAll(s),re=()=>{keep();pvRender(root,f,ctx)};
+  const keep=()=>{all("[data-pv]").forEach(e=>f[e.dataset.pv]=e.value);all("[data-pvc]").forEach(e=>f.cts[+e.dataset.pvc][e.dataset.k]=e.value);all("[data-pvo]").forEach(e=>f.others[+e.dataset.pvo][e.dataset.k]=e.value)};
+  if($$("#pvrep"))$$("#pvrep").onchange=e=>{f.rep=e.target.value;re()};if($$("#pvcity"))$$("#pvcity").onchange=e=>{f.city=e.target.value};
+  const flt=()=>{const i=$$("#pvq");if(!i)return;const v=i.value.replace(/\s+/g," ").trim();f._q=i.value;all("[data-pvcn]").forEach(b=>b.style.display=!v||b.dataset.pvcn.includes(v)?"block":"none");const nb=$$("#pvnewc");if(nb){nb.style.display=v.length>=2&&!C.some(c=>c.n===v)?"block":"none";nb.textContent="➕ مقاول جديد: «"+v+"»"}};
+  if($$("#pvq")){$$("#pvq").oninput=flt;flt()}
+  if($$("#pvnewc"))$$("#pvnewc").onclick=()=>{f.cn=(f._q||"").replace(/\s+/g," ").trim();f._newc=true;f._q="";re()};
+  all("[data-pvcn]").forEach(b=>b.onclick=()=>{keep();f.cn=b.dataset.pvcn;f._newc=false;f._q="";const c=C.find(x=>x.n===f.cn);if(c&&c.cts&&c.cts.length&&!f.cts.some(x=>x.n||x.p))f.cts=c.cts.map(x=>({n:x.n||"",j:x.j||"",p:x.p||""}));pvRender(root,f,ctx)});
+  if($$("#pvcnx"))$$("#pvcnx").onclick=()=>{keep();f.cn="";f._newc=false;pvRender(root,f,ctx)};
+  all("[data-pvmat]").forEach(c=>c.onchange=()=>{keep();const k=c.dataset.pvmat;f.mats=c.checked?[...new Set([...f.mats,k])]:f.mats.filter(x=>x!==k);if(k==="UP"&&!c.checked)f.up=[];pvRender(root,f,ctx)});
+  all("[data-pvup]").forEach(c=>c.onchange=()=>{keep();const k=c.dataset.pvup;f.up=c.checked?[...new Set([...f.up,k])]:f.up.filter(x=>x!==k);pvRender(root,f,ctx)});
+  $$("#pvstg").onchange=e=>{f.stg=e.target.value};$$("#pvother").onchange=e=>{keep();f.other=e.target.value;pvRender(root,f,ctx)};
+  if($$("#pvoadd"))$$("#pvoadd").onclick=()=>{keep();f.others.push({n:"",loc:""});pvRender(root,f,ctx)};all("[data-pvodel]").forEach(b=>b.onclick=()=>{keep();f.others.splice(+b.dataset.pvodel,1);pvRender(root,f,ctx)});
+  $$("#pvcadd").onclick=()=>{keep();f.cts.push({n:"",j:"",p:""});pvRender(root,f,ctx)};all("[data-pvcdel]").forEach(b=>b.onclick=()=>{keep();f.cts.splice(+b.dataset.pvcdel,1);pvRender(root,f,ctx)});
+  all("[data-pvph]").forEach(i=>i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;keep();try{const c=await pvCanvas(fl,1600);f.img[i.dataset.pvph]={c,th:pvThumb(c)};pvRender(root,f,ctx)}catch(e){toast("تعذّر فتح الصورة")}});
+  all("[data-pvdel]").forEach(b=>b.onclick=()=>{keep();delete f.img[b.dataset.pvdel];pvRender(root,f,ctx)});
+  $$("#pvcardbtn").onclick=async()=>{keep();const r=await pvCardShot();if(r){f.img.card={c:r.f,b:r.b,th:pvThumb(r.f)};pvRender(root,f,ctx)}};
+  $$("#pvsave").onclick=async e=>{keep();const m=pvMissing(f);if(m.length){toast("كمّل: "+m[0][0]+(m.length>1?` (+${m.length-1} خانات)`:""));const el=root.querySelector(m[0][1]);if(el){el.scrollIntoView({block:"center"});try{(el.matches("input,select,textarea")?el:el.querySelector("input,select,textarea,button")).focus()}catch(x){}}return}
+    const b=e.currentTarget;b.disabled=true;b.textContent="⬆️ جاري الحفظ…";let ok=false;try{ok=await ctx.save(f)}catch(x){ok=false}if(!ok){b.disabled=false;b.textContent="💾 حفظ الزيارة"}}}
+/* the visit as stored (vnew doc) */
+function pvDoc(f){const t=s=>String(s||"").replace(/\s+/g," ").trim();const now=new Date(Date.now()+3*3600e3);
+  const cts=f.cts.map(c=>({n:t(c.n),j:t(c.j),p:t(c.p)})).filter(c=>c.n||c.p);
+  return {n:t(f.cn),city:t(f.city),rep:f.rep,y:now.getUTCFullYear(),m:now.getUTCMonth()+1,note:String(f.note||"").trim(),ct:cts.map(c=>[[c.n,c.j].filter(Boolean).join(" — "),c.p]),
+    pj:{proj:t(f.proj),ctr:t(f.cn),cons:t(f.cons),own:t(f.own),mats:f.mats.slice(),up:f.mats.includes("UP")?f.up.slice():[],need:String(f.need||"").trim(),dur:t(f.dur),stg:f.stg,other:f.other,others:f.other==="yes"?f.others.map(o=>({n:t(o.n),loc:t(o.loc)})).filter(o=>o.n):[],next:f.other==="no"?t(f.next):"",cts,newc:!!f._newc,v:2}}}
+const PV_CSS=`.pvform{display:flex;flex-direction:column;gap:12px}.pvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.pvrow>*{flex:1;min-width:170px}.pvf{display:block}.pvf>input,.pvf>select,.pvf>textarea,.pvf>div,.pvf>b,.pvf>button{margin-top:5px}.pvf>.pvrow{margin-top:6px}
+ .pvf input,.pvf select,.pvf textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #cfd8e3;border-radius:9px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
+ .pvr{color:#B42318}.pvo{color:#6b7785;font-size:13px}.pvfix{font-size:16px;padding:9px 0}.pvbox{display:flex;flex-direction:column;gap:12px;border:1px solid #cfd8e3;border-radius:12px;padding:12px;background:rgba(31,78,121,.05)}
+ .pvchips{display:flex;gap:8px;flex-wrap:wrap}.pvchip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd8e3;border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;font-weight:600}.pvchip.on{background:#1F4E79;color:#fff;border-color:#1F4E79}
+ .pvlist{max-height:260px;overflow:auto;border:1px solid #cfd8e3;border-radius:9px;padding:4px;display:flex;flex-direction:column;gap:2px}.pvopt{text-align:start;background:none;border:0;border-bottom:1px solid #e6ebf1;padding:9px 6px;cursor:pointer;font:inherit;color:inherit}
+ .pvsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}`;
+/*PV_END*/
+
+const PV_BASE="https://oursales-sak2.onrender.com/pvisit.html?t=";
+function pvImgUrl(im){if(!im)return Promise.resolve("");if(im.a)return Promise.resolve("/_blob/"+im.a);return fetch("api/cardimg?id="+encodeURIComponent(im.id)+"&s="+im.s).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>"")}
+async function pvImgShow(im){const u=await pvImgUrl(im);if(!u){toast("الصورة غير موجودة");return}const d=document.createElement("dialog");d.style.cssText="max-width:96vw;padding:8px;border:0;border-radius:12px";d.innerHTML=`<img src="${u}" alt="" style="max-width:92vw;max-height:80vh;display:block"><div style="text-align:center;margin-top:6px"><button class="btn sm">إغلاق</button></div>`;document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.showModal()}
+function pvContractors(br){const M={};Object.values(S.vnew||{}).filter(x=>x.br===br&&x.n).sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(x=>{M[x.n]={n:x.n,cts:(x.pj&&x.pj.cts)||(x.ct||[]).map(c=>{const a=String(c[0]||"").split(" — ");return {n:a[0]||"",j:a[1]||"",p:c[1]||""}})}});
+  if(br==="PJ")Object.values(S.quote||{}).map(q=>q.customer).concat(Object.values(S.proj||{}).map(p=>p.contractor)).forEach(nm=>{nm=String(nm||"").replace(/\s+/g," ").trim();if(nm.length>=2&&!M[nm])M[nm]={n:nm,cts:[]}});
+  return Object.values(M).sort((a,b)=>a.n.localeCompare(b.n,"ar"))}
+function pvAppView(app,n,o){if(!document.getElementById("pvcss")){const st=document.createElement("style");st.id="pvcss";st.textContent=PV_CSS;document.head.append(st)}
+  const rb=vRB(n.br);const cities=n.br==="PJ"?[...new Set(Object.values(EL_BRCITY).flat())]:(EL_BRCITY[rb]||[((S.D.branches[rb]||{}).name)||""]);
+  const reps=Object.keys(vReps()).filter(k=>vReps()[k].br===rb).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar")).map(id=>[id,vR(id).name]);const fixed=n.rep&&vReps()[n.rep]?n.rep:"";
+  const key=n.br+"|"+(n.rep||"");if(!S.opt.pvf||S.opt.pvf._k!==key){S.opt.pvf=pvNew(fixed,cities[0]||"");S.opt.pvf._k=key;S.opt.pvf.repName=fixed?vR(fixed).name:""}const f=S.opt.pvf;
+  const repN=id=>id&&vReps()[id]?vR(id).name:"";const mgr=myRole()==="sales_mgr";
+  const mine=Object.values(S.vnew||{}).filter(x=>x.br===n.br&&(!fixed||x.rep===fixed)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const IMK=[["card","📇 الكارت"],["proj","🏗️ المشروع"],["data","📄 بيانات المشروع"],["prod","📦 المنتج"]];
+  app.innerHTML=`<div class="stack"><h1>➕ زيارة جديدة — ${fixed?"👤 "+esc(vR(fixed).name)+" — ":""}${esc(brLabel(n.br))}</h1>
+   ${fixed&&mgr&&n.br!=="PJ"?`<div class="row"><button class="btn" id="pvlnk">🔗 لنك المندوب بالواتساب (دائم)</button><span class="small muted">المندوب يسجّل زياراته بنفسه من الرابط، وتنحفظ هنا في ملفه تلقائياً</span></div>`:""}
+   <div class="card" id="pvroot"></div>
+   ${mine.length?`<div class="card"><h2 style="margin:0 0 6px">الزيارات المسجّلة (${mine.length})</h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>المقاول</th><th>المندوب</th><th>التفاصيل</th><th>الصور</th><th></th></tr></thead><tbody>${mine.map(x=>`<tr><td style="white-space:nowrap">${esc(fd(String(x.at||"").slice(0,10))||MON_AR[x.m-1]+" "+x.y)}${x.via==="link"?'<div class="small muted">🔗 من الرابط</div>':""}</td><td class="wrap"><b>${esc(x.n)}</b></td><td>${esc(repN(x.rep))}</td><td class="wrap small" style="min-width:260px">${esc(vPjTxt(x))}</td><td style="white-space:nowrap">${IMK.filter(([k])=>x.img&&x.img[k]).map(([k,l])=>`<button class="btn sm" data-pvimg="${x.id}|${k}">${l}</button>`).join(" ")}</td><td>${mgr||vToday(x)?`<button class="btn sm" data-pvvdel="${x.id}" aria-label="حذف الزيارة">🗑</button>`:""}</td></tr>`).join("")}</tbody></table></div></div>`:""}</div>`;
+  pvRender(app.querySelector("#pvroot"),f,{reps,fixedRep:fixed,cities,contractors:pvContractors(n.br),save:async f=>{if(!S.db||S.offline){toast("الحفظ يحتاج اتصال");return false}
+    const id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const d={br:n.br,...pvDoc(f),oid:"",by:S.uid||"",at:nowIso(),img:{}};
+    try{await S.db.doc("vnew/"+id).set(d)}catch(e){toast("ما انحفظت الزيارة");return false}
+    const up=async(k,uid,side,c)=>{try{const r=await cardUpload(uid,side,pvSmall(c));d.img[k]={id:uid,s:side,a:(r&&r[side+"A"])||""};return r||{}}catch(e){toast("ما انرفعت إحدى الصور");return null}};
+    if(f.img.proj)await up("proj",id,"b",f.img.proj.c);if(f.img.data)await up("data",id+"x","f",f.img.data.c);if(f.img.prod)await up("prod",id+"y","f",f.img.prod.c);
+    if(f.img.card){const cid="vc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const r=await up("card",cid,"f",f.img.card.c);
+      if(r){let ex={...r};if(f.img.card.b){try{Object.assign(ex,await cardUpload(cid,"b",pvSmall(f.img.card.b)))}catch(e){}}
+        try{await S.db.doc("vcard/"+cid).set({id:cid,br:"PJ",at:d.at,by:S.uid,back:!!f.img.card.b,oid:"",vn:"",nc:"",cname:d.n,city:d.city,rep:d.rep,grps:[],viaVisit:id,...ex})}catch(e){}}}
+    try{await S.db.doc("vnew/"+id).set(d)}catch(e){}S.vnew={...(S.vnew||{}),[id]:{id,...d}};toast("انحفظت الزيارة");S.opt.pvf=null;render();scrollTo(0,0);return true}});
+  app.querySelectorAll("[data-pvimg]").forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.pvimg.split("|");const x=(S.vnew||{})[id];if(x&&x.img)pvImgShow(x.img[k])});
+  app.querySelectorAll("[data-pvvdel]").forEach(b=>b.onclick=async()=>{if(!confirm("تحذف هذي الزيارة؟"))return;try{await S.db.doc("vnew/"+b.dataset.pvvdel).delete();delete S.vnew[b.dataset.pvvdel];render()}catch(e){toast("ما انحذفت")}});
+  const lk=app.querySelector("#pvlnk");if(lk)lk.onclick=()=>pvLinkDialog(n.br,fixed)}
+async function pvLinkDialog(br,rep){if(await capUse("assets"))return toast("رابط المندوب يشتغل من التطبيق — افتح التطبيق وأرسل الرابط من هناك");if(!S.db||S.offline)return toast("يحتاج اتصال");
+  const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";document.body.append(d);d.addEventListener("close",()=>d.remove());
+  const cur=()=>Object.values(S.pvlink||{}).find(l=>l.br===br&&l.rep===rep&&!l.off);let lg=LANG&&LANG!=="ar"?LANG:"ar";
+  const paint=()=>{const L=cur();const url=L?PV_BASE+L.tok+(lg!=="ar"?"&l="+lg:""):"";const nV=L?Object.values(S.vnew||{}).filter(x=>x.linkTok===L.tok).length:0;
+    d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">🔗 لنك زيارات المشاريع — ${esc(vR(rep).name)}</h2>
+     <p class="small muted" style="margin:0">رابط دائم: المندوب يفتحه من جواله ويسجّل كل زيارة بنفس النموذج (بيانات المشروع، المواد، الكارت، الصور…)، وتنحفظ تلقائياً في ملفه هنا. يقدر يستخدمه متى ما بغى.</p>
+     ${L?`<div class="card stack" style="gap:6px;border:2px solid var(--ok)"><b>✅ الرابط شغال — ${nV} زيارة منه</b>
+       <label class="f">لغة الصفحة<select id="pvlg">${[["ar","العربية"],["en","English"]].map(([k,l])=>`<option value="${k}" ${lg===k?"selected":""}>${l}</option>`).join("")}</select></label>
+       <input readonly value="${esc(url)}" dir="ltr" onfocus="this.select()"><label class="f">جوال المندوب (اختياري)<input id="pvph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></label>
+       <div class="row"><a class="btn pri" id="pvwa" target="_blank" rel="noopener" style="text-decoration:none" href="#">💬 إرسال بالواتساب</a><button type="button" class="btn" id="pvcp">📋 نسخ الرابط</button><button type="button" class="btn" id="pvoff" style="margin-inline-start:auto">⛔ إيقاف الرابط</button></div></div>`
+      :`<div class="row"><button type="button" class="btn pri" id="pvmk">🔗 إنشاء الرابط</button></div>`}
+     <div class="row"><button class="btn">إغلاق</button></div></form>`;
+    const g=q=>d.querySelector(q);
+    if(g("#pvmk"))g("#pvmk").onclick=async()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);const tok=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");const rb=vRB(br);
+      const l={tok,br,brName:brLabel(br),rep,repName:vR(rep).name,cities:EL_BRCITY[rb]||[((S.D.branches[rb]||{}).name)||""],at:nowIso(),by:S.uid};
+      try{await S.db.doc("pvlink/"+tok).set(l);S.pvlink={...(S.pvlink||{}),[tok]:l};paint()}catch(e){toast("تعذّر إنشاء الرابط")}};
+    if(L){g("#pvlg").onchange=e=>{lg=e.target.value;paint()};const msg=lg==="en"?`Hello ${L.repName}, please record every project visit (project details, materials, engineer's card and photos) from this link — it is permanent, use it any time:\n${url}`:`السلام عليكم ${L.repName}، سجّل زيارات المشاريع (بيانات المشروع، المواد، كارت المهندس، الصور) من هذا الرابط — الرابط دائم، استخدمه متى ما زرت:\n${url}`;
+      const wa=()=>{const ph=(g("#pvph").value||"").replace(/\D/g,"").replace(/^0/,"966");g("#pvwa").href="https://wa.me/"+(ph.length>=11?ph:"")+"?text="+encodeURIComponent(msg)};wa();g("#pvph").oninput=wa;
+      g("#pvcp").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("انسخ الرابط")}catch(e){toast("انسخه يدوي")}};
+      g("#pvoff").onclick=async()=>{if(!confirm("توقف الرابط؟ المندوب ما يقدر يسجّل منه بعدها."))return;try{await S.db.doc("pvlink/"+L.tok).set({...L,off:true,offAt:nowIso()});S.pvlink[L.tok]={...L,off:true};paint()}catch(e){toast("تعذّر")}}}};
+  paint();d.showModal()}
 /* projects visits: extra project fields + two photos (engineer / purchasing card, the project) */
 const vIsPM=b=>b==="PJ"||String(b||"").startsWith("P_");
 const PJ_STG=[["s1","١ التحقيق"],["s2","٢ التقييم"],["s3","٣ المتابعة"],["won","٤ فزنا بالمشروع"],["lost","٤ ما فزنا"]];
-function vPjTxt(x){const p=x.pj;if(!p)return x.note||"";const L=[["المشروع",p.proj],["المقاول",p.ctr],["الاستشاري",p.cons],["المالك",p.own],["المواد",p.mat],["مدة التوريد",p.dur],["المرحلة",(PJ_STG.find(s=>s[0]===p.stg)||[0,""])[1]],
+function vPjTxt(x){const p=x.pj;if(!p)return x.note||"";if(p.v===2)return [pvTxt(p),x.note].filter(Boolean).join(" · ");const L=[["المشروع",p.proj],["المقاول",p.ctr],["الاستشاري",p.cons],["المالك",p.own],["المواد",p.mat],["مدة التوريد",p.dur],["المرحلة",(PJ_STG.find(s=>s[0]===p.stg)||[0,""])[1]],
    p.other==="yes"?["مشاريع قائمة أخرى",p.otherTxt]:p.other==="no"?["أقرب مشروع جاي",p.next]:null].filter(r=>r&&r[1]).map(r=>r[0]+": "+r[1]);return [...L,x.note||""].filter(Boolean).join(" · ")}
 function vImgUrl(x,sd){const aid=x[sd+"A"];if(aid)return Promise.resolve("/_blob/"+aid);return fetch("api/cardimg?id="+encodeURIComponent(x.id)+"&s="+sd).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>"")}
 async function vImgShow(x,sd){const u=await vImgUrl(x,sd);if(!u){toast("الصورة غير موجودة");return}const d=document.createElement("dialog");d.style.cssText="max-width:96vw;padding:8px;border:0;border-radius:12px";d.innerHTML=`<img src="${u}" alt="" style="max-width:92vw;max-height:80vh;display:block"><div style="text-align:center;margin-top:6px"><button class="btn sm">إغلاق</button></div>`;document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.showModal()}
 function vPhotoCanvas(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
-function vNewView(app,n,o){const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:"",src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0});
+function vNewView(app,n,o){if(vIsPM(n.br))return pvAppView(app,n,o);const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:"",src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0});
   const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(n.br)).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
   const repN=id=>id&&vReps()[id]?vR(id).name:"";const PM=vIsPM(n.br);if(PM&&!f.pj)f.pj={proj:"",ctr:"",cons:"",own:"",mat:"",dur:"",stg:"",other:"",otherTxt:"",next:""};
   const tCust=[...o.cust].sort((a,b)=>a.n.localeCompare(b.n,"ar"));
