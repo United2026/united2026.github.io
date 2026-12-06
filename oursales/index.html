@@ -3505,7 +3505,7 @@ function targetsView(app){
 /* ----- commission targets of نسرين / عيدة: reps (quarterly sales + monthly collection), shops, electricians.
    She types the target and a commission % (max 2%) — the amount is calculated; each row is sent on its own to the sales manager, who approves or returns it ----- */
 const COMM_NADA_RI=/شهاب|shab|عون/i;   // Nada's commissions: all of Jeddah + only Shahab and Ahmed Awni in Riyadh
-const COMM_OUT={eida:/ياسين|شولان/};   // reps taken out of a manager's commissions (عيدة: محمد ياسين، عبدالله شولان) — their reps, shops and electricians
+const COMM_OUT={eida:/ياسين|شولان/,nesreen:/عاصي|العويني|العيوني/};   // reps taken out of a manager's commissions (عيدة: محمد ياسين، عبدالله شولان · نسرين: وليد عاصي، سالم العويني) — their reps, shops and electricians
 const commOut=(role,rep)=>{const re=COMM_OUT[role];return !!(re&&rep&&R(rep)&&re.test(R(rep).name))};
 const commItemRep=(k,id,t)=>k==="reps"?id:k==="shops"?t.rep:((S.elec||[]).find(e=>e.id===id)||{}).rep;
 const COMM_ROLES=["nada","nesreen","eida"],COMM_MAXP=2,COMM_UP=1.2;
