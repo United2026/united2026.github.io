@@ -28,7 +28,7 @@ const f=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});const 
 async function api(b){const r=await fetch("api/pub/rt"+(b?"":"?t="+encodeURIComponent(T)),b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,...b})}:{});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.j=j;throw e}return j}
 
 /* the rep's yearly target letter (company letterhead, same wording and tables as the signed paper); split of the target by product group */
-const RT_SPLIT=[["طبالين",35],["مراوح بلاستيك",25],["مراوح حديد",25],["ستائر هوائية +<br>مراوح المستودعات",15]];
+const RT_SPLIT=[["طبالين",30],["مراوح بلاستيك",30],["مراوح حديد",25],["البضائع الجديدة",15]];   // النسب الأدنى لحد البيع لمجموعات المنتجات
 function rtLetter(o){const f=n=>Number(Math.round(n||0)).toLocaleString("en-US");const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const y=o.m*12,tb=v=>`<table style="width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:15px"><tr>${RT_SPLIT.map(s=>`<th style="border:1px solid #444;padding:6px 8px;font-weight:600;background:#fff">${s[0]}</th>`).join("")}</tr><tr>${RT_SPLIT.map(s=>`<td style="border:1px solid #444;padding:7px 8px;text-align:center;font-size:17px">${f(v*s[1]/100)}</td>`).join("")}</tr></table>`;
   const sig=o.status==="accepted"?`<div style="margin-top:8px;border:2px solid #1E7B3E;color:#1E7B3E;border-radius:8px;padding:8px 12px;display:inline-block;font-weight:700">✅ وافق المندوب إلكترونياً${o.accAt?" — "+e(String(o.accAt).slice(0,10)):""}</div>`
