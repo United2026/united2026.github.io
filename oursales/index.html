@@ -322,7 +322,7 @@ const prodOf=b=>S.prod?(S.prod.items||[]).filter(x=>PB[x.branch]===b):(S.D.branc
 const vRB=b=>String(b||"").startsWith("P_")?b.slice(2):b;
 const brLabel=b=>String(b||"").startsWith("P_")?"مشاريع — "+brLabel(b.slice(2)):b==="PJ"?"المقاولين":(b==="DP"?"":"فرع ")+S.D.branches[b].name;
 /* contractor visits & cards (المشاريع) use the pseudo-branch «PJ»; its reps are the projects team */
-const VBR_EXTRA={RI:["1858","1859","2706","2807","2799"]};
+const VBR_EXTRA={RI:["1858","1859","2706","2807","2799","2804"]};
 let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).filter(([u,m])=>m&&isProj(m.role));const k=pm.map(x=>x[0]).join(",");if(_vrp&&_vrp.__d===S.D&&_vrpK===k)return _vrp;
   const o=Object.assign({},S.D.reps);pm.forEach(([u])=>{o["pj_"+u]={name:pname(u),br:"PJ",customers:[]}});
   /* Riyadh visits & cards: these reps work Riyadh too (شهاب وأحمد عوني there already) */for(const [b,ids] of Object.entries(VBR_EXTRA))ids.forEach(id=>{const r=S.D.reps[id];if(r&&r.br!==b)o[b+":"+id]={...r,br:b}});Object.defineProperty(o,"__d",{value:S.D,enumerable:false});_vrp=o;_vrpK=k;return o}
