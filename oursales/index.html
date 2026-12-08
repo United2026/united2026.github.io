@@ -3055,22 +3055,41 @@ const rtColHtml=C=>`<b>💵 عمولة التحصيل (كل شهرين — با�
 const rtTaken=(i,m)=>{const C=rtCalc(i,m);return sum(C.Q.filter(z=>!z.future).map(z=>z.bonus))+sum(C.B.filter(z=>!z.future).map(z=>z.amt))};
 const RT_MGRS=[["nada","ندى"],["nesreen","نسرين"],["eida","عيدة"]];
 function rtTotView(app){const y=String(rtYear()),nm=+monthOf(S.D.asof).slice(5,7);
-  const CAT=[["طبالين","طبالين"],["بلاستيك","مراوح بلاستيك"],["حديد","مراوح حديد"],["جديد","البضائع الجديدة"]];
-  const repRow=(i,b)=>{const d=rtOf(i)||{};const m=+d.m||0;const MX=rtMix(i,m);const got=r=>(MX.find(x=>x.lb===r)||{}).ay||0;
+  const P=S.opt.rtp=S.opt.rtp||{mode:"y",qs:[Math.ceil(nm/3)],m:nm};const O0=S.opt.rto=S.opt.rto||{};const C0=new Proxy({}, {get:(_,k)=>!O0[k],set:(_,k,v)=>{O0[k]=!v;return true}});
+  const G=S.D.mixMin.map(x=>x[0]);
+  const CAT=[["طبالين","طبالين","طبالين"],["بلاستيك","مراوح بلاستيك","مراوح بلاستيك"],["حديد","مراوح حديد","مراوح حديد"],["جديد","البضائع الجديدة","بضائع جديدة"]];
+  const col=g=>(typeof MIXC!=="undefined"&&MIXC[g])||"#888";
+  const months=P.mode==="m"?[P.m]:P.mode==="q"?P.qs.flatMap(q=>[q*3-2,q*3-1,q*3]):Array.from({length:nm},(_,k)=>k+1);
+  const MS=new Set(months.map(m=>y+"-"+String(m).padStart(2,"0")));
+  const sold=i=>{const o=G.map(()=>0);Object.entries(R(i).mixD||{}).forEach(([d,v])=>{if(MS.has(d.slice(0,7)))v.forEach((x,j)=>o[j]+=x)});return o};
+  const taken=(i,m)=>{const C=rtCalc(i,m);if(P.mode==="y")return rtTaken(i,m);
+    if(P.mode==="q")return sum(C.Q.filter(z=>!z.future&&P.qs.includes(z.q)).map(z=>z.bonus))+sum(C.B.filter(z=>!z.future&&P.qs.includes(Math.ceil(z.m1/3))).map(z=>z.amt));
+    const mm=P.m;return (mm%3===0?sum(C.Q.filter(z=>!z.future&&z.q===mm/3).map(z=>z.bonus)):0)+sum(C.B.filter(z=>!z.future&&z.m2===mm).map(z=>z.amt))};
+  const nMon=months.length;const td=(g,x,cls)=>`<td class="n${cls?" "+cls:""}" style="background:${col(g)}22">${x}</td>`;
+  const repRow=(i,b)=>{const d=rtOf(i)||{};const m=+d.m||0;const S0=sold(i);
     const sg=d.status==="accepted"?'<span class="pill s-ok">✅ وقّع</span>':d.status==="declined"?'<span class="pill s-bad">❌ رفض</span>':'<span class="small muted">لا</span>';
-    return `<tr><td><b>${esc(R(i).name)}</b></td><td>${esc(brLabel(b))}</td><td class="n">${m?fmt(m):"—"}</td><td class="n">${m?fmt(m*12):"—"}</td><td class="n"><b>${fmt(rtTaken(i,m))}</b></td>
-     ${CAT.map(([lb,n])=>{const p=(RT_SPLIT.find(x=>x[0]===n)||[,0])[1]/100;return `<td class="n">${m?fmt(m*nm*p):"—"}</td><td class="n"><b>${fmt(got(lb))}</b></td>`}).join("")}<td>${sg}</td></tr>`};
+    return `<tr data-rtbr="${b}"${C0[b]?' style="display:none"':""}><td><b>${esc(R(i).name)}</b></td><td>${esc(brLabel(b))}</td><td class="n">${m?fmt(m):"—"}</td><td class="n">${m?fmt(m*12):"—"}</td><td class="n"><b>${fmt(taken(i,m))}</b></td>
+     ${CAT.map(([lb,n,g])=>{const p=(RT_SPLIT.find(x=>x[0]===n)||[,0])[1]/100;const k=G.indexOf(g);return td(g,m?fmt(m*nMon*p):"—")+td(g,`<b>${fmt(k<0?0:S0[k])}</b>`)}).join("")}<td>${sg}</td></tr>`};
   const brs=rtBranches().map(b=>{const ids=rtReps([b]).filter(i=>R(i));return {b,ids,t:sum(ids.map(i=>+((rtOf(i)||{}).m)||0))}}).filter(x=>x.ids.length).sort((a,b)=>b.t-a.t);
   let body="";
-  for(const x of brs){body+=`<tr><td colspan="15" style="background:#E8EEF6"><b>${esc(brLabel(x.b))}</b> <span class="small muted">— الهدف الشهري للفرع ${fmt(x.t)}</span></td></tr>`+x.ids.sort((a,c)=>(+((rtOf(c)||{}).m)||0)-(+((rtOf(a)||{}).m)||0)).map(i=>repRow(i,x.b)).join("")}
-  const yr=y;const mg=RT_MGRS.map(([r,nmz])=>{const uid=typeof commUidOfRole==="function"?commUidOfRole(r):null;let a=0;
-    if(uid&&typeof commList==="function")commList().filter(C=>C.uid===uid&&C.q.startsWith(yr)).forEach(C=>commItems(C,r).forEach(([k,id,t])=>{if(t.s==="approved")a+=commAmt(k,t)}));
-    return `<tr><td><b>${nmz}</b></td><td>المديرات</td><td class="n">—</td><td class="n">—</td><td class="n"><b>${fmt(a)}</b></td><td colspan="8" class="small muted">عمولتها حسب أهداف العمولات المعتمدة (المناديب والمحلات والكهربائيين)</td><td>—</td></tr>`}).join("");
-  body+=`<tr><td colspan="15" style="background:#F6EEF6"><b>👩‍💼 المديرات</b></td></tr>`+mg;
+  for(const x of brs){body+=`<tr data-rtcb="${x.b}" style="cursor:pointer"><td colspan="15" style="background:#E8EEF6"><b>${C0[x.b]?"◂":"▾"} ${esc(brLabel(x.b))}</b> <span class="small muted">— ${x.ids.length} مندوب · الهدف الشهري للفرع ${fmt(x.t)}</span></td></tr>`+x.ids.sort((a,c)=>(+((rtOf(c)||{}).m)||0)-(+((rtOf(a)||{}).m)||0)).map(i=>repRow(i,x.b)).join("")}
+  const mg=RT_MGRS.map(([r,nmz])=>{const uid=typeof commUidOfRole==="function"?commUidOfRole(r):null;let a=0;
+    if(uid&&typeof commList==="function")commList().filter(C=>C.uid===uid&&C.q.startsWith(y)&&(P.mode==="y"||(P.mode==="q"?P.qs.includes(+C.q.slice(-1)):+C.q.slice(-1)===Math.ceil(P.m/3)))).forEach(C=>commItems(C,r).forEach(([k,id,t])=>{if(t.s==="approved")a+=commAmt(k,t)}));
+    return `<tr data-rtbr="MG"${C0.MG?' style="display:none"':""}><td><b>${nmz}</b></td><td>المديرات</td><td class="n">—</td><td class="n">—</td><td class="n"><b>${fmt(a)}</b></td><td colspan="8" class="small muted">عمولتها حسب أهداف العمولات المعتمدة (المناديب والمحلات والكهربائيين)</td><td>—</td></tr>`}).join("");
+  body+=`<tr data-rtcb="MG" style="cursor:pointer"><td colspan="15" style="background:#F6EEF6"><b>${C0.MG?"◂":"▾"} 👩‍💼 المديرات</b></td></tr>`+mg;
+  const pb=(k,l)=>`<button class="btn sm${P.mode===k?" pri":""}" data-rtpm="${k}">${l}</button>`;
+  const sub=P.mode==="q"?[1,2,3,4].map(q=>`<label class="small" style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:8px${q>Math.ceil(nm/3)?";opacity:.5":""}"><input type="checkbox" data-rtq="${q}" ${P.qs.includes(q)?"checked":""}> Q${q}</label>`).join("")
+    :P.mode==="m"?`<select data-rtmm style="margin-inline-start:8px">${Array.from({length:nm},(_,k)=>k+1).map(m=>`<option value="${m}"${m===P.m?" selected":""}>${RT_MN[m]}</option>`).join("")}</select>`:"";
+  const lbl=P.mode==="y"?`من بداية السنة حتى ${esc(S.D.asof.split("-").reverse().join("/"))}`:P.mode==="q"?(P.qs.length?P.qs.map(q=>"Q"+q).join(" + "):"اختر ربع"):RT_MN[P.m];
   app.innerHTML=`<div class="stack"><div class="row" style="justify-content:space-between"><h1 style="margin:0">📊 إجمالي العمولات ${y}</h1><button class="btn" onclick="window.print()">🖨️ طباعة</button></div>
-   <p class="muted small" style="margin:0">المبيعات والأهداف حتى ${esc(S.D.asof.split("-").reverse().join("/"))} (هدف الصنف = الهدف الشهري × ${nm} شهر × نسبة الصنف) — قبل الضريبة وبعد المرتجعات. العمولة المأخوذة = عمولة البيع + عمولة التحصيل من بداية السنة.</p>
-   <div class="tbl"><table><thead><tr><th rowspan="2">المندوب</th><th rowspan="2">الفرع</th><th rowspan="2">الهدف الشهري</th><th rowspan="2">الهدف السنوي</th><th rowspan="2">العمولة المأخوذة</th>${CAT.map(([lb])=>`<th colspan="2">${lb}</th>`).join("")}<th rowspan="2">وقّع الاتفاقية</th></tr>
-   <tr>${CAT.map(()=>"<th>الهدف</th><th>المباع</th>").join("")}</tr></thead><tbody>${body}</tbody></table></div></div>`}
+   <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${pb("m","شهري")}${pb("q","ربعي")}${pb("y","سنوي (إلى الآن)")}${sub}<span class="small muted" style="margin-inline-start:8px">الفترة: <b>${lbl}</b></span></div>
+   <p class="muted small" style="margin:0">هدف الصنف = الهدف الشهري × عدد شهور الفترة (${nMon}) × نسبة الصنف. المباع قبل الضريبة وبعد المرتجعات (البيانات حتى ${esc(S.D.asof.split("-").reverse().join("/"))}). العمولة المأخوذة = عمولة البيع (الربع) + عمولة التحصيل (كل شهرين) المستحقة في الفترة. اضغط على الفرع لإظهار أو إخفاء مناديبه.</p>
+   <div class="tbl"><table><thead><tr><th rowspan="2">المندوب</th><th rowspan="2">الفرع</th><th rowspan="2">الهدف الشهري</th><th rowspan="2">الهدف السنوي</th><th rowspan="2">العمولة المأخوذة</th>${CAT.map(([lb,,g])=>`<th colspan="2" style="text-align:center;background:${col(g)};color:#fff">${lb}</th>`).join("")}<th rowspan="2">وقّع الاتفاقية</th></tr>
+   <tr>${CAT.map(([,,g])=>`<th style="text-align:center;background:${col(g)}55">الهدف</th><th style="text-align:center;background:${col(g)}55">المباع</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+  app.querySelectorAll("[data-rtcb]").forEach(r=>r.onclick=()=>{const b=r.dataset.rtcb;C0[b]=!C0[b];app.querySelectorAll(`[data-rtbr="${b}"]`).forEach(x=>x.style.display=C0[b]?"none":"");r.querySelector("b").firstChild.textContent=(C0[b]?"◂":"▾")+" "+r.querySelector("b").firstChild.textContent.slice(2)});
+  app.querySelectorAll("[data-rtpm]").forEach(x=>x.onclick=()=>{P.mode=x.dataset.rtpm;rtTotView(app)});
+  app.querySelectorAll("[data-rtq]").forEach(x=>x.onchange=()=>{const q=+x.dataset.rtq;P.qs=x.checked?[...new Set([...P.qs,q])].sort():P.qs.filter(z=>z!==q);rtTotView(app)});
+  const sel=app.querySelector("[data-rtmm]");if(sel)sel.onchange=()=>{P.m=+sel.value;rtTotView(app)}}
 function rtView(app,n){
   if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const cnt=bs=>{const ids=rtReps(bs);return {n:ids.length,acc:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,set:ids.filter(i=>rtOf(i)).length}};
