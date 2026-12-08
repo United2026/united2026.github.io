@@ -1255,7 +1255,7 @@ function vNewView(app,n,o){if(vIsPM(n.br))return pvAppView(app,n,o);const f=S.op
     const {id:_,...d}=x;d.note=t;d.ed=new Date().toISOString();try{await S.db.doc("vnew/"+id).set(d);S.vnew[id]={id,...d};keep();S.opt.vfe=null;toast("انحفظ التعديل");render()}catch(e){toast("ما انحفظ التعديل")}};
   app.querySelectorAll("[data-vfdel]").forEach(b=>b.onclick=async()=>{if(!confirm("تحذف هذي الزيارة؟"))return;try{await S.db.doc("vnew/"+b.dataset.vfdel).delete();delete S.vnew[b.dataset.vfdel];render()}catch(e){toast("ما انحذفت")}})}
 /* ---------- «ميزان المتحد» (sales manager only): sales, cost of goods, branch expenses, branch staff salaries and a share of the general expenses per branch per month ---------- */
-const MZB=[["RI","الرياض والمركز الرئيسي"],["JE","جدة"],["DA","الدمام"],["KH","خميس مشيط"],["QA","القصيم"],["MA","المدينة المنورة"],["TA","تبوك"],["SA","سكاكا"]];
+const MZB=[["RI","الرياض"],["JE","جدة"],["DA","الدمام"],["KH","خميس مشيط"],["QA","القصيم"],["MA","المدينة المنورة"],["TA","تبوك"],["SA","سكاكا"]];
 const MZN=Object.fromEntries(MZB);
 (()=>{const st=document.createElement("style");st.textContent=".mzl{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-align:start}.mzl:hover{text-decoration:underline}";document.head.appendChild(st)})();
 async function loadMz(){if(S._mzl)return;S._mzl=1;try{const r=await fetch("mz.json",{cache:"no-store"});if(r.ok){S.mz=await r.json();/* الرياض والمركز الرئيسي مدموجين (طلب 2026-12-08) */const mn=a=>(a||[]).forEach(x=>{const i=x.indexOf("MN");if(i>=0&&i<=2)x[i]="RI"});mn(S.mz.s);mn(S.mz.d);(S.mz.emp||[]).forEach(x=>{if(x[2]==="MN")x[2]="RI"})}else S.mz={err:r.status}}catch(e){S.mz={err:"net"}}S._mzl=0;render()}
