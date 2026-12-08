@@ -3107,7 +3107,7 @@ function rtView(app,n){
      <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
     app.querySelector("[data-rtm]").onclick=()=>go({t:"commap"});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
     app.querySelectorAll("[data-rtb]").forEach(b=>b.onclick=()=>go({t:"rt",br:b.dataset.rtb}));return}
-  const ids=rtReps([n.br]).filter(i=>R(i)).map(i=>[i,rtTaken(i,+((rtOf(i)||{}).m)||0)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const E=S.opt.rte=S.opt.rte||{};
+  const ids=rtReps([n.br]).filter(i=>R(i)).map(i=>{const m=+((rtOf(i)||{}).m)||0;return [i,m,rtTaken(i,m)]}).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).map(x=>x[0]);const E=S.opt.rte=S.opt.rte||{};
   const val=(i,f)=>E[i]&&E[i][f]!==undefined?E[i][f]:(rtOf(i)||{})[f];
   const X=S.opt.rtx=S.opt.rtx||{};
   const row=i=>{const d=rtOf(i)||{};const st=d.status||"";const m=+val(i,"m")||0;const C=rtCalc(i,m);const lock=st&&st!=="draft"&&!E[i];const q=C.q,b=C.b;const x=X[i];
