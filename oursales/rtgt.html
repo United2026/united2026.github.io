@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هدفك وعمولتك — United</title><meta name="theme-color" content="#1F4E79"><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#F3F6FA;font-family:system-ui,Tahoma,sans-serif;color:#1d2733}.wrap{max-width:720px;margin:auto;padding:14px}
+.top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top img{height:40px}.top b{font-size:17px}.muted{color:#6b7785}.small{font-size:13px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:14px 0}
+h2{margin:0 0 10px;font-size:18px}label.l{display:block;font-size:14px;margin:12px 0 4px;font-weight:600}label.l i{color:#B42318;font-style:normal}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd8e3;border-radius:9px;font-size:16px;background:#fff;font-family:inherit;color:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opt{display:flex;gap:8px}.opt label{flex:1;display:flex;gap:8px;align-items:center;border:2px solid #d5dbe2;border-radius:10px;padding:10px;cursor:pointer;font-weight:600}
+.opt input{width:auto;margin:0}.opt label:has(input:checked){border-color:#1F4E79;background:#EAF1F8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #cfd8e3;background:#fff;color:#1d2733;border-radius:10px;padding:12px 16px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.pri{background:#1F4E79;border-color:#1F4E79;color:#fff;width:100%;margin-top:14px}.btn:disabled{opacity:.6}
+.err{border-color:#B42318!important;background:#FDECEA}.ok{border:2px solid #1E7B3E}.bad{color:#B42318}
+table{width:100%;border-collapse:collapse}td{padding:7px 6px;border-bottom:1px solid #eef1f5;vertical-align:top}td.k{color:#6b7785;width:38%}
+.note{border:1px solid #e3e8ef;border-radius:10px;padding:9px 11px;margin:8px 0}.note .w{font-size:12px;color:#6b7785;margin-bottom:3px}
+.why{background:#FFF7E0;border:1px solid #F0D58A;border-radius:10px;padding:10px 12px;font-weight:700}
+</style>
+<style>.big{font-size:22px;font-weight:800}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.box{border:1px solid #e3e8ef;border-radius:10px;padding:10px;text-align:center}.box .k{font-size:13px;color:#6b7785}
+.done{background:#E8F5EC;border:2px solid #1E7B3E;border-radius:12px;padding:14px;text-align:center;font-weight:800;font-size:19px;color:#1E7B3E}</style>
+</head><body><div class="wrap">
+<div class="top"><img src="img/logo.png" alt="United"><div style="flex:1"><b>هدفك وعمولتك</b><div class="muted small">شركة المصنع المتحد للمستلزمات الكهربائية</div></div></div>
+<div id="main"><div class="card muted">⏳ جاري التحميل…</div></div></div>
+<script src="api.js"></script>
+<script>
+const T=new URLSearchParams(location.search).get("t")||"";
+const f=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function api(b){const r=await fetch("api/pub/rt"+(b?"":"?t="+encodeURIComponent(T)),b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,...b})}:{});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.j=j;throw e}return j}
+function show(a){const M=document.getElementById("main");const c=a.m*a.p/100;
+  M.innerHTML=`<div class="card"><h2>${esc(a.repName)} — سنة ${esc(a.y)}</h2><div class="muted small">كل المبالغ قبل الضريبة (بدون ضريبة)</div>
+   <h2 style="margin-top:14px">🎯 الهدف</h2><div class="grid"><div class="box"><div class="k">الشهري</div><div class="big">${f(a.m)}</div></div><div class="box"><div class="k">الربعي</div><div class="big">${f(a.m*3)}</div></div><div class="box"><div class="k">السنوي</div><div class="big">${f(a.m*12)}</div></div></div>
+   <h2 style="margin-top:14px">💰 العمولة (${f(a.p)}%)</h2><div class="grid"><div class="box"><div class="k">الشهرية</div><div class="big">${f(c)}</div></div><div class="box"><div class="k">الربعية</div><div class="big">${f(c*3)}</div></div><div class="box"><div class="k">السنوية</div><div class="big">${f(c*12)}</div></div></div></div>
+   <div class="card" id="act">${a.status==="accepted"?`<div class="done">✅ تم الموافقة</div>`:a.status==="declined"?`<div class="why">تم إرسال ردك: ما توافق${a.accNote?" — "+esc(a.accNote):""}</div>`
+     :`<button class="btn pri" id="ok">✅ أوافق على الهدف والعمولة</button><label class="l">ما توافق؟ اكتب ملاحظتك</label><textarea id="nt" rows="2"></textarea><button class="btn" id="no" style="width:100%;margin-top:8px">إرسال الملاحظة (ما أوافق)</button>`}</div>`;
+  const ok=document.getElementById("ok");if(ok)ok.onclick=async()=>{ok.disabled=true;try{await api({decision:"accept"});a.status="accepted";show(a)}catch(e){ok.disabled=false;alert("تعذّر الإرسال، حاول مرة ثانية")}};
+  const no=document.getElementById("no");if(no)no.onclick=async()=>{const n=document.getElementById("nt").value.trim();if(!n){document.getElementById("nt").classList.add("err");return}no.disabled=true;try{await api({decision:"decline",note:n});a.status="declined";a.accNote=n;show(a)}catch(e){no.disabled=false;alert("تعذّر الإرسال")}}}
+api().then(j=>show(j.rt)).catch(()=>{document.getElementById("main").innerHTML='<div class="card bad">الرابط غير صالح أو انتهى. اطلب رابط جديد من مدير المبيعات.</div>'});
+</script></body></html>
