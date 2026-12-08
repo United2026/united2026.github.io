@@ -19,7 +19,6 @@ table{width:100%;border-collapse:collapse}td{padding:7px 6px;border-bottom:1px s
 <style>.big{font-size:22px;font-weight:800}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.box{border:1px solid #e3e8ef;border-radius:10px;padding:10px;text-align:center}.box .k{font-size:13px;color:#6b7785}
 .done{background:#E8F5EC;border:2px solid #1E7B3E;border-radius:12px;padding:14px;text-align:center;font-weight:800;font-size:19px;color:#1E7B3E}</style>
 </head><body><div class="wrap">
-<div class="top"><img src="img/logo.png" alt="United"><div style="flex:1"><b>اتفاقية أهداف المبيعات</b><div class="muted small">شركة المصنع المتحد للمستلزمات الكهربائية</div></div></div>
 <div id="main"><div class="card muted">⏳ جاري التحميل…</div></div></div>
 <script src="api.js"></script>
 <script>
@@ -33,11 +32,11 @@ function rtLetter(o){const f=n=>Number(Math.round(n||0)).toLocaleString("en-US")
   const y=o.m*12,tb=v=>`<table style="width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:15px"><tr>${RT_SPLIT.map(s=>`<th style="border:1px solid #444;padding:6px 8px;font-weight:600;background:#fff">${s[0]}</th>`).join("")}</tr><tr>${RT_SPLIT.map(s=>`<td style="border:1px solid #444;padding:7px 8px;text-align:center;font-size:17px">${f(v*s[1]/100)}</td>`).join("")}</tr></table>`;
   const sig=o.status==="accepted"?`<div style="margin-top:8px;border:2px solid #1E7B3E;color:#1E7B3E;border-radius:8px;padding:8px 12px;display:inline-block;font-weight:700">✅ وافق المندوب إلكترونياً${o.accAt?" — "+e(String(o.accAt).slice(0,10)):""}</div>`
     :o.status==="declined"?`<div style="margin-top:8px;border:2px solid #B42318;color:#B42318;border-radius:8px;padding:8px 12px;display:inline-block;font-weight:700">❌ رفض المندوب${o.accNote?" — الأسباب: "+e(o.accNote):""}</div>`:`<div style="margin-top:26px;border-bottom:1px dotted #555;width:60%"></div>`;
-  return `<div class="rtl-letter" dir="rtl" style="background:#fff;color:#111;max-width:794px;margin:auto;padding:34px 40px 18px;font-family:'Traditional Arabic','Times New Roman',Tahoma,serif;box-shadow:0 2px 12px rgba(0,0,0,.08);line-height:1.7">
+  return `<div class="rtl-wrap" style="width:100%;overflow:hidden"><div class="rtl-letter" dir="rtl" style="background:#fff;color:#111;width:794px;box-sizing:border-box;margin:0;transform-origin:top right;padding:34px 40px 18px;font-family:'Traditional Arabic','Times New Roman',Tahoma,serif;box-shadow:0 2px 12px rgba(0,0,0,.08);line-height:1.7">
    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-    <div style="font-size:13px;line-height:1.5"><b style="font-size:15px">شركة المصنع المتحد للمستلزمات الكهربائية</b><br>ص.ب: ٥٦٧٥١ الرياض ١١٥٦٤<br>المملكة العربية السعودية</div>
+    <div style="font-size:13px;line-height:1.5;white-space:nowrap"><b style="font-size:15px">شركة المصنع المتحد للمستلزمات الكهربائية</b><br>ص.ب: ٥٦٧٥١ الرياض ١١٥٦٤<br>المملكة العربية السعودية</div>
     <img src="img/logo.png" alt="UNITED" style="height:42px;margin-top:6px">
-    <div dir="ltr" style="font-size:13px;line-height:1.5;text-align:left;font-family:'Times New Roman',serif"><b style="font-size:15px">United Electrical Supplies Factory Co.</b><br>P.O. Box 56751, Riyadh 11564<br>Kingdom of Saudi Arabia</div></div>
+    <div dir="ltr" style="font-size:13px;line-height:1.5;text-align:left;white-space:nowrap;font-family:'Times New Roman',serif"><b style="font-size:15px">United Electrical Supplies Factory Co.</b><br>P.O. Box 56751, Riyadh 11564<br>Kingdom of Saudi Arabia</div></div>
    <div style="margin-top:46px;display:flex;justify-content:space-between;font-size:17px;font-weight:700"><span>السيد / ${e(o.repName)}</span><span style="margin-inline-end:30%">المحترم</span></div>
    <div style="font-size:14px">تحية طيبة</div>
    <div style="font-weight:700;text-decoration:underline;margin-top:4px">كل عام وانتم بخير وبعد :</div>
@@ -46,13 +45,17 @@ function rtLetter(o){const f=n=>Number(Math.round(n||0)).toLocaleString("en-US")
    <div style="font-weight:700;font-size:16px">الهدف الشهري : ( ${f(o.m)} ريال )</div>${tb(o.m)}
    <div style="font-weight:700;text-decoration:underline;margin-top:24px">توقيع المندوب بالعلم :</div>${sig}
    <div style="margin-top:70px;border-top:3px solid #C0392B;padding-top:6px;font-size:12px;line-height:1.6">الرياض - طريق الخرج - حي الصناعية الجديدة - هاتف: ٤٩٩٣٢٤٩ - فاكس ٤٩٨٩٣٤٧ - س.ت: ١٠١٠٢٢٠٧٠٣ - رقم العضوية ١٦٧٢٤٩
-    <div dir="ltr" style="font-family:'Times New Roman',serif">Riyadh - Al-Kharj Road - New Industrial Area - Tel: 4993249 - Fax: 4989347 - C.R.: 1010220703 - C.C. No.: 167249</div></div></div>`}
+    <div dir="ltr" style="font-family:'Times New Roman',serif">Riyadh - Al-Kharj Road - New Industrial Area - Tel: 4993249 - Fax: 4989347 - C.R.: 1010220703 - C.C. No.: 167249</div></div></div></div>`}
+/* the letter keeps its A4 layout everywhere: it is drawn 794px wide and scaled down to the screen (phone, tablet or computer) */
+function rtFit(root){(root||document).querySelectorAll(".rtl-wrap").forEach(w=>{const L=w.querySelector(".rtl-letter");if(!L)return;const k=Math.min(1,w.clientWidth/794);L.style.transform=k<1?`scale(${k})`:"";L.style.marginInline=k<1?"0":"auto";w.style.height=(L.offsetHeight*k)+"px"})}
+if(typeof window!=="undefined")window.addEventListener("resize",()=>rtFit());
 
 
 function show(a){const M=document.getElementById("main");
-  M.innerHTML=`<div style="margin:14px 0;overflow-x:auto">${rtLetter(a)}</div>
+  M.innerHTML=`<div style="margin:0 0 14px">${rtLetter(a)}</div>
    <div class="card" id="act">${a.status==="accepted"?`<div class="done">✅ تم الموافقة</div>`:a.status==="declined"?`<div class="why">تم إرسال ردك: رفض — ${esc(a.accNote||"")}</div>`
      :`<button class="btn pri" id="ok">✅ أوافق على الاتفاقية</button><label class="l">رفض؟ اكتب الأسباب <i>*</i></label><textarea id="nt" rows="3"></textarea><button class="btn" id="no" style="width:100%;margin-top:8px;color:#B42318;border-color:#B42318">❌ رفض الاتفاقية مع الأسباب</button>`}</div>`;
+  requestAnimationFrame(()=>rtFit(M));setTimeout(()=>rtFit(M),300);
   const ok=document.getElementById("ok");if(ok)ok.onclick=async()=>{ok.disabled=true;try{await api({decision:"accept"});a.status="accepted";show(a)}catch(e){ok.disabled=false;alert("تعذّر الإرسال، حاول مرة ثانية")}};
   const no=document.getElementById("no");if(no)no.onclick=async()=>{const n=document.getElementById("nt").value.trim();if(!n){document.getElementById("nt").classList.add("err");return}no.disabled=true;try{await api({decision:"decline",note:n});a.status="declined";a.accNote=n;show(a)}catch(e){no.disabled=false;alert("تعذّر الإرسال")}}}
 api().then(j=>show(j.rt)).catch(()=>{document.getElementById("main").innerHTML='<div class="card bad">الرابط غير صالح أو انتهى. اطلب رابط جديد من مدير المبيعات.</div>'});
