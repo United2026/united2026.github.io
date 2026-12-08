@@ -1255,10 +1255,10 @@ function vNewView(app,n,o){if(vIsPM(n.br))return pvAppView(app,n,o);const f=S.op
     const {id:_,...d}=x;d.note=t;d.ed=new Date().toISOString();try{await S.db.doc("vnew/"+id).set(d);S.vnew[id]={id,...d};keep();S.opt.vfe=null;toast("انحفظ التعديل");render()}catch(e){toast("ما انحفظ التعديل")}};
   app.querySelectorAll("[data-vfdel]").forEach(b=>b.onclick=async()=>{if(!confirm("تحذف هذي الزيارة؟"))return;try{await S.db.doc("vnew/"+b.dataset.vfdel).delete();delete S.vnew[b.dataset.vfdel];render()}catch(e){toast("ما انحذفت")}})}
 /* ---------- «ميزان المتحد» (sales manager only): sales, cost of goods, branch expenses, branch staff salaries and a share of the general expenses per branch per month ---------- */
-const MZB=[["RI","الرياض"],["MN","المركز الرئيسي"],["JE","جدة"],["DA","الدمام"],["KH","خميس مشيط"],["QA","القصيم"],["MA","المدينة المنورة"],["TA","تبوك"],["SA","سكاكا"]];
+const MZB=[["RI","الرياض والمركز الرئيسي"],["JE","جدة"],["DA","الدمام"],["KH","خميس مشيط"],["QA","القصيم"],["MA","المدينة المنورة"],["TA","تبوك"],["SA","سكاكا"]];
 const MZN=Object.fromEntries(MZB);
 (()=>{const st=document.createElement("style");st.textContent=".mzl{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-align:start}.mzl:hover{text-decoration:underline}";document.head.appendChild(st)})();
-async function loadMz(){if(S._mzl)return;S._mzl=1;try{const r=await fetch("mz.json",{cache:"no-store"});if(r.ok)S.mz=await r.json();else S.mz={err:r.status}}catch(e){S.mz={err:"net"}}S._mzl=0;render()}
+async function loadMz(){if(S._mzl)return;S._mzl=1;try{const r=await fetch("mz.json",{cache:"no-store"});if(r.ok){S.mz=await r.json();/* الرياض والمركز الرئيسي مدموجين (طلب 2026-12-08) */const mn=a=>(a||[]).forEach(x=>{const i=x.indexOf("MN");if(i>=0&&i<=2)x[i]="RI"});mn(S.mz.s);mn(S.mz.d);(S.mz.emp||[]).forEach(x=>{if(x[2]==="MN")x[2]="RI"})}else S.mz={err:r.status}}catch(e){S.mz={err:"net"}}S._mzl=0;render()}
 /* the year's numbers: per branch per month; salaries entered in the app (db msal) come out of the general pool */
 function mzCalc(y){const M=S.mz,ms=[];const lastM=(M.asof||"").slice(0,7);for(let m=1;m<=12;m++){const k=y+"-"+String(m).padStart(2,"0");if(lastM&&k>lastM)break;ms.push(k)}
   const z=()=>ms.map(()=>0),B={};MZB.forEach(([b])=>B[b]={s:z(),c:z(),ex:{},exL:{},sal:{},salT:z(),sh:z()});
@@ -1269,7 +1269,7 @@ function mzCalc(y){const M=S.mz,ms=[];const lastM=(M.asof||"").slice(0,7);for(le
   /* branches not in the balance (الملز, removed at the user's request): their sales/costs/expenses go to the general pool */
   M.d.forEach(([d,b,code,a])=>{if(B[b])return;const i=mi(d.slice(0,7));if(i<0)return;(G[code]=G[code]||z())[i]+=a;GT[i]+=a});
   M.s.forEach(([k,b,s,c])=>{if(B[b])return;const i=mi(k);if(i<0)return;(G["511001"]=G["511001"]||z())[i]+=c;(G["410001"]=G["410001"]||z())[i]-=s;GT[i]+=c-s});
-  const SAL=Object.values(S.msal||{}).filter(x=>x.br&&B[x.br]&&+x.amt);const salAll=z();
+  const SAL=Object.values(S.msal||{}).map(x=>x&&x.br==="MN"?{...x,br:"RI"}:x).filter(x=>x.br&&B[x.br]&&+x.amt);const salAll=z();
   SAL.forEach(x=>{ms.forEach((k,i)=>{if((x.from&&k<x.from)||(x.to&&k>x.to))return;const o=B[x.br];(o.sal[x.id]=o.sal[x.id]||{n:x.n,job:x.job,v:z()}).v[i]+=+x.amt;o.salT[i]+=+x.amt;salAll[i]+=+x.amt})});
   const pool=GT.map((v,i)=>v-salAll[i]);
   /* general expenses: split equally between the branches that have any activity that year */
