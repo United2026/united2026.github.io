@@ -1,6 +1,11 @@
 /* Standalone runtime: replaces the Claude-hosted services (db, user, downloads) with this server's API. */
 (function(){
-  const api=async(p,body)=>{const r=await fetch(p,{method:body?"POST":"GET",credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  /* while the server restarts after an update (about a minute) requests fail: retry quietly instead of «تعذّر الحفظ» */
+  const fetchR=async(p,o)=>{let last;for(let n=0;n<12;n++){try{const r=await fetch(p,o);if(![502,503,504].includes(r.status))return r;last=r}catch(e){last=e}
+      if(n===1)try{const t=document.createElement("div");t.className="toast";t.textContent="⏳ السيرفر يتحدّث — لحظة ويكمل الحفظ تلقائياً…";document.body.append(t);setTimeout(()=>t.remove(),6000)}catch(e){}
+      await new Promise(ok=>setTimeout(ok,Math.min(2000+n*1500,8000)))}
+    if(last instanceof Error)throw last;return last};
+  const api=async(p,body)=>{const r=await fetchR(p,{method:body?"POST":"GET",credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
     if(r.status===401){location.href="login.html";throw new Error("login")}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.status=r.status;throw e}return j};
   const meP=api("api/me").then(j=>{if(j.user.mustChange)location.href="login.html?change=1";return j.user});
   // ---- db: local cache of all docs, kept fresh by polling /api/db/sync
