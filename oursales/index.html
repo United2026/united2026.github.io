@@ -3015,7 +3015,9 @@ if(typeof window!=="undefined")window.addEventListener("resize",()=>rtFit());
 /* ----- عمولات المناديب: sales manager sets each rep's monthly sales target (before VAT) + commission %; quarter/year are worked out;
    approve → WhatsApp link → the rep accepts on rtgt.html → «تم الموافقة» ----- */
 const RT_BASE="https://oursales-sak2.onrender.com/rtgt.html?t=";
-const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","DP"];
+const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA"];
+const RT_RI=["1858","1859","2706","2799","2807","2702"];
+const rtReps=bs=>bs.flatMap(b=>b==="RI"?RT_RI.filter(i=>R(i)):repsOfBranches([b]));
 const RT_ST={draft:["مسودة — ما اعتمدت","s-done"],approved:["معتمد — جاهز للإرسال","s-warn"],sent:["أُرسل للمندوب — بانتظار موافقته","s-warn"],accepted:["✅ تم الموافقة","s-ok"],declined:["❌ المندوب ما وافق","s-bad"]};
 const rtYear=()=>(S.D.asof||todayR()).slice(0,4);
 const rtOf=i=>(S.rtgt||{})[i+"_"+rtYear()];
@@ -3047,19 +3049,19 @@ const rtSalesHtml=C=>`<b>💰 عمولة البيع (ربعية)</b> — تحق�
 const rtColHtml=C=>`<b>💵 عمولة التحصيل (كل شهرين — بالضريبة)</b> — متوسط الشهرين يحدد النسبة (${RT_TIERS.map(t=>t[2]+": "+t[1]+"%").join("، ")})<div class="tbl" style="margin-top:4px"><table><thead><tr><th>الفترة</th><th>الشهر الأول</th><th>الشهر الثاني</th><th>المتوسط</th><th>النسبة</th><th>العمولة</th></tr></thead><tbody>${C.B.map(x=>`<tr${x.live?' style="background:#FFF7E0"':""}><td>${RT_MN[x.m1]} + ${RT_MN[x.m2]}${x.live&&!x.done?" (للحين)":""}</td><td class="n">${x.future?"—":fmt(x.c1)}</td><td class="n">${x.m2>C.cur?"—":fmt(x.c2)}</td><td class="n">${x.future?"—":fmt(x.avg)}</td><td class="n">${x.future?"—":x.rate+"%"}</td><td class="n"><b>${x.future?"—":fmt(x.amt)}</b></td></tr>`).join("")}</tbody></table></div><div class="small muted">مجموع عمولة التحصيل للسنة: <b>${fmt(sum(C.B.filter(x=>!x.future).map(x=>x.amt)))}</b></div>`;
 function rtView(app,n){
   if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
-  const cnt=bs=>{const ids=repsOfBranches(bs);return {n:ids.length,acc:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,set:ids.filter(i=>rtOf(i)).length}};
+  const cnt=bs=>{const ids=rtReps(bs);return {n:ids.length,acc:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,set:ids.filter(i=>rtOf(i)).length}};
   if(!n.br){const cp=commPend();
     const brT=b=>{const c=cnt([b]);return `<button class="tile" data-rtb="${b}"><div class="t"><b>${esc(brLabel(b))}</b>${c.acc===c.n&&c.n?'<span class="pill s-ok">✅ الكل وافق</span>':""}</div><div class="small muted">${c.n} مندوب · محدد له ${c.set} · وافق ${c.acc}</div></button>`};
     app.innerHTML=`<div class="stack"><h1>💰 العمولات ${rtYear()}</h1><p class="muted" style="margin:0">اضغط الفرع تطلع عمولات مناديبه، و«المديرات» تطلع عمولات المديرات (ندى، نسرين، عيدة).</p>
      <div class="tiles"><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
     app.querySelector("[data-rtm]").onclick=()=>go({t:"commap"});
     app.querySelectorAll("[data-rtb]").forEach(b=>b.onclick=()=>go({t:"rt",br:b.dataset.rtb}));return}
-  const ids=repsOfBranches([n.br]).filter(i=>R(i));const E=S.opt.rte=S.opt.rte||{};
+  const ids=rtReps([n.br]).filter(i=>R(i));const E=S.opt.rte=S.opt.rte||{};
   const val=(i,f)=>E[i]&&E[i][f]!==undefined?E[i][f]:(rtOf(i)||{})[f];
   const X=S.opt.rtx=S.opt.rtx||{};
   const row=i=>{const d=rtOf(i)||{};const st=d.status||"";const m=+val(i,"m")||0;const C=rtCalc(i,m);const lock=st&&st!=="draft"&&!E[i];const q=C.q,b=C.b;const x=X[i];
-    const tg=(k,l,sub)=>`<button class="btn sm${x===k?" pri":""}" data-rtx2="${i}|${k}" style="margin-top:4px">${l} <span style="font-weight:400">${sub}</span></button>`;
-    return `<tr><td><b>${esc(R(i).name)}</b>${val(i,"ph")?`<div class="small muted ltr">${esc(val(i,"ph"))}</div>`:""}<div class="row" style="gap:4px;margin-top:2px">${tg("s","💰 عمولة البيع",fmt(q.bonus))}${tg("c","💵 عمولة التحصيل",fmt(b.amt))}</div></td>
+    const tg=(k,l,a,al,b)=>`<button class="btn sm${x===k?" pri":""}" data-rtx2="${i}|${k}" style="margin-top:4px;text-align:right;line-height:1.35"><b>${l}</b><div style="font-weight:400;font-size:12px">${al}: <b>${a}</b></div><div style="font-weight:400;font-size:12px;border-top:1px dashed #ccd;margin-top:2px;padding-top:2px">من بداية السنة: <b>${b}</b></div></button>`;
+    return `<tr><td><b>${esc(R(i).name)}</b>${val(i,"ph")?`<div class="small muted ltr">${esc(val(i,"ph"))}</div>`:""}<div class="row" style="gap:4px;margin-top:2px">${tg("s","💰 عمولة البيع",fmt(q.bonus),"الربع "+q.q,fmt(sum(C.Q.filter(z=>!z.future).map(z=>z.bonus))))}${tg("c","💵 عمولة التحصيل",fmt(b.amt),RT_MN[b.m1]+" + "+RT_MN[b.m2],fmt(sum(C.B.filter(z=>!z.future).map(z=>z.amt))))}</div></td>
      <td><input data-rtf="${i}|m" type="number" min="0" inputmode="decimal" value="${esc(val(i,"m")??"")}" placeholder="ريال" style="width:120px" ${lock?"disabled":""}></td>
      <td class="n" data-rtq="${i}">${m?fmt(m*3):"—"}</td><td class="n" data-rty="${i}">${m?fmt(m*12):"—"}</td>
      <td>${rtSignBtn(i,d)}</td>
@@ -3101,7 +3103,7 @@ function rtAgrView(app,n){const role=myRole();if(!canAgr(role)){S.nav=[{t:"home"
   const brs=mgr||role==="deputy"?rtBranches():RT_ORDER.filter(b=>allowedBranches().includes(b));const E=S.opt.rae=S.opt.rae||{};
   const btn=rtSignBtn;
   app.innerHTML=`<div class="stack"><h1>🎯 اتفاقيات التارجت للمناديب ${rtYear()}</h1><p class="muted" style="margin:0">${mgr?"اكتب الهدف الشهري ويتوزع على المجموعات بنفس نسب الاتفاقية (طبالين 30%، مراوح بلاستيك 30%، مراوح حديد 25%، البضائع الجديدة 15%)، ثم «اعتماد وإرسال» يروح للمندوب رابط الاتفاقية. لما يوافق يصير زر التوقيع أخضر، ولما يرفض أحمر مع الأسباب.":"حالة توقيع اتفاقيات التارجت لمناديبك."}</p>
-   ${brs.map(b=>{const ids=repsOfBranches([b]).filter(i=>R(i));if(!ids.length)return "";return `<div class="card"><h2 style="margin-top:0">${esc(brLabel(b))}</h2><div class="tbl"><table><thead><tr><th>المندوب</th><th>الهدف الشهري</th><th>السنوي</th><th>الاتفاقية</th>${mgr?"<th></th>":""}</tr></thead><tbody>
+   ${brs.map(b=>{const ids=rtReps([b]).filter(i=>R(i));if(!ids.length)return "";return `<div class="card"><h2 style="margin-top:0">${esc(brLabel(b))}</h2><div class="tbl"><table><thead><tr><th>المندوب</th><th>الهدف الشهري</th><th>السنوي</th><th>الاتفاقية</th>${mgr?"<th></th>":""}</tr></thead><tbody>
     ${ids.map(i=>{const d=rtOf(i)||{};const ed=mgr&&(!d.status||d.status==="draft"||E[i]);const m=E[i]!==undefined?E[i]:d.m;return `<tr><td><b>${esc(R(i).name)}</b></td>
      <td>${ed?`<input data-ram="${i}" type="number" min="0" inputmode="decimal" value="${esc(m??"")}" placeholder="ريال" style="width:120px">`:(d.m?fmt(d.m):"—")}</td><td class="n" data-ray="${i}">${m?fmt(m*12):"—"}</td>
      <td>${btn(i,d)}</td>${mgr?`<td style="white-space:nowrap">${ed?`<button class="btn sm pri" data-rasend="${i}">✅ اعتماد وإرسال</button>${E[i]!==undefined&&d.status?` <button class="btn sm" data-rax="${i}">✕</button>`:""}`:`<button class="btn sm" data-raed="${i}">✏️ تعديل</button>${d.status==="approved"||d.status==="sent"||d.status==="declined"?` <button class="btn sm pri" data-raws="${i}">📲 إرسال الرابط</button>`:""}`}</td>`:""}</tr>`}).join("")}</tbody></table></div></div>`}).join("")}</div>`;
