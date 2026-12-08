@@ -332,7 +332,7 @@ let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).f
   const o=Object.assign({},S.D.reps);pm.forEach(([u])=>{o["pj_"+u]={name:pname(u),br:"PJ",customers:[]}});
   /* Riyadh visits & cards: these reps work Riyadh too (شهاب وأحمد عوني there already) */for(const [b,ids] of Object.entries(VBR_EXTRA))ids.forEach(id=>{const r=S.D.reps[id];if(r&&r.br!==b)o[b+":"+id]={...r,br:b}});Object.defineProperty(o,"__d",{value:S.D,enumerable:false});_vrp=o;_vrpK=k;return o}
 const vR=id=>vReps()[id];
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?"الاتفاقيات":n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rtagr"?"اتفاقيات التارجت":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -430,7 +430,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   if(["projects","proj","quote","qv","calc","pdoc","subm"].includes(n.t)&&!canProj(role)||["forecast","exports"].includes(n.t)&&role!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const ok=allowedBranches();
   if((n.t==="branch"&&!ok.includes(n.id))||(n.t==="rep"&&!ok.includes(brOf(n.id)))||(n.t==="items"&&!ok.includes(n.scope.t==="rep"?brOf(n.scope.id):n.scope.id))||(n.t==="area"&&!areasFor(role).includes(n.id))){S.nav=[{t:"home"}];return render()}
-  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
+  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
 }
 
 /* ---------- join ---------- */
@@ -2986,6 +2986,28 @@ const supNet=(s,x)=>supList(x)*supDf(s,x);                                      
 const supBrand=(s,x)=>s.id==="dash"?String(x.g||"").split(" — ")[0].trim()||s.n:s.id==="united"?String(x.g||"").replace(/\s*\(.*\)$/,""):s.n.replace(/ \(.*$/,"");
 const supFind=(L,q,g)=>{const w=String(q||"").trim().toLowerCase().split(/\s+/).filter(Boolean);return L.filter(x=>(!g||(x.g||"")===g||(x.g||"").startsWith(g+" — "))&&w.every(t=>x._q.includes(t)))};
 const supGroups=s=>{const m=new Map();s.items.forEach(x=>{const g=s.id==="dash"?String(x.g||"").split(" — ")[0]:(x.g||"");if(g)m.set(g,(m.get(g)||0)+1)});return [...m.entries()]};
+/*RTL_START*/
+/* the rep's yearly target letter (company letterhead, same wording and tables as the signed paper); split of the target by product group */
+const RT_SPLIT=[["طبالين",35],["مراوح بلاستيك",25],["مراوح حديد",25],["ستائر هوائية +<br>مراوح المستودعات",15]];
+function rtLetter(o){const f=n=>Number(Math.round(n||0)).toLocaleString("en-US");const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const y=o.m*12,tb=v=>`<table style="width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:15px"><tr>${RT_SPLIT.map(s=>`<th style="border:1px solid #444;padding:6px 8px;font-weight:600;background:#fff">${s[0]}</th>`).join("")}</tr><tr>${RT_SPLIT.map(s=>`<td style="border:1px solid #444;padding:7px 8px;text-align:center;font-size:17px">${f(v*s[1]/100)}</td>`).join("")}</tr></table>`;
+  const sig=o.status==="accepted"?`<div style="margin-top:8px;border:2px solid #1E7B3E;color:#1E7B3E;border-radius:8px;padding:8px 12px;display:inline-block;font-weight:700">✅ وافق المندوب إلكترونياً${o.accAt?" — "+e(String(o.accAt).slice(0,10)):""}</div>`
+    :o.status==="declined"?`<div style="margin-top:8px;border:2px solid #B42318;color:#B42318;border-radius:8px;padding:8px 12px;display:inline-block;font-weight:700">❌ رفض المندوب${o.accNote?" — الأسباب: "+e(o.accNote):""}</div>`:`<div style="margin-top:26px;border-bottom:1px dotted #555;width:60%"></div>`;
+  return `<div class="rtl-letter" dir="rtl" style="background:#fff;color:#111;max-width:794px;margin:auto;padding:34px 40px 18px;font-family:'Traditional Arabic','Times New Roman',Tahoma,serif;box-shadow:0 2px 12px rgba(0,0,0,.08);line-height:1.7">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div style="font-size:13px;line-height:1.5"><b style="font-size:15px">شركة المصنع المتحد للمستلزمات الكهربائية</b><br>ص.ب: ٥٦٧٥١ الرياض ١١٥٦٤<br>المملكة العربية السعودية</div>
+    <img src="img/logo.png" alt="UNITED" style="height:42px;margin-top:6px">
+    <div dir="ltr" style="font-size:13px;line-height:1.5;text-align:left;font-family:'Times New Roman',serif"><b style="font-size:15px">United Electrical Supplies Factory Co.</b><br>P.O. Box 56751, Riyadh 11564<br>Kingdom of Saudi Arabia</div></div>
+   <div style="margin-top:46px;display:flex;justify-content:space-between;font-size:17px;font-weight:700"><span>السيد / ${e(o.repName)}</span><span style="margin-inline-end:30%">المحترم</span></div>
+   <div style="font-size:14px">تحية طيبة</div>
+   <div style="font-weight:700;text-decoration:underline;margin-top:4px">كل عام وانتم بخير وبعد :</div>
+   <div style="font-size:16px;margin-top:4px">حرصاً منا على رفع الأداء وتماشياً مع متطلبات السوق فقد تقرر تحديد أهداف مبيعاتكم لعام ${e(o.y)} على النحو التالي :</div>
+   <div style="font-weight:700;margin-top:14px;font-size:16px">أهداف المبيعات لعام ${e(o.y)}م ( ${f(y)} ريال )</div>${tb(y)}
+   <div style="font-weight:700;font-size:16px">الهدف الشهري : ( ${f(o.m)} ريال )</div>${tb(o.m)}
+   <div style="font-weight:700;text-decoration:underline;margin-top:24px">توقيع المندوب بالعلم :</div>${sig}
+   <div style="margin-top:70px;border-top:3px solid #C0392B;padding-top:6px;font-size:12px;line-height:1.6">الرياض - طريق الخرج - حي الصناعية الجديدة - هاتف: ٤٩٩٣٢٤٩ - فاكس ٤٩٨٩٣٤٧ - س.ت: ١٠١٠٢٢٠٧٠٣ - رقم العضوية ١٦٧٢٤٩
+    <div dir="ltr" style="font-family:'Times New Roman',serif">Riyadh - Al-Kharj Road - New Industrial Area - Tel: 4993249 - Fax: 4989347 - C.R.: 1010220703 - C.C. No.: 167249</div></div></div>`}
+/*RTL_END*/
 /*RT_START*/
 /* ----- عمولات المناديب: sales manager sets each rep's monthly sales target (before VAT) + commission %; quarter/year are worked out;
    approve → WhatsApp link → the rep accepts on rtgt.html → «تم الموافقة» ----- */
@@ -3063,6 +3085,33 @@ function rtView(app,n){
       try{await S.db.doc("rtgt/"+i+"_"+d.y).set({...d,ph,status:d.status==="approved"?"sent":d.status,sentAt:nowIso(),hist:[...(d.hist||[]),{at:nowIso(),by:S.uid,t:"إرسال الرابط بالواتساب"}]})}catch(e){}dl.close()}});
 }
 /*RT_END*/
+
+/*RTA_START*/
+function rtAgrView(app,n){const role=myRole();if(!canAgr(role)){S.nav=[{t:"home"}];return render()}const mgr=role==="sales_mgr";
+  const brs=mgr||role==="deputy"?rtBranches():RT_ORDER.filter(b=>allowedBranches().includes(b));const E=S.opt.rae=S.opt.rae||{};
+  const btn=(i,d)=>{const st=(d||{}).status;const c=st==="accepted"?"background:#1E7B3E;border-color:#1E7B3E;color:#fff":st==="declined"?"background:#B42318;border-color:#B42318;color:#fff":"";
+    return `<button class="btn sm" data-rlv="${i}" style="${c}">✍️ توقيع الاتفاقية${st==="accepted"?" — ✅ وافق":st==="declined"?" — ❌ رفض":st==="sent"?" — أُرسلت":st==="approved"?" — جاهزة للإرسال":""}</button>${st==="declined"&&d.accNote?`<div class="small" style="color:#B42318;max-width:260px">الأسباب: ${esc(d.accNote)}</div>`:""}`};
+  app.innerHTML=`<div class="stack"><h1>🎯 اتفاقيات التارجت للمناديب ${rtYear()}</h1><p class="muted" style="margin:0">${mgr?"اكتب الهدف الشهري ويتوزع على المجموعات بنفس نسب الاتفاقية (طبالين 35%، مراوح بلاستيك 25%، مراوح حديد 25%، ستائر هوائية + مراوح المستودعات 15%)، ثم «اعتماد وإرسال» يروح للمندوب رابط الاتفاقية. لما يوافق يصير زر التوقيع أخضر، ولما يرفض أحمر مع الأسباب.":"حالة توقيع اتفاقيات التارجت لمناديبك."}</p>
+   ${brs.map(b=>{const ids=repsOfBranches([b]).filter(i=>R(i));if(!ids.length)return "";return `<div class="card"><h2 style="margin-top:0">${esc(brLabel(b))}</h2><div class="tbl"><table><thead><tr><th>المندوب</th><th>الهدف الشهري</th><th>السنوي</th><th>الاتفاقية</th>${mgr?"<th></th>":""}</tr></thead><tbody>
+    ${ids.map(i=>{const d=rtOf(i)||{};const ed=mgr&&(!d.status||d.status==="draft"||E[i]);const m=E[i]!==undefined?E[i]:d.m;return `<tr><td><b>${esc(R(i).name)}</b></td>
+     <td>${ed?`<input data-ram="${i}" type="number" min="0" inputmode="decimal" value="${esc(m??"")}" placeholder="ريال" style="width:120px">`:(d.m?fmt(d.m):"—")}</td><td class="n" data-ray="${i}">${m?fmt(m*12):"—"}</td>
+     <td>${btn(i,d)}</td>${mgr?`<td style="white-space:nowrap">${ed?`<button class="btn sm pri" data-rasend="${i}">✅ اعتماد وإرسال</button>${E[i]!==undefined&&d.status?` <button class="btn sm" data-rax="${i}">✕</button>`:""}`:`<button class="btn sm" data-raed="${i}">✏️ تعديل</button>${d.status==="approved"||d.status==="sent"||d.status==="declined"?` <button class="btn sm pri" data-raws="${i}">📲 إرسال الرابط</button>`:""}`}</td>`:""}</tr>`}).join("")}</tbody></table></div></div>`}).join("")}</div>`;
+  app.querySelectorAll("[data-ram]").forEach(e=>e.oninput=()=>{const i=e.dataset.ram;E[i]=e.value===""?null:+e.value;app.querySelector(`[data-ray="${i}"]`).textContent=E[i]?fmt(E[i]*12):"—"});
+  app.querySelectorAll("[data-rax]").forEach(b=>b.onclick=()=>{delete E[b.dataset.rax];render()});
+  app.querySelectorAll("[data-raed]").forEach(b=>b.onclick=()=>{const i=b.dataset.raed;E[i]=(rtOf(i)||{}).m||null;render()});
+  const send=async(i,d)=>{d=d||rtOf(i);if(!d||!d.tok)return;const link=RT_BASE+d.tok;const msg=`السلام عليكم ${R(i).name}\nاتفاقية أهداف المبيعات لعام ${d.y}: الهدف الشهري ${fmtN(d.m)} ريال، والسنوي ${fmtN(d.m*12)} ريال.\nافتح الرابط واقرأ الاتفاقية ووافق عليها:\n${link}`;
+    const ph=prompt("جوال المندوب (للواتساب):",d.ph||"");if(ph===null)return;const p=waPhone(ph);window.open("https://wa.me/"+(p.length>=11?p:"")+"?text="+encodeURIComponent(msg),"_blank");
+    try{await S.db.doc("rtgt/"+i+"_"+d.y).set({...d,ph:ph.trim(),status:d.status==="approved"?"sent":d.status,sentAt:nowIso(),hist:[...(d.hist||[]),{at:nowIso(),by:S.uid,t:"إرسال رابط الاتفاقية بالواتساب"}]})}catch(e){}};
+  app.querySelectorAll("[data-rasend]").forEach(b=>b.onclick=async()=>{const i=b.dataset.rasend;const d=rtOf(i)||{};const m=+(E[i]!==undefined?E[i]:d.m)||0;if(!(m>0))return toast("اكتب الهدف الشهري");
+    const doc={...d,rep:i,repName:R(i).name,br:brOf(i),y:rtYear(),m,status:"approved",tok:rtTok(),apAt:nowIso(),apBy:S.uid,at:nowIso(),by:S.uid,hist:[...(d.hist||[]),{at:nowIso(),by:S.uid,t:"اعتماد اتفاقية التارجت"}]};delete doc.accAt;delete doc.accNote;delete doc.sentAt;
+    try{await S.db.doc("rtgt/"+i+"_"+rtYear()).set(doc);delete E[i];logAct("tgt_set","اتفاقية تارجت "+R(i).name+": "+fmtN(m)+" شهرياً");render();send(i,doc)}catch(e){toast("تعذّر الحفظ")}});
+  app.querySelectorAll("[data-raws]").forEach(b=>b.onclick=()=>{const i=b.dataset.raws;const d=rtOf(i);if(d&&d.status==="declined"){toast("عدّل الهدف واعتمده من جديد عشان يروح له رابط جديد");return}send(i)});
+  app.querySelectorAll("[data-rlv]").forEach(b=>b.onclick=()=>{const i=b.dataset.rlv;const d=rtOf(i);if(!d||!d.m)return toast("ما تحدد هدف لهذا المندوب للحين");
+    const dl=document.createElement("dialog");dl.style.cssText="max-width:880px;width:calc(100% - 16px);background:#eef1f5";dl.innerHTML=`<div class="row" style="margin-bottom:8px"><b style="margin-inline-end:auto">اتفاقية ${esc(R(i).name)}</b><button class="btn sm" id="rlp">🖨️ طباعة / PDF</button><button class="btn sm" id="rlc">إغلاق</button></div>${rtLetter({...d,repName:R(i).name})}`;
+    document.querySelector("#app").append(dl);dl.showModal();dl.addEventListener("close",()=>dl.remove());dl.querySelector("#rlc").onclick=()=>dl.close();
+    dl.querySelector("#rlp").onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${location.href}"><title>اتفاقية ${esc(R(i).name)}</title><style>@page{size:A4;margin:10mm}body{margin:0}.rtl-letter{box-shadow:none!important}</style></head><body>${rtLetter({...d,repName:R(i).name})}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}});
+}
+/*RTA_END*/
 function suplView(app,n){
   if(!canSupl(myRole())){S.nav=[{t:"home"}];return render()}
   if(!S.supl){app.innerHTML='<div class="empty">⏳ جاري تحميل قوائم الموردين…</div>';loadSupl();return}
@@ -3773,12 +3822,13 @@ function agrsView(app){
   const brs=allowedBranches();const f=S.opt.ast||"";
   let L=agrList().filter(a=>role==="sales_mgr"||role==="deputy"||a.by===S.uid||brs.includes(brOf(String(a.rep))));
   const cnt=k=>L.filter(a=>a.status===k).length;if(f)L=L.filter(a=>a.status===f);
-  app.innerHTML=`<div class="stack"><h1>اتفاقيات العملاء</h1>
+  const rtc=(()=>{const ids=repsOfBranches(role==="sales_mgr"||role==="deputy"?rtBranches():allowedBranches());return {a:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,d:ids.filter(i=>(rtOf(i)||{}).status==="declined").length,n:ids.length}})();
+  app.innerHTML=`<div class="stack"><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><button class="tile" data-go="rtagr"><div class="t"><b>🎯 اتفاقيات التارجت للمناديب</b></div><div class="small muted">الهدف الشهري والسنوي لكل مندوب · وافق ${rtc.a} من ${rtc.n}${rtc.d?` · <span style="color:#B42318">رفض ${rtc.d}</span>`:""}</div></button></div><h1>اتفاقيات العملاء</h1>
    <div class="seg"><button data-ast="" aria-pressed="${!f}">الكل</button>${Object.entries(AGR_ST).map(([k,v])=>`<button data-ast="${k}" aria-pressed="${f===k}">${v[0]} (${cnt(k)})</button>`).join("")}</div>
    ${L.length?`<div class="tbl"><table><thead><tr><th>رقم</th><th>العميل</th><th>المندوب</th><th>الهدف الأعلى</th><th>الحالة</th><th>أعدّتها</th><th>آخر تحديث</th></tr></thead><tbody>
     ${L.map(a=>`<tr data-agr="${esc(a.id)}" style="cursor:pointer"><td class="ltr">${esc(agrNo(a))}</td><td><b>${esc(a.cname)}</b></td><td>${esc(R(String(a.rep))?R(String(a.rep)).name:"")}</td><td>${fmt(Math.max(0,...(a.tiers||[]).map(t=>+t.amt||0)))}</td><td>${agrPill(a.status)}</td><td>${esc(pname(a.by))}</td><td class="small">${esc(tmFmt(a.updatedAt))}</td></tr>`).join("")}</tbody></table></div>`
     :'<div class="empty">لا توجد اتفاقيات. الاتفاقية تنعمل من «متابعة العملاء» ← ملف العميل ← «📄 اتفاقية جديدة».</div>'}</div>`;
-  app.querySelectorAll("[data-ast]").forEach(b=>b.onclick=()=>{S.opt.ast=b.dataset.ast;render()});
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));app.querySelectorAll("[data-ast]").forEach(b=>b.onclick=()=>{S.opt.ast=b.dataset.ast;render()});
   app.querySelectorAll("[data-agr]").forEach(r=>r.onclick=()=>go({t:"agr",id:r.dataset.agr}));
 }
 const agrNo=a=>"A"+String(a.year||"").slice(2)+"-"+String(a.no||0).padStart(4,"0");
