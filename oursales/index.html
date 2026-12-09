@@ -3777,7 +3777,7 @@ function commView(app,n){
       return (`<button class="btn sm pri" data-capp="${K}">✅ ${t.s==="approved"?"حفظ":"اعتماد"}</button> `)+(t.s==="pending"?`<button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`:"")}return ""};
   const qs=[...new Set([qOf(),qOf(new Date(Date.now()+3*3600e3+92*864e5).toISOString().slice(0,10)),...commList().filter(c=>c.uid===who).map(c=>c.q)])].sort().reverse();
   const T=commTotals(D,q),TA=commTotals(D,q,"approved"),TP=commTotals(D,q,"pending");const asM=monthOf(S.D.asof);
-  const CM=S.opt.cmode=S.opt.cmode||{};const qNow=+String(q).slice(-1)||Math.ceil(+asM.slice(5)/3);
+  const CM=S.opt.cmode=S.opt.cmode||{};const qNow=Math.ceil(+asM.slice(5)/3),qSame=String(q)===asM.slice(0,4)+"-Q"+qNow;
   const qSel=`<label class="f" style="display:inline-flex;flex-direction:column;width:auto;max-width:260px">الربع<select id="cq" style="width:auto">${qs.map(x=>`<option value="${x}" ${x===q?"selected":""}>${esc(qLabel(x))}</option>`).join("")}</select></label>`;
   const repsTab=()=>`<div class="seg" style="margin-bottom:8px"><button data-cmall="s" aria-pressed="${(S.opt.cmAll||"s")==="s"}">💰 صفحة البيع</button><button data-cmall="c" aria-pressed="${S.opt.cmAll==="c"}">💵 صفحة التحصيل</button></div><div style="margin-bottom:8px">${qSel}</div><div class="tbl"><table><thead><tr><th>المندوب</th><th>الهدف الربعي المسجل</th><th>الهدف المقترح</th><th>الهدف</th><th>نسبة العمولة %</th><th>المحقق</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${reps.map(i=>{const t=D.reps[i]||{};const a=commRepAch(i,q);const on=edt(t,"reps",i);const md=CM[i]||S.opt.cmAll||"s";
@@ -3788,9 +3788,9 @@ function commView(app,n){
       return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div><div style="display:flex;gap:4px;margin-top:4px">${tg("s","💰 البيع")}${tg("c","💵 التحصيل")}</div></td>
       <td class="n">${rec}</td><td class="n"><b>${sug}</b></td>
       ${md==="s"?`<td>${inp("reps",i,"st",t.st,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"%",80,on)}</td>
-      <td class="n"><b>Q${qNow}: ${fmt(a.sale)}</b>${t.st?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}${qList}</td>`
+      <td class="n"><b>Q${qNow}: ${fmt(QQ[qNow-1])}</b>${t.st&&qSame?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}${qList}</td>`
       :`<td>${inp("reps",i,"cq",t.ct!=null?Math.round(t.ct*3*100)/100:null,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
-      <td class="n">${(()=>{const cq=sum(a.mon.filter(x=>x.m<=asM).map(x=>x.col));return `<b>Q${qNow}: ${fmt(cq)}</b>${t.ct?`<div class="small" style="color:${cq>=t.ct*3?"#1E7B3E":"inherit"}">${pct(cq/(t.ct*3))}</div>`:""}`})()}${qList}</td>`}
+      <td class="n">${(()=>{const cq=sum(a.mon.filter(x=>x.m<=asM).map(x=>x.col));return `<b>Q${qNow}: ${fmt(QQ[qNow-1])}</b>${t.ct&&qSame?`<div class="small" style="color:${cq>=t.ct*3?"#1E7B3E":"inherit"}">${pct(cq/(t.ct*3))}</div>`:""}`})()}${qList}</td>`}
       <td class="n" data-camt="reps|${esc(i)}" data-cmd="${md}"><b>${amtTxt("reps",t,md)}</b></td>
       <td>${st(t)}</td><td style="white-space:nowrap">${act("reps",i,t)}</td></tr>`}).join("")||'<tr><td colspan="9" class="muted">لا يوجد مناديب</td></tr>'}</tbody></table></div>`;
   const pick=(k,L,lab)=>{if(!(mine||S.preview))return "";const F=L.filter(x=>!D[k][x[0]]);S._cpk=Object.fromEntries(F.map(x=>[x[1],x[0]]));
