@@ -3732,7 +3732,7 @@ const commPend=()=>commList().reduce((n,C)=>n+commItems(C).filter(x=>x[2].s==="p
 const commRepAch=(i,q)=>{const r=R(i)||{};const mon=qMonths(q).map(m=>({m,sale:sum(perDays(m).map(d=>(r.dSale||{})[d]||0)),col:sum(perDays(m).map(d=>(r.dCol||{})[d]||0))}));return {sale:sum(mon.map(x=>x.sale)),mon}};
 const commAmt=(k,t)=>k==="reps"?(+t.st||0)*(+t.sp||0)/100+3*(+t.ct||0)*(+t.cp||0)/100:(+t.t||0)*(+t.p||0)/100;
 const commBaseRep=i=>{const m=typeof rtOf==="function"?+((rtOf(i)||{}).m)||0:0;if(m>0)return m*3;const a=+(((R(i)||{}).perf||{}).annualTarget)||0;return a>0?a/4:0};
-const COMM_REP_MIN=0.8;   // a rep's quarterly sales target may not be below 80% of the recorded one (never shown on her page)
+const COMM_REP_MIN=0.8,COMM_VAT=1.15;   // a rep's quarterly sales target may not be below 80% of the recorded one (never shown on her page)
 const commQtr=(i,f)=>{const a=((R(i)||{}).kpi||{})[f]||[];return [0,1,2,3].map(q=>a.slice(q*3,q*3+3).reduce((x,v)=>x+(+v||0),0))};   // rep's start-of-year target, its quarter share (monthly × 3)
 const commBase=cid=>{const a=agrOdooTgt(cid);return a>0?a/4:0};   // start-of-year customer target, its quarter share
 function commTotals(C,q,only){const T={reps:0,shops:0,els:0,all:0,earned:0};
@@ -3742,7 +3742,7 @@ function commCheck(k,t,id){const P=v=>v!=null&&v>0&&v<=COMM_MAXP;t=t||{};
   if(k==="reps"){const a=t.st!=null||t.sp!=null,b=t.ct!=null||t.cp!=null;if(!a&&!b)return "اكتبي هدف البيع أو التحصيل";
     if(a&&!(t.st>0))return "اكتبي هدف البيع الربعي";
     if(a){const b=commBaseRep(id);if(!b)return "عذراً لا يوجد هدف لهذا المندوب";if(t.st<b*COMM_REP_MIN)return "الهدف الأدنى لهذا المندوب: "+fmtN(Math.ceil(b*COMM_REP_MIN))}if(a&&!P(t.sp))return "نسبة عمولة البيع غير مقبولة";
-    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الشهري";if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
+    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الشهري";if(b){const c=commBaseRep(id)*COMM_VAT/3;if(!c)return "عذراً لا يوجد هدف لهذا المندوب";if(t.ct<c*COMM_REP_MIN)return "الهدف الأدنى للتحصيل الشهري لهذا المندوب: "+fmtN(Math.ceil(c*COMM_REP_MIN))}if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
   if(!(t.t>0))return "اكتبي الهدف";if(!P(t.p))return "نسبة العمولة غير مقبولة";
   if(k==="shops"){const b=commBase(id);if(!b)return "عذراً لا يوجد هدف لهذا العميل";if(t.t<b*COMM_UP)return "الهدف الأدنى لهذا العميل: "+fmtN(Math.ceil(b*COMM_UP))}return ""}
 function commView(app,n){
@@ -3782,7 +3782,7 @@ function commView(app,n){
       const tg=(k,l)=>`<button class="btn sm${md===k?" pri":""}" data-cmode="${esc(i)}|${k}" style="padding:2px 10px">${l}</button>`;
       const QQ=commQtr(i,md==="s"?"mSale":"mCol");const qc=(v,k)=>`<td class="n"${k+1===qNow?' style="font-weight:700"':""}>${fmt(v)}</td>`;
       const base=commBaseRep(i);const avgC=(()=>{const c=((R(i).kpi||{}).mCol||[]).slice(0,+asM.slice(5)).filter(v=>+v>0);return c.length?sum(c)/c.length:0})();
-      const rec=md==="s"?(base?fmt(base):"—"):"—",sug=md==="s"?(base?fmt(Math.ceil(base*1.2)):"—"):(avgC?fmt(Math.ceil(avgC*1.2))+'<div class="small muted">شهري</div>':"—");
+      const cb=base*COMM_VAT;const rec=md==="s"?(base?fmt(base):"—"):(base?fmt(cb)+`<div class="small muted">شهري ${fmt(cb/3)}</div>`:"—"),sug=md==="s"?(base?fmt(Math.ceil(base*1.2)):"—"):(base?fmt(Math.ceil(cb/3*1.2))+'<div class="small muted">شهري</div>':"—");
       return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div><div style="display:flex;gap:4px;margin-top:4px">${tg("s","💰 البيع")}${tg("c","💵 التحصيل")}</div></td>
       <td class="n">${rec}</td><td class="n"><b>${sug}</b></td>${QQ.map(qc).join("")}
       ${md==="s"?`<td>${inp("reps",i,"st",t.st,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"%",80,on)}</td>
