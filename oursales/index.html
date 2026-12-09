@@ -3791,7 +3791,7 @@ function commView(app,n){
       <td class="n"><b>Q${qNow}: ${fmt(a.sale)}</b>${t.st?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}${qList}</td>`
       :`<td>${inp("reps",i,"cq",t.ct!=null?Math.round(t.ct*3*100)/100:null,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
       <td class="n">${(()=>{const cq=sum(a.mon.filter(x=>x.m<=asM).map(x=>x.col));return `<b>Q${qNow}: ${fmt(cq)}</b>${t.ct?`<div class="small" style="color:${cq>=t.ct*3?"#1E7B3E":"inherit"}">${pct(cq/(t.ct*3))}</div>`:""}`})()}${qList}</td>`}
-      <td class="n" data-camt="reps|${esc(i)}" data-cmd="${md}"><b>${amtTxt("reps",t,md)}</b>${(md==="s"&&(t.ct||t.cp))||(md==="c"&&(t.st||t.sp))?`<div class="small muted">${md==="s"?"فيه هدف تحصيل":"فيه هدف بيع"}</div>`:""}</td>
+      <td class="n" data-camt="reps|${esc(i)}" data-cmd="${md}"><b>${amtTxt("reps",t,md)}</b></td>
       <td>${st(t)}</td><td style="white-space:nowrap">${act("reps",i,t)}</td></tr>`}).join("")||'<tr><td colspan="9" class="muted">لا يوجد مناديب</td></tr>'}</tbody></table></div>`;
   const pick=(k,L,lab)=>{if(!(mine||S.preview))return "";const F=L.filter(x=>!D[k][x[0]]);S._cpk=Object.fromEntries(F.map(x=>[x[1],x[0]]));
     return `<div class="row"><input id="cpick" list="cpickL" ${mine?"":"disabled"} placeholder="🔎 ${lab} — اكتبي جزء من الاسم أو اختاري من السهم" autocomplete="off" style="flex:1;min-width:240px;max-width:620px"><datalist id="cpickL">${F.map(x=>`<option value="${esc(x[1])}"></option>`).join("")}</datalist></div>`};
