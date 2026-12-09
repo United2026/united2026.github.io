@@ -3744,7 +3744,7 @@ const commAmt=(k,t)=>k==="reps"?(+t.st||0)*(+t.sp||0)/100+3*(+t.ct||0)*(+t.cp||0
 const commBaseRep=i=>{const m=typeof rtOf==="function"?+((rtOf(i)||{}).m)||0:0;if(m>0)return m*3;const a=+(((R(i)||{}).perf||{}).annualTarget)||0;return a>0?a/4:0};
 const COMM_REP_MIN=0.8,COMM_VAT=1.15;   // a rep's quarterly sales target may not be below 80% of the recorded one (never shown on her page)
 const commQtr=(i,f)=>{const a=((R(i)||{}).kpi||{})[f]||[];return [0,1,2,3].map(q=>a.slice(q*3,q*3+3).reduce((x,v)=>x+(+v||0),0))};   // rep's start-of-year target, its quarter share (monthly × 3)
-const commBase=cid=>{const a=agrOdooTgt(cid);return a>0?a/4:0};   // start-of-year customer target, its quarter share
+const commBase=cid=>{const a=agrOdooTgt(cid);return a>0?a:0};   // shops: target to year end = the customer's yearly target (asked 2026-12-09)
 function commTotals(C,q,only){const T={reps:0,shops:0,els:0,all:0,earned:0};
   commItems(C).forEach(([k,id,t])=>{if(only&&t.s!==only)return;const a=commAmt(k,t);T[k]+=a;T.all+=a;
     if(k==="reps"&&t.s==="approved"&&R(id)){const x=commRepAch(id,q);if(t.st&&x.sale>=t.st)T.earned+=t.st*(t.sp||0)/100;if(t.ct&&sum(x.mon.filter(m=>m.m<=monthOf(S.D.asof)).map(m=>m.col))>=t.ct*3)T.earned+=3*t.ct*(t.cp||0)/100}});return T}
@@ -3806,7 +3806,7 @@ function commView(app,n){
   const pick=(k,L,lab)=>{if(!(mine||S.preview))return "";const F=L.filter(x=>!D[k][x[0]]);S._cpk=Object.fromEntries(F.map(x=>[x[1],x[0]]));
     return `<div class="row"><input id="cpick" list="cpickL" ${mine?"":"disabled"} placeholder="🔎 ${lab} — اكتبي جزء من الاسم أو اختاري من السهم" autocomplete="off" style="flex:1;min-width:240px;max-width:620px"><datalist id="cpickL">${F.map(x=>`<option value="${esc(x[1])}"></option>`).join("")}</datalist></div>`};
   const shopsTab=()=>{const L=Object.entries(D.shops).filter(([k])=>inShops(k));return `${pick("shops",shops.map(s=>[s.cid,s.name+" — "+R(s.rep).name]),"اختاري المحل ("+shops.length+" محل)")}
-    ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>المحل</th><th>المندوب</th><th>بيع السنة</th><th>هدف المحل للربع</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
+    ${L.length?`<div class="tbl" style="margin-top:8px"><table><thead><tr><th>المحل</th><th>المندوب</th><th>بيع السنة</th><th>هدف المحل لنهاية السنة</th><th>نسبة العمولة %</th><th>مبلغ العمولة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${L.map(([cid,t])=>{const s=shops.find(x=>x.cid===cid)||{name:t.name,rep:t.rep,ys:null};const on=edt(t,"shops",cid);return `<tr><td><b>${esc(s.name||t.name)}</b></td><td>${esc(R(s.rep)?R(s.rep).name:"")}</td><td class="n">${fmt(s.ys)}</td>
       <td>${inp("shops",cid,"t",t.t,"ريال",120,on)}</td><td>${inp("shops",cid,"p",t.p,"%",80,on)}</td><td class="n" data-camt="shops|${esc(cid)}"><b>${amtTxt("shops",t)}</b></td><td>${st(t)}</td><td style="white-space:nowrap">${act("shops",cid,t)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="small muted" style="margin-top:8px">ما فيه محلات مختارة — اختاري من القائمة فوق.</div>'}`};
   const elsTab=()=>{const L=Object.entries(D.els).filter(([k])=>inEls(k));return `${pick("els",els.map(e=>[e.id,e.name+(e.phone?" — "+e.phone:"")+(R(e.rep)?" ("+R(e.rep).name+")":"")]),"اختاري الكهربائي ("+els.length+" كهربائي)")}
@@ -3821,7 +3821,7 @@ function commView(app,n){
    <div class="seg"><button data-ck="reps" aria-pressed="${tab==="reps"}">🧑‍💼 المندوب (${nOf("reps")})</button><button data-ck="shops" aria-pressed="${tab==="shops"}">🏪 المحلات (${nOf("shops")})</button><button data-ck="els" aria-pressed="${tab==="els"}">⚡ الكهربائيين (${nOf("els")})</button></div>
    ${mgr&&!S.preview&&pend?`<div class="row"><button class="btn pri" id="cappall">✅ اعتماد كل اللي بانتظار الموافقة (${pend})</button></div>`:""}
    <div class="card">${tab==="reps"?repsTab():`<div style="margin-bottom:8px">${qSel}</div>`+(tab==="shops"?shopsTab():elsTab())}
-    <p class="small muted" style="margin:8px 0 0">${tab==="reps"?"اكتبي الهدف ونسبة العمولة ويتحسب المبلغ تلقائياً. المحقق من البيانات حتى "+fd(S.D.asof)+".":tab==="shops"?"اختاري المحل، اكتبي هدفه للربع ونسبة العمولة ويتحسب المبلغ تلقائياً.":"اختاري الكهربائي، اكتبي هدفه بالريال ونسبة العمولة ويتحسب المبلغ تلقائياً."} بعدها اضغطي «📤 إرسال للموافقة» آخر الصف.</p></div></div>`;
+    <p class="small muted" style="margin:8px 0 0">${tab==="reps"?"اكتبي الهدف ونسبة العمولة ويتحسب المبلغ تلقائياً. المحقق من البيانات حتى "+fd(S.D.asof)+".":tab==="shops"?"اختاري المحل، اكتبي هدفه لنهاية السنة ونسبة العمولة ويتحسب المبلغ تلقائياً.":"اختاري الكهربائي، اكتبي هدفه بالريال ونسبة العمولة ويتحسب المبلغ تلقائياً."} بعدها اضغطي «📤 إرسال للموافقة» آخر الصف.</p></div></div>`;
   app.querySelector("#cq").onchange=e=>{S.opt.cq=e.target.value;if(n.q)S.nav[S.nav.length-1]={...n,q:e.target.value};render()};
   app.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{S.opt.ck=b.dataset.ck;render()});
   app.querySelectorAll("[data-cmall]").forEach(b=>b.onclick=()=>{S.opt.cmAll=b.dataset.cmall;S.opt.cmode={};render()});
