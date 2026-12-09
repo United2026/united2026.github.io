@@ -45,7 +45,7 @@ function agrDoc(a){
    ${li(disc?5:4,`يصرف البونص في مدة أقصاها ${agrDate(a.bonusBy)}م ولا يحق له المطالبة بذلك بعد هذه المدة .`)}
    ${li(disc?6:5,`بداية سريان العقد من تاريخ : <b>${agrDate(a.from)}م حتى ${agrDate(a.to)} م</b> وقابل للتجديد مالم يبدى أحد الطرفين بعدم رغبته في الاستمرار أو في حالة عدم التزام أحد الطرفين بواحد من بنوده وفي تلك الحالة يتم إبلاغ الطرف الآخر خطياً وقبل سريان العقد الجديد بمدة لا تقل عن ( <b>${esc(a.notice)}</b> ) يوماً من تاريخ انتهاء الاتفاقية .`)}
    <div style="text-align:center;font-weight:700;margin:40px 0 24px">وعلى هذا جرى التوقيع والله خير الشاهدين ..</div>
-   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
+   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")}${a.custTitle?" — "+esc(a.custTitle):""} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
    </div></div>`;
 }
 
@@ -57,10 +57,11 @@ async function load(){
   const {agr:a}=await r.json();$("#doc").innerHTML=agrDoc(a);fit();addEventListener("resize",fit);
   $("#msg").innerHTML=`<b>اتفاقية ${esc(a.year)} — ${esc(a.p2&&a.p2.name)}</b><div class="muted">من شركة المصنع المتحد للمستلزمات الكهربائية. اطّلع على الاتفاقية ثم وافق عليها أو اكتب ملاحظاتك.</div>`;
   if(a.status!=="approved"){$("#act").innerHTML=`<div class="card res" style="background:${a.status==="accepted"?"#E7F4EC":"#FCEBEA"}">${a.status==="accepted"?"✅ تمت الموافقة على الاتفاقية":"تم تسجيل ملاحظاتكم"}${a.custNote?`<div class="muted" style="margin-top:6px;white-space:pre-wrap">${esc(a.custNote)}</div>`:""}</div>`;return}
-  $("#act").innerHTML=`<div class="card"><label>الاسم<input id="nm" placeholder="اسم الشخص اللي يرد"></label><label>ملاحظات (مطلوبة إذا ما وافقت)<textarea id="nt" rows="3"></textarea></label>
+  $("#act").innerHTML=`<div class="card"><label>اسم المسؤول<input id="nm" placeholder="اسم الشخص اللي يرد"></label><label>المسمى الوظيفي<input id="tt" placeholder="مثال: المدير العام / مدير المشتريات"></label><label>رقم الجوال<input id="ph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></label><label>ملاحظات (مطلوبة)<textarea id="nt" rows="3"></textarea></label>
     <div class="row"><button class="ok" id="ok">✅ موافق على الاتفاقية</button><button class="no" id="no">❌ غير موافق — إرسال الملاحظة</button></div><div id="er" class="muted"></div></div>`;
-  const send=async d=>{const note=$("#nt").value.trim();if(d==="decline"&&!note){$("#er").textContent="اكتب ملاحظاتك قبل الإرسال";return}
-    const r=await fetch("api/pub/agr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t,decision:d,note,name:$("#nm").value.trim()})});
+  const send=async d=>{const note=$("#nt").value.trim(),name=$("#nm").value.trim(),title=$("#tt").value.trim(),phone=$("#ph").value.trim();
+    if(!name){$("#er").textContent="اكتب اسم المسؤول";return}if(!title){$("#er").textContent="اكتب المسمى الوظيفي";return}if(phone.replace(/\D/g,"").length<9){$("#er").textContent="اكتب رقم الجوال صحيح";return}if(!note){$("#er").textContent="اكتب ملاحظاتك قبل الإرسال";return}
+    const r=await fetch("api/pub/agr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t,decision:d,note,name,title,phone})});
     if(r.ok)load();else $("#er").textContent="تعذّر الإرسال، حاول مرة ثانية"};
   $("#ok").onclick=()=>send("accept");$("#no").onclick=()=>send("decline");
 }

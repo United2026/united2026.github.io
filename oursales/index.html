@@ -3997,7 +3997,7 @@ function agrView(app,n){
   const I=(k,l,v,t="text",x="")=>`<label class="f">${l}<input data-k="${k}" type="${t}" value="${esc(v??"")}" ${editable?"":"disabled"} ${x}></label>`;
   app.innerHTML=`<div class="stack"><div class="row"><h1 style="margin-inline-end:auto">اتفاقية ${isNew?"جديدة":esc(agrNo(a))} — ${esc(a.cname)}</h1>${agrPill(a.status)}</div>
    ${a.mgrNote?`<div class="alertbar"><b>ملاحظة مدير المبيعات:</b> ${esc(a.mgrNote)}</div>`:""}
-   ${a.custAt?`<div class="card" style="border-color:${a.status==="accepted"?"var(--ok)":"var(--bad)"}"><b>رد العميل (${esc(tmFmt(a.custAt))}):</b> ${a.status==="accepted"?"✅ موافق":"❌ غير موافق"}${a.custName?` — ${esc(a.custName)}`:""}${a.custNote?`<div style="white-space:pre-wrap;margin-top:4px">${esc(a.custNote)}</div>`:""}</div>`:""}
+   ${a.custAt?`<div class="card" style="border-color:${a.status==="accepted"?"var(--ok)":"var(--bad)"}"><b>رد العميل (${esc(tmFmt(a.custAt))}):</b> ${a.status==="accepted"?"✅ موافق":"❌ غير موافق"}${a.custName?` — ${esc(a.custName)}`:""}${a.custTitle?` (${esc(a.custTitle)})`:""}${a.custPhone?` · <span class="ltr">${esc(a.custPhone)}</span>`:""}${a.custNote?`<div style="white-space:pre-wrap;margin-top:4px">${esc(a.custNote)}</div>`:""}</div>`:""}
    <div class="card"><h2 style="margin-top:0">الأطراف والتاريخ</h2><div class="grid2">${I("year","الاتفاقية لعام",a.year,"number")}${I("date","تاريخ الاتفاقية",a.date,"date")}
      ${I("p2.name","الطرف الثاني (اسم المؤسسة كما في السجل)",a.p2.name)}${I("p2.city","عنوان الطرف الثاني (المدينة)",a.p2.city)}${I("p2.title","صفة الموقّع من الطرف الثاني",a.p2.title)}</div></div>
    <div class="card"><h2 style="margin-top:0">الأهداف والبونص (مايخص الطرف الثاني)</h2><p class="small muted" style="margin-top:0">المبالغ غير شاملة الضريبة. البونص بشرط سداد كامل الرصيد.</p>
@@ -4074,7 +4074,7 @@ function agrDoc(a){
    ${li(disc?5:4,`يصرف البونص في مدة أقصاها ${agrDate(a.bonusBy)}م ولا يحق له المطالبة بذلك بعد هذه المدة .`)}
    ${li(disc?6:5,`بداية سريان العقد من تاريخ : <b>${agrDate(a.from)}م حتى ${agrDate(a.to)} م</b> وقابل للتجديد مالم يبدى أحد الطرفين بعدم رغبته في الاستمرار أو في حالة عدم التزام أحد الطرفين بواحد من بنوده وفي تلك الحالة يتم إبلاغ الطرف الآخر خطياً وقبل سريان العقد الجديد بمدة لا تقل عن ( <b>${esc(a.notice)}</b> ) يوماً من تاريخ انتهاء الاتفاقية .`)}
    <div style="text-align:center;font-weight:700;margin:40px 0 24px">وعلى هذا جرى التوقيع والله خير الشاهدين ..</div>
-   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
+   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")}${a.custTitle?" — "+esc(a.custTitle):""} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
    </div></div>`;
 }
 /*AGR_DOC_END*/
