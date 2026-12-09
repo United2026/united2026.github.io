@@ -3765,7 +3765,7 @@ function commView(app,n){
   const inShops=key=>{const t=D.shops[key]||{};return shops.some(x=>x.cid===key)||(!cb&&true)||brs.includes(brOf(t.rep))};
   const inEls=key=>els.some(x=>x.id===key)||!cb;
   const UL=S.opt.cul=S.opt.cul||{};   // rows the sales manager unlocked with «✏️ تعديل»
-  const edt=(t,k,key)=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr&&!S.preview&&(t.s==="pending"||t.s==="approved")&&!!UL[k+"|"+key];
+  const edt=(t,k,key)=>mine?!t.s||t.s==="draft"||t.s==="rejected":mgr;   // the sales manager can write or change any row directly
   const inp=(k,key,f,v,ph,w,on)=>`<input data-cf="${k}|${esc(key)}|${f}" type="number" inputmode="decimal" ${f==="sp"||f==="cp"||f==="p"?`step="0.1" min="0"`:"min=\"0\""} value="${esc(v??"")}" placeholder="${ph}" ${on?"":"disabled"} style="width:${w||110}px">`;
   const amtTxt=(k,t,md)=>{const a=k==="reps"&&md?(md==="s"?(+t.st||0)*(+t.sp||0)/100:3*(+t.ct||0)*(+t.cp||0)/100):commAmt(k,t);return a?fmt(a):"—"};
   const st=t=>t.s?commPill(t.s)+(t.mnote?`<div class="small" style="color:#B42318;max-width:190px">📝 ${esc(t.mnote)}</div>`:""):'<span class="small muted">جديد</span>';
@@ -3773,8 +3773,8 @@ function commView(app,n){
     if(mine){if(edt(t))return `<button class="btn sm pri" data-csend="${K}">📤 إرسال للموافقة</button>${t.s||k==="reps"?"":` <button class="btn sm" data-cdel="${K}" title="حذف">🗑</button>`}`;
       if(t.s==="pending")return `<button class="btn sm" data-cpull="${K}">↩️ سحب للتعديل</button>`;
       if(t.s==="approved")return `<button class="btn sm" data-credo="${K}">✏️ تعديل</button>`;return ""}
-    if(mgr&&!S.preview&&(t.s==="pending"||t.s==="approved")){const u=UL[k+"|"+key];
-      return (u?`<button class="btn sm" data-cun="${K}">✕ إلغاء التعديل</button> `:`<button class="btn sm" data-cedit="${K}">✏️ تعديل</button> `)+(t.s==="pending"||u?`<button class="btn sm pri" data-capp="${K}">✅ ${u&&t.s==="approved"?"حفظ التعديل":"اعتماد"}</button> `:"")+(t.s==="pending"?`<button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`:"")}return ""};
+    if(mgr){const has=t.st!=null||t.sp!=null||t.ct!=null||t.cp!=null||t.t!=null||t.p!=null;
+      return (`<button class="btn sm pri" data-capp="${K}">✅ ${t.s==="approved"?"حفظ":"اعتماد"}</button> `)+(t.s==="pending"?`<button class="btn sm bad" data-crej="${K}">↩️ إرجاع</button>`:"")}return ""};
   const qs=[...new Set([qOf(),qOf(new Date(Date.now()+3*3600e3+92*864e5).toISOString().slice(0,10)),...commList().filter(c=>c.uid===who).map(c=>c.q)])].sort().reverse();
   const T=commTotals(D,q),TA=commTotals(D,q,"approved"),TP=commTotals(D,q,"pending");const asM=monthOf(S.D.asof);
   const CM=S.opt.cmode=S.opt.cmode||{};const qNow=+String(q).slice(-1)||Math.ceil(+asM.slice(5)/3);
