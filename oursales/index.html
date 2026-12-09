@@ -3017,10 +3017,18 @@ if(typeof window!=="undefined")window.addEventListener("resize",()=>rtFit());
 const RT_BASE="https://oursales-sak2.onrender.com/rtgt.html?t=";
 const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA"];
 const RT_RI=["1858","1859","2706","2799","2807","2702"];
-const rtReps=bs=>bs.flatMap(b=>b==="RI"?RT_RI.filter(i=>R(i)):repsOfBranches([b]));
+const rtReps=bs=>{const h=rtHy();if(h)return h.reps.filter(r=>bs.includes(r.br)).map(r=>r.id);return bs.flatMap(b=>b==="RI"?RT_RI.filter(i=>rtR(i)):repsOfBranches([b]))};
 const RT_ST={draft:["مسودة — ما اعتمدت","s-done"],approved:["معتمد — جاهز للإرسال","s-warn"],sent:["أُرسل للمندوب — بانتظار موافقته","s-warn"],accepted:["✅ تم الموافقة","s-ok"],declined:["❌ المندوب ما وافق","s-bad"]};
-const rtYear=()=>(S.D.asof||todayR()).slice(0,4);
-const rtOf=i=>(S.rtgt||{})[i+"_"+rtYear()];
+let RTY=null;const rtCurY=()=>(S.D.asof||todayR()).slice(0,4);
+const rtYear=()=>RTY||rtCurY();
+async function loadRth(){if(S.rth||S._rthL)return;S._rthL=1;try{const r=await fetch("rth.json",{cache:"no-store"});if(r.ok)S.rth=await r.json()}catch(e){}S._rthL=0;if(S.rth)render()}
+const rtHy=()=>RTY&&S.rth&&(S.rth.years||{})[RTY];
+const rtR=i=>{const h=rtHy();if(!h)return R(i);const x=h.reps.find(r=>r.id===i);if(!x)return null;
+  if(!x._r){const mixD={};(x.mx||[]).forEach((v,j)=>mixD[RTY+"-"+String(j+1).padStart(2,"0")+"-01"]=v.slice(0,4));x._r={name:x.n,kpi:{mSale:x.ms||Array(12).fill(0),mCol:x.mc||Array(12).fill(0)},mixD,dSale:{},dCol:{}}}return x._r};
+const rtAsof=()=>RTY?RTY+"-12-31":S.D.asof;
+const rtFirst=()=>{const h=rtHy();if(!h)return 1;if(!h.from)return 13;return +h.from.slice(5,7)+(+h.from.slice(8,10)>1?1:0)};
+const rtOf=i=>{const h=rtHy();if(h){const x=h.reps.find(r=>r.id===i);return x&&x.m?{m:x.m,status:"",hist:1}:null}return (S.rtgt||{})[i+"_"+rtYear()]};
+const rtHistNote=()=>{if(!RTY)return "";const h=rtHy();const f=h&&h.from;return `<div class="card" style="border-color:#C9A227;background:rgba(240,180,40,.10);padding:8px 12px;display:block">📅 <b>سنة ${RTY}</b> — ${!f?"الأهداف فقط: مبيعات وتحصيل هذي السنة غير موجودة في النظام.":f>RTY+"-01-01"?"بيانات النظام تبدأ من "+f.split("-").reverse().join("/")+"، فالأرقام والعمولة للربع الرابع فقط.":"البيع والتحصيل والأصناف من النظام لكامل السنة."} العمولة محسوبة بنفس قواعد ${rtCurY()} للمقارنة، والسنة للعرض فقط.</div>`};
 const rtTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("")};
 const rtBranches=()=>RT_ORDER.filter(b=>areasFor("sales_mgr").flatMap(branchesOfArea).includes(b));
 /* the company's rep commission rules (2026-12-08):
@@ -3030,24 +3038,24 @@ const RT_SAL=2000,RT_UP=1.25;
 const RT_TIERS=[[50000,0.5,"أقل من 50,000"],[100000,1,"50,000 – 100,000"],[150000,1.25,"100,000 – 150,000"],[200000,1.5,"150,000 – 200,000"],[Infinity,2,"أكثر من 200,000"]];
 const RT_FIXCOL={"2706":3};   // سيد نجف: 3% flat on collection (asked 2026-12-08)
 const rtTier=avg=>(RT_TIERS.find(t=>avg<t[0]||(t[0]===200000&&avg<=200000))||RT_TIERS[RT_TIERS.length-1])[1];
-const rtMon=i=>{const r=R(i)||{};const y=rtYear();const ds=r.dSale||{},dc=r.dCol||{};const mc=((r.kpi||{}).mCol)||[],msl=((r.kpi||{}).mSale)||[];
+const rtMon=i=>{const r=rtR(i)||{};const y=rtYear();const ds=r.dSale||{},dc=r.dCol||{};const mc=((r.kpi||{}).mCol)||[],msl=((r.kpi||{}).mSale)||[];
   return Array.from({length:12},(_,j)=>{const k=y+"-"+String(j+1).padStart(2,"0");const sm=o=>sum(Object.entries(o).filter(([d])=>d.startsWith(k)).map(([,v])=>v));
     return {k,sale:msl.length===12?+msl[j]||0:sm(ds),col:mc.length===12?+mc[j]||0:sm(dc)}})};
-const rtCalc=(i,m)=>{const M=rtMon(i);const cur=+monthOf(S.D.asof).slice(5);
+const rtCalc=(i,m)=>{const M=rtMon(i);const cur=+monthOf(rtAsof()).slice(5);
   const Q=[0,1,2,3].map(q=>{const sale=sum(M.slice(q*3,q*3+3).map(x=>x.sale));const t=m*3;const done=(q+1)*3<=cur;const live=q===Math.floor((cur-1)/3);
-    return {q:q+1,sale,t,t2:t*RT_UP,bonus:t>0&&sale>=t*RT_UP?2*RT_SAL:t>0&&sale>=t?RT_SAL:0,done,live,future:q*3+1>cur}});
+    return {q:q+1,sale,t,t2:t*RT_UP,bonus:t>0&&sale>=t*RT_UP?2*RT_SAL:t>0&&sale>=t?RT_SAL:0,done,live,future:q*3+1>cur||q*3+3<rtFirst()}});
   const B=[0,1,2,3,4,5].map(p=>{const a=M[p*2],b=M[p*2+1];const tot=a.col+b.col,avg=tot/2,rate=RT_FIXCOL[i]!=null?RT_FIXCOL[i]:rtTier(avg);
-    return {p:p+1,m1:p*2+1,m2:p*2+2,c1:a.col,c2:b.col,tot,avg,rate,amt:tot*rate/100,done:(p+1)*2<=cur,live:Math.ceil(cur/2)===p+1,future:p*2+1>cur}});
+    return {p:p+1,m1:p*2+1,m2:p*2+2,c1:a.col,c2:b.col,tot,avg,rate,amt:tot*rate/100,done:(p+1)*2<=cur,live:Math.ceil(cur/2)===p+1,future:p*2+1>cur||p*2+2<rtFirst()}});
   return {M,Q,B,cur,fix:RT_FIXCOL[i]!=null?RT_FIXCOL[i]:null,q:Q.find(x=>x.live)||Q[3],b:B.find(x=>x.live)||B[5]}};
 const rtSignBtn=(i,d)=>{const st=(d||{}).status;const c=st==="accepted"?"background:#1E7B3E;border-color:#1E7B3E;color:#fff":st==="declined"?"background:#B42318;border-color:#B42318;color:#fff":"";
   return `<button class="btn sm" data-rlv="${i}" style="${c}">✍️ توقيع الاتفاقية${st==="accepted"?" — ✅ وافق":st==="declined"?" — ❌ رفض":st==="sent"?" — أُرسلت":st==="approved"?" — جاهزة للإرسال":""}</button>${st==="declined"&&d.accNote?`<div class="small" style="color:#B42318;max-width:260px">الأسباب: ${esc(d.accNote)}</div>`:""}`};
 function rtLetterDlg(i){const d=rtOf(i);if(!d||!d.m)return toast("ما تحدد هدف لهذا المندوب للحين");
-  const dl=document.createElement("dialog");dl.style.cssText="max-width:880px;width:calc(100% - 16px);background:rgba(62,84,112,.08)";dl.innerHTML=`<div class="row" style="margin-bottom:8px"><b style="margin-inline-end:auto">اتفاقية ${esc(R(i).name)}</b><button class="btn sm" id="rlp">🖨️ طباعة / PDF</button><button class="btn sm" id="rlc">إغلاق</button></div>${rtLetter({...d,repName:R(i).name})}`;
+  const dl=document.createElement("dialog");dl.style.cssText="max-width:880px;width:calc(100% - 16px);background:rgba(62,84,112,.08)";dl.innerHTML=`<div class="row" style="margin-bottom:8px"><b style="margin-inline-end:auto">اتفاقية ${esc(rtR(i).name)}</b><button class="btn sm" id="rlp">🖨️ طباعة / PDF</button><button class="btn sm" id="rlc">إغلاق</button></div>${rtLetter({...d,repName:rtR(i).name})}`;
   document.querySelector("#app").append(dl);dl.showModal();dl.addEventListener("close",()=>dl.remove());dl.querySelector("#rlc").onclick=()=>dl.close();requestAnimationFrame(()=>rtFit(dl));
-  dl.querySelector("#rlp").onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${location.href}"><title>اتفاقية ${esc(R(i).name)}</title><style>@page{size:A4;margin:10mm}body{margin:0}.rtl-letter{box-shadow:none!important}</style></head><body>${rtLetter({...d,repName:R(i).name})}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}}
+  dl.querySelector("#rlp").onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${location.href}"><title>اتفاقية ${esc(rtR(i).name)}</title><style>@page{size:A4;margin:10mm}body{margin:0}.rtl-letter{box-shadow:none!important}</style></head><body>${rtLetter({...d,repName:rtR(i).name})}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}}
 const RT_MN=["","يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const rtMix=(i,m)=>{const G=S.D.mixMin.map(x=>x[0]);const y=String(rtYear()),mo=monthOf(S.D.asof);const A=G.map(()=>0),Y=G.map(()=>0);
-  Object.entries(R(i).mixD||{}).forEach(([d,v])=>{if(d.slice(0,4)!==y)return;v.forEach((x,j)=>{Y[j]+=x;if(d.slice(0,7)===mo)A[j]+=x})});
+const rtMix=(i,m)=>{const G=S.D.mixMin.map(x=>x[0]);const y=String(rtYear()),mo=monthOf(rtAsof());const A=G.map(()=>0),Y=G.map(()=>0);
+  Object.entries(rtR(i).mixD||{}).forEach(([d,v])=>{if(d.slice(0,4)!==y)return;v.forEach((x,j)=>{Y[j]+=x;if(d.slice(0,7)===mo)A[j]+=x})});
   const L=[["طبالين","طبالين"],["حديد","مراوح حديد"],["بلاستيك","مراوح بلاستيك"],["جديد","البضائع الجديدة"]];
   const rows=L.map(([lb,n])=>{const p=(RT_SPLIT.find(x=>x[0]===n)||[,0])[1]/100;const k=G.indexOf(n==="البضائع الجديدة"?"بضائع جديدة":n);return {lb,p,am:k<0?0:A[k],ay:k<0?0:Y[k]}});
   rows.push({lb:"المجموع",p:1,am:sum(rows.map(r=>r.am)),ay:sum(rows.map(r=>r.ay)),tot:1});return rows};
@@ -3055,14 +3063,14 @@ const rtSalesHtml=C=>`<b>💰 عمولة البيع (ربعية)</b> — تحق�
 const rtColHtml=C=>`<b>💵 عمولة التحصيل (كل شهرين — بالضريبة)</b> — ${C.fix!=null?`نسبة ثابتة ${C.fix}% على التحصيل`:`متوسط الشهرين يحدد النسبة (${RT_TIERS.map(t=>t[2]+": "+t[1]+"%").join("، ")})`}<div class="tbl" style="margin-top:4px"><table><thead><tr><th>الفترة</th><th>الشهر الأول</th><th>الشهر الثاني</th><th>المتوسط</th><th>النسبة</th><th>العمولة</th></tr></thead><tbody>${C.B.map(x=>`<tr${x.live?' style="background:rgba(240,180,40,.16)"':""}><td>${RT_MN[x.m1]} + ${RT_MN[x.m2]}${x.live&&!x.done?" (للحين)":""}</td><td class="n">${x.future?"—":fmt(x.c1)}</td><td class="n">${x.m2>C.cur?"—":fmt(x.c2)}</td><td class="n">${x.future?"—":fmt(x.avg)}</td><td class="n">${x.future?"—":x.rate+"%"}</td><td class="n"><b>${x.future?"—":fmt(x.amt)}</b></td></tr>`).join("")}<tr style="background:rgba(62,84,112,.16);font-weight:700"><td>المجموع</td><td class="n">${fmt(sum(C.B.filter(x=>!x.future).map(x=>x.c1)))}</td><td class="n">${fmt(sum(C.B.filter(x=>x.m2<=C.cur).map(x=>x.c2)))}</td><td class="n"><span class="small muted">إجمالي التحصيل:</span> ${fmt(sum(C.B.filter(x=>!x.future).map(x=>x.c1+(x.m2<=C.cur?x.c2:0))))}</td><td class="n">—</td><td class="n">${fmt(sum(C.B.filter(x=>!x.future).map(x=>x.amt)))}</td></tr></tbody></table></div><div class="small muted">مجموع عمولة التحصيل للسنة: <b>${fmt(sum(C.B.filter(x=>!x.future).map(x=>x.amt)))}</b></div>`;
 const rtTaken=(i,m)=>{const C=rtCalc(i,m);return sum(C.Q.filter(z=>!z.future).map(z=>z.bonus))+sum(C.B.filter(z=>!z.future).map(z=>z.amt))};
 const RT_MGRS=[["nada","ندى"],["nesreen","نسرين"],["eida","عيدة"]];
-function rtTotView(app){const y=String(rtYear()),nm=+monthOf(S.D.asof).slice(5,7);
+function rtTotView(app){const y=String(rtYear()),nm=+monthOf(rtAsof()).slice(5,7);
   const P=S.opt.rtp=S.opt.rtp||{mode:"y",qs:[Math.ceil(nm/3)],m:nm};const O0=S.opt.rto=S.opt.rto||{};const C0=new Proxy({}, {get:(_,k)=>!O0[k],set:(_,k,v)=>{O0[k]=!v;return true}});
   const G=S.D.mixMin.map(x=>x[0]);
   const CAT=[["طبالين","طبالين","طبالين"],["بلاستيك","مراوح بلاستيك","مراوح بلاستيك"],["حديد","مراوح حديد","مراوح حديد"],["جديد","البضائع الجديدة","بضائع جديدة"]];
   const col=g=>(typeof MIXC!=="undefined"&&MIXC[g])||"#888";
-  const months=P.mode==="m"?[P.m]:P.mode==="q"?P.qs.flatMap(q=>[q*3-2,q*3-1,q*3]):Array.from({length:nm},(_,k)=>k+1);
+  const months=P.mode==="m"?[P.m]:P.mode==="q"?P.qs.flatMap(q=>[q*3-2,q*3-1,q*3]):Array.from({length:nm},(_,k)=>k+1).filter(m=>rtFirst()>12||m>=rtFirst());
   const MS=new Set(months.map(m=>y+"-"+String(m).padStart(2,"0")));
-  const sold=i=>{const o=G.map(()=>0);Object.entries(R(i).mixD||{}).forEach(([d,v])=>{if(MS.has(d.slice(0,7)))v.forEach((x,j)=>o[j]+=x)});return o};
+  const sold=i=>{const o=G.map(()=>0);Object.entries(rtR(i).mixD||{}).forEach(([d,v])=>{if(MS.has(d.slice(0,7)))v.forEach((x,j)=>o[j]+=x)});return o};
   const taken=(i,m)=>{const C=rtCalc(i,m);const nf=z=>!z.future;
     if(P.mode==="y")return [sum(C.Q.filter(nf).map(z=>z.bonus)),sum(C.B.filter(nf).map(z=>z.amt))];
     if(P.mode==="q")return [sum(C.Q.filter(z=>nf(z)&&P.qs.includes(z.q)).map(z=>z.bonus)),sum(C.B.filter(z=>nf(z)&&P.qs.includes(Math.ceil(z.m1/3))).map(z=>z.amt))];
@@ -3070,23 +3078,23 @@ function rtTotView(app){const y=String(rtYear()),nm=+monthOf(S.D.asof).slice(5,7
   const V=P.v||"s";const two=(a,b,bold)=>V==="s"?(bold?`<b>${fmt(a)}</b>`:fmt(a)):V==="c"?(bold?`<b>${fmt(b)}</b>`:fmt(b)):`<div><b>${fmt(a)}</b></div><div class="small" style="border-top:1px dashed rgba(127,127,127,.5);margin-top:2px;padding-top:2px">${fmt(b)}</div>`;
   const nMon=months.length;const td=(g,x,cls)=>`<td class="n${cls?" "+cls:""}" style="background:${col(g)}22">${x}</td>`;
   const repD=i=>{const d=rtOf(i)||{};const m=+d.m||0;const S0=sold(i);
-    const K=R(i).kpi||{},ms=K.mSale||[],mc=K.mCol||[];const TK=taken(i,m);return {d,m,ts:sum(months.filter(mm=>mm<=nm).map(mm=>+ms[mm-1]||0)),tc:sum(months.filter(mm=>mm<=nm).map(mm=>+mc[mm-1]||0)),tk:TK[0],tkc:TK[1],tg:CAT.map(([lb,n])=>{const p=(RT_SPLIT.find(x=>x[0]===n)||[,0])[1]/100;return m?m*nMon*p:null}),sd:CAT.map(([,,g])=>{const k=G.indexOf(g);return k<0?0:S0[k]})}};
+    const K=rtR(i).kpi||{},ms=K.mSale||[],mc=K.mCol||[];const TK=taken(i,m);return {d,m,ts:sum(months.filter(mm=>mm<=nm).map(mm=>+ms[mm-1]||0)),tc:sum(months.filter(mm=>mm<=nm).map(mm=>+mc[mm-1]||0)),tk:TK[0],tkc:TK[1],tg:CAT.map(([lb,n])=>{const p=(RT_SPLIT.find(x=>x[0]===n)||[,0])[1]/100;return m?m*nMon*p:null}),sd:CAT.map(([,,g])=>{const k=G.indexOf(g);return k<0?0:S0[k]})}};
   const repRow=(i,b)=>{const x=repD(i);const d=x.d,m=x.m;
     const sg=d.status==="accepted"?'<span class="pill s-ok">✅ وقّع</span>':d.status==="declined"?'<span class="pill s-bad">❌ رفض</span>':'<span class="small muted">لا</span>';
-    return `<tr data-rtbr="${b}"${C0[b]?' style="display:none"':""}><td><b>${esc(R(i).name)}</b></td><td>${esc(brLabel(b))}</td><td class="n">${m?fmt(m):"—"}</td><td class="n">${m?fmt(m*12):"—"}</td><td class="n">${two(x.ts,x.tc,1)}</td><td class="n">${two(x.tk,x.tkc,1)}</td>
+    return `<tr data-rtbr="${b}"${C0[b]?' style="display:none"':""}><td><b>${esc(rtR(i).name)}</b></td><td>${esc(brLabel(b))}</td><td class="n">${m?fmt(m):"—"}</td><td class="n">${m?fmt(m*12):"—"}</td><td class="n">${two(x.ts,x.tc,1)}</td><td class="n">${two(x.tk,x.tkc,1)}</td>
      ${CAT.map(([,,g],j)=>td(g,x.tg[j]!=null?fmt(x.tg[j]):"—")+td(g,`<b>${fmt(x.sd[j])}</b>`)).join("")}<td>${sg}</td></tr>`};
   const bg="rgba(62,84,112,.18)",tdb=(g,v)=>`<td class="n" style="background:${col(g)}55"><b>${v}</b></td>`;
   const brRow=(key,label,sub,ids,extraBg)=>{const D=ids.map(repD);const m=sum(D.map(x=>x.m));const acc=D.filter(x=>x.d.status==="accepted").length;
     return `<tr data-rtcb="${key}" style="cursor:pointer"><td colspan="2" style="background:${extraBg||bg}"><b>${C0[key]?"◂":"▾"} ${label}</b> <span class="small muted">${sub}</span></td><td class="n" style="background:${extraBg||bg}"><b>${m?fmt(m):"—"}</b></td><td class="n" style="background:${extraBg||bg}"><b>${m?fmt(m*12):"—"}</b></td><td class="n" style="background:${extraBg||bg}">${two(sum(D.map(x=>x.ts)),sum(D.map(x=>x.tc)),1)}</td><td class="n" style="background:${extraBg||bg}">${two(sum(D.map(x=>x.tk)),sum(D.map(x=>x.tkc)),1)}</td>
      ${CAT.map(([,,g],j)=>{const tt=D.filter(x=>x.tg[j]!=null);return tdb(g,tt.length?fmt(sum(tt.map(x=>x.tg[j]))):"—")+tdb(g,fmt(sum(D.map(x=>x.sd[j]))))}).join("")}<td style="background:${extraBg||bg};white-space:nowrap"><b style="color:${acc&&acc===ids.length?"#1E7B3E":"inherit"}">${acc} من ${ids.length}</b></td></tr>`};
-  const brs=rtBranches().map(b=>{const ids=rtReps([b]).filter(i=>R(i));return {b,ids,t:sum(ids.map(i=>+((rtOf(i)||{}).m)||0))}}).filter(x=>x.ids.length).sort((a,b)=>b.t-a.t);
+  const brs=rtBranches().map(b=>{const ids=rtReps([b]).filter(i=>rtR(i));return {b,ids,t:sum(ids.map(i=>+((rtOf(i)||{}).m)||0))}}).filter(x=>x.ids.length).sort((a,b)=>b.t-a.t);
   let body="";
   for(const x of brs){const ids=x.ids.sort((a,c)=>(+((rtOf(c)||{}).m)||0)-(+((rtOf(a)||{}).m)||0));body+=brRow(x.b,esc(brLabel(x.b)),`— ${ids.length} مندوب`,ids)+ids.map(i=>repRow(i,x.b)).join("")}
   const ALLD=brs.flatMap(x=>x.ids).map(repD);{const all=brs.flatMap(x=>x.ids);body+=brRow("ALL","الإجمالي (كل الفروع)","",all,"rgba(62,84,112,.28)").replace('data-rtcb="ALL" style="cursor:pointer"','style="font-size:1.02em"').replace(/<b>[◂▾] /,"<b>")}
-  let MGT=0;const mg=RT_MGRS.map(([r,nmz])=>{const uid=typeof commUidOfRole==="function"?commUidOfRole(r):null;let a=0;
+  let MGT=0;const mg=(RTY?[]:RT_MGRS).map(([r,nmz])=>{const uid=typeof commUidOfRole==="function"?commUidOfRole(r):null;let a=0;
     if(uid&&typeof commList==="function")commList().filter(C=>C.uid===uid&&C.q.startsWith(y)&&(P.mode==="y"||(P.mode==="q"?P.qs.includes(+C.q.slice(-1)):+C.q.slice(-1)===Math.ceil(P.m/3)))).forEach(C=>commItems(C,r).forEach(([k,id,t])=>{if(t.s==="approved")a+=commAmt(k,t)}));MGT+=a;
     return `<tr data-rtbr="MG"${C0.MG?' style="display:none"':""}><td><b>${nmz}</b></td><td>المديرات</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n"><b>${fmt(a)}</b></td>${CAT.map(([,,g])=>td(g,"—")+td(g,"—")).join("")}<td>—</td></tr>`}).join("");
-  body+=`<tr data-rtcb="MG" style="cursor:pointer"><td colspan="5" style="background:rgba(150,80,150,.13)"><b>${C0.MG?"◂":"▾"} 👩‍💼 المديرات</b> <span class="small muted">— عمولتهن حسب أهداف العمولات المعتمدة</span></td><td class="n" style="background:rgba(150,80,150,.13)"><b>${fmt(MGT)}</b></td>${CAT.map(([,,g])=>tdb(g,"")+tdb(g,"")).join("")}<td style="background:rgba(150,80,150,.13)"></td></tr>`+mg;
+  if(!RTY)body+=`<tr data-rtcb="MG" style="cursor:pointer"><td colspan="5" style="background:rgba(150,80,150,.13)"><b>${C0.MG?"◂":"▾"} 👩‍💼 المديرات</b> <span class="small muted">— عمولتهن حسب أهداف العمولات المعتمدة</span></td><td class="n" style="background:rgba(150,80,150,.13)"><b>${fmt(MGT)}</b></td>${CAT.map(([,,g])=>tdb(g,"")+tdb(g,"")).join("")}<td style="background:rgba(150,80,150,.13)"></td></tr>`+mg;
   const WT=ALLD.filter(x=>x.m>0);const FT=CAT.map((c,j)=>sum(ALLD.map(x=>x.sd[j]))),FG=CAT.map((c,j)=>sum(WT.map(x=>x.tg[j]||0))),FA=CAT.map((c,j)=>sum(WT.map(x=>x.sd[j])));const TT=sum(FT),TG=sum(FG),TA=sum(FA);
   const pct=(a,t)=>t?Math.round(a/t*100):null;
   {const P0=pct(TA,TG);body+=`<tr style="font-size:1.05em"><td colspan="6" style="background:rgba(62,84,112,.28)"><b>إجمالي العوائل (كل الفروع)</b></td><td colspan="8" class="n" style="background:rgba(62,84,112,.28)">الهدف <b>${TG?fmt(TG):"—"}</b> &nbsp;·&nbsp; المباع <b>${fmt(TT)}</b>${P0!=null?` &nbsp;·&nbsp; نسبة التحقق <b style="color:${P0>=100?"#1E7B3E":"#C0392B"}">${P0}%</b>`:""}</td><td style="background:rgba(62,84,112,.28)"></td></tr>`}
@@ -3094,10 +3102,10 @@ function rtTotView(app){const y=String(rtYear()),nm=+monthOf(S.D.asof).slice(5,7
   const pb=(k,l)=>`<button class="btn sm${P.mode===k?" pri":""}" data-rtpm="${k}">${l}</button>`;
   const sub=P.mode==="q"?[1,2,3,4].map(q=>`<label class="small" style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:8px${q>Math.ceil(nm/3)?";opacity:.5":""}"><input type="checkbox" data-rtq="${q}" ${P.qs.includes(q)?"checked":""}> Q${q}</label>`).join("")
     :P.mode==="m"?`<select data-rtmm style="margin-inline-start:8px">${Array.from({length:nm},(_,k)=>k+1).map(m=>`<option value="${m}"${m===P.m?" selected":""}>${RT_MN[m]}</option>`).join("")}</select>`:"";
-  const lbl=P.mode==="y"?`من بداية السنة حتى ${esc(S.D.asof.split("-").reverse().join("/"))}`:P.mode==="q"?(P.qs.length?P.qs.map(q=>"Q"+q).join(" + "):"اختر ربع"):RT_MN[P.m];
-  app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><div class="row" style="justify-content:space-between"><h1 style="margin:0">📊 إجمالي العمولات ${y}</h1><button class="btn" onclick="window.print()">🖨️ طباعة</button></div>
+  const lbl=P.mode==="y"?`من بداية السنة حتى ${esc(rtAsof().split("-").reverse().join("/"))}`:P.mode==="q"?(P.qs.length?P.qs.map(q=>"Q"+q).join(" + "):"اختر ربع"):RT_MN[P.m];
+  app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><div class="row" style="justify-content:space-between"><h1 style="margin:0">📊 إجمالي العمولات ${y}</h1><button class="btn" onclick="window.print()">🖨️ طباعة</button></div>${rtHistNote()}
    <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${pb("m","شهري")}${pb("q","ربعي")}${pb("y","سنوي (إلى الآن)")}${sub}<span style="width:1px;height:24px;background:rgba(127,127,127,.4);margin:0 6px"></span>${vb("s","المبيعات")}${vb("c","المتحصلات")}${vb("b","البيع والمتحصلات")}<span class="small muted" style="margin-inline-start:8px">الفترة: <b>${lbl}</b></span></div>
-   <p class="muted small" style="margin:0">هدف الصنف = الهدف الشهري × عدد شهور الفترة (${nMon}) × نسبة الصنف. المباع قبل الضريبة وبعد المرتجعات (البيانات حتى ${esc(S.D.asof.split("-").reverse().join("/"))}). المبيعات قبل الضريبة والمتحصلات بالضريبة. العمولة = عمولة البيع (الربع) و/أو عمولة التحصيل (كل شهرين) المستحقة في الفترة حسب الاختيار. اضغط على الفرع لإظهار أو إخفاء مناديبه.</p>
+   <p class="muted small" style="margin:0">هدف الصنف = الهدف الشهري × عدد شهور الفترة (${nMon}) × نسبة الصنف. المباع قبل الضريبة وبعد المرتجعات (البيانات حتى ${esc(rtAsof().split("-").reverse().join("/"))}). المبيعات قبل الضريبة والمتحصلات بالضريبة. العمولة = عمولة البيع (الربع) و/أو عمولة التحصيل (كل شهرين) المستحقة في الفترة حسب الاختيار. اضغط على الفرع لإظهار أو إخفاء مناديبه.</p>
    <style>.rtTot td.n,.rtTot th{text-align:center!important}.rtTot td:last-child{text-align:center}</style><div class="tbl"><table class="rtTot"><thead><tr><th rowspan="2">المندوب</th><th rowspan="2">الفرع</th><th rowspan="2">الهدف الشهري</th><th rowspan="2">الهدف السنوي</th><th rowspan="2">${V==="s"?"إجمالي البيع":V==="c"?"إجمالي التحصيل":"البيع<br><span class=\"small\">التحصيل</span>"}</th><th rowspan="2">${V==="s"?"عمولة البيع":V==="c"?"عمولة التحصيل":"عمولة البيع<br><span class=\"small\">عمولة التحصيل</span>"}</th>${CAT.map(([lb,,g],j)=>{const q=pct(FA[j],FG[j]);return `<th colspan="2" style="text-align:center;background:${col(g)};color:#fff">${lb}${q!=null?` <span style="background:#fff;color:${q>=100?"#1E7B3E":"#C0392B"};border-radius:10px;padding:1px 7px;margin-inline-start:6px;font-size:.9em">${q}%</span>`:""}</th>`}).join("")}<th rowspan="2">وقّع الاتفاقية</th></tr>
    <tr>${CAT.map(([,,g])=>`<th style="text-align:center;background:${col(g)}55">الهدف</th><th style="text-align:center;background:${col(g)}55">المباع</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></div>`;
   app.querySelectorAll("[data-rtcb]").forEach(r=>r.onclick=()=>{const b=r.dataset.rtcb;C0[b]=!C0[b];app.querySelectorAll(`[data-rtbr="${b}"]`).forEach(x=>x.style.display=C0[b]?"none":"");r.querySelector("b").firstChild.textContent=(C0[b]?"◂":"▾")+" "+r.querySelector("b").firstChild.textContent.slice(2)});
@@ -3107,38 +3115,39 @@ function rtTotView(app){const y=String(rtYear()),nm=+monthOf(S.D.asof).slice(5,7
   const sel=app.querySelector("[data-rtmm]");if(sel)sel.onchange=()=>{P.m=+sel.value;rtTotView(app)}}
 function rtView(app,n){
   if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
+  const wantY=S.rtY&&S.rtY!==rtCurY()?S.rtY:null;if(wantY&&!S.rth){loadRth();RTY=null;app.innerHTML='<div class="empty">جاري تحميل بيانات السنوات السابقة…</div>';return}RTY=wantY;
   const cnt=bs=>{const ids=rtReps(bs);return {n:ids.length,acc:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,set:ids.filter(i=>rtOf(i)).length}};
   if(n.tot)return rtTotView(app);
   if(!n.br){const cp=commPend();
     const brT=b=>{const c=cnt([b]);return `<button class="tile" data-rtb="${b}"><div class="t"><b>${esc(brLabel(b))}</b>${c.acc===c.n&&c.n?'<span class="pill s-ok">✅ الكل وافق</span>':""}</div><div class="small muted">${c.n} مندوب · محدد له ${c.set} · وافق ${c.acc}</div></button>`};
-    app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>💰 العمولات ${rtYear()}</h1><p class="muted" style="margin:0">اضغط الفرع تطلع عمولات مناديبه، و«المديرات» تطلع عمولات المديرات (ندى، نسرين، عيدة).</p>
-     <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
-    app.querySelector("[data-rtm]").onclick=()=>go({t:"commap"});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
+    app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>💰 العمولات ${rtYear()}</h1><div class="row" style="gap:6px;flex-wrap:wrap">${[rtCurY(),"2025","2024","2023","2022"].filter((v,k,a)=>a.indexOf(v)===k).map(v=>`<button class="btn sm${rtYear()===v?" pri":""}" data-rty="${v}">${v}${v===rtCurY()?" (الحالية)":""}</button>`).join("")}</div>${rtHistNote()}<p class="muted" style="margin:0">اضغط الفرع تطلع عمولات مناديبه، و«المديرات» تطلع عمولات المديرات (ندى، نسرين، عيدة).</p>
+     <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}${RTY?";display:none":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
+    app.querySelector("[data-rtm]").onclick=()=>go({t:"commap"});app.querySelectorAll("[data-rty]").forEach(b=>b.onclick=()=>{S.rtY=b.dataset.rty;if(b.dataset.rty!==rtCurY())loadRth();render()});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
     app.querySelectorAll("[data-rtb]").forEach(b=>b.onclick=()=>go({t:"rt",br:b.dataset.rtb}));return}
-  const ids=rtReps([n.br]).filter(i=>R(i)).map(i=>{const m=+((rtOf(i)||{}).m)||0;return [i,m,rtTaken(i,m)]}).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).map(x=>x[0]);const E=S.opt.rte=S.opt.rte||{};
+  const ids=rtReps([n.br]).filter(i=>rtR(i)).map(i=>{const m=+((rtOf(i)||{}).m)||0;return [i,m,rtTaken(i,m)]}).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).map(x=>x[0]);const E=S.opt.rte=S.opt.rte||{};
   const val=(i,f)=>E[i]&&E[i][f]!==undefined?E[i][f]:(rtOf(i)||{})[f];
   const X=S.opt.rtx=S.opt.rtx||{};
-  const row=i=>{const d=rtOf(i)||{};const st=d.status||"";const m=+val(i,"m")||0;const C=rtCalc(i,m);const lock=st&&st!=="draft"&&!E[i];const q=C.q,b=C.b;const x=X[i];
+  const row=i=>{const d=rtOf(i)||{};const st=d.status||"";const m=+val(i,"m")||0;const C=rtCalc(i,m);const lock=RTY||(st&&st!=="draft"&&!E[i]);const q=C.q,b=C.b;const x=X[i];
     const tg=(k,l,a,al,b)=>`<button class="btn sm${x===k?" pri":""}" data-rtx2="${i}|${k}" style="margin-top:4px;text-align:right;line-height:1.35"><b>${l}</b><div style="font-weight:400;font-size:12px">${al}: <b>${a}</b></div><div style="font-weight:400;font-size:12px;border-top:1px dashed #ccd;margin-top:2px;padding-top:2px">من بداية السنة: <b>${b}</b></div></button>`;
     const MX=rtMix(i,m);const RG={طبالين:"طبالين",حديد:"مراوح حديد",بلاستيك:"مراوح بلاستيك",جديد:"بضائع جديدة"};const sty=r=>r.tot?' style="background:rgba(62,84,112,.16);font-weight:700"':` style="background:${((typeof MIXC!=="undefined"&&MIXC[RG[r.lb]])||"#888")}2e"`;
     const mc=r=>`<td${sty(r)}>${r.tot?"<b>المجموع</b>":r.lb}</td><td class="n"${sty(r)} data-rtc="${i}" data-k="${r.p}">${m?fmt(m*r.p):"—"}</td><td class="n"${sty(r)}><b>${fmt(r.am)}</b></td><td class="n"${sty(r)} data-rtc="${i}" data-k="${r.p*12}">${m?fmt(m*12*r.p):"—"}</td><td class="n"${sty(r)}><b>${fmt(r.ay)}</b></td>`;
-    return `<tr class="rtfirst"><td rowspan="5"><b>${esc(R(i).name)}</b>${val(i,"ph")?`<div class="small muted ltr">${esc(val(i,"ph"))}</div>`:""}<div class="row" style="gap:4px;margin-top:2px">${tg("s","💰 عمولة البيع",fmt(q.bonus),"الربع "+q.q,fmt(sum(C.Q.filter(z=>!z.future).map(z=>z.bonus))))}${tg("c","💵 عمولة التحصيل",fmt(b.amt),RT_MN[b.m1]+" + "+RT_MN[b.m2],fmt(sum(C.B.filter(z=>!z.future).map(z=>z.amt))))}</div></td>
+    return `<tr class="rtfirst"><td rowspan="5"><b>${esc(rtR(i).name)}</b>${val(i,"ph")?`<div class="small muted ltr">${esc(val(i,"ph"))}</div>`:""}<div class="row" style="gap:4px;margin-top:2px">${tg("s","💰 عمولة البيع",fmt(q.bonus),"الربع "+q.q,fmt(sum(C.Q.filter(z=>!z.future).map(z=>z.bonus))))}${tg("c","💵 عمولة التحصيل",fmt(b.amt),RT_MN[b.m1]+" + "+RT_MN[b.m2],fmt(sum(C.B.filter(z=>!z.future).map(z=>z.amt))))}</div></td>
      <td rowspan="5"><input data-rtf="${i}|m" type="number" min="0" inputmode="decimal" value="${esc(val(i,"m")??"")}" placeholder="ريال" style="width:120px" ${lock?"disabled":""}></td>
      ${mc(MX[0])}
-     <td rowspan="5" style="vertical-align:top"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">${rtSignBtn(i,d)}<div>${st?`<span class="pill ${RT_ST[st][1]}">${RT_ST[st][0]}</span>`:'<span class="small muted">ما تحدد</span>'}${d.accAt&&st==="accepted"?`<div class="small muted">${esc(tmFmt(d.accAt))}</div>`:""}</div><div style="white-space:nowrap">${lock?`<button class="btn sm" data-rted="${i}">✏️ تعديل</button>${st==="approved"||st==="sent"?` <button class="btn sm pri" data-rtwa="${i}">📲 واتساب</button>`:""}`
+     <td rowspan="5" style="vertical-align:top">${RTY?'<span class="small muted">سنة سابقة — للعرض</span>':""}<div style="display:${RTY?"none":"flex"};flex-direction:column;gap:6px;align-items:flex-start">${rtSignBtn(i,d)}<div>${st?`<span class="pill ${RT_ST[st][1]}">${RT_ST[st][0]}</span>`:'<span class="small muted">ما تحدد</span>'}${d.accAt&&st==="accepted"?`<div class="small muted">${esc(tmFmt(d.accAt))}</div>`:""}</div><div style="white-space:nowrap">${lock?`<button class="btn sm" data-rted="${i}">✏️ تعديل</button>${st==="approved"||st==="sent"?` <button class="btn sm pri" data-rtwa="${i}">📲 واتساب</button>`:""}`
        :`<button class="btn sm" data-rtsv="${i}">💾 حفظ</button> <button class="btn sm pri" data-rtap="${i}">✅ اعتماد</button>${E[i]&&st?` <button class="btn sm" data-rtx="${i}">✕</button>`:""}`}</div></div></td></tr>
      ${MX.slice(1).map(r=>`<tr>${mc(r)}</tr>`).join("")}
      ${x?`<tr><td colspan="8" style="background:rgba(62,84,112,.05)">${x==="s"?rtSalesHtml(C):rtColHtml(C)}</td></tr>`:""}`};
-  app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>💰 عمولات مناديب ${esc(brLabel(n.br))} — ${rtYear()}</h1>
+  app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>💰 عمولات مناديب ${esc(brLabel(n.br))} — ${rtYear()}</h1>${rtHistNote()}
    <div class="tbl"><table><thead><tr><th>المندوب</th><th>الهدف الشهري (قبل الضريبة)</th><th>الصنف</th><th>هدف الشهر</th><th>الحالي</th><th>الهدف السنوي</th><th>المحقق للسنة</th><th>الاتفاقية والحالة</th></tr></thead><tbody>${ids.map(row).join("")||'<tr><td colspan="8" class="muted">لا يوجد مناديب</td></tr>'}</tbody></table></div>
-   <p class="small muted"><b>البيع:</b> يحقق هدف الربع (الشهري × 3) ياخذ راتب شهر ${fmt(RT_SAL)}، ويحقق الهدف +25% ياخذ راتبين ${fmt(2*RT_SAL)}. <b>التحصيل:</b> كل شهرين — متوسط الشهرين يحدد النسبة (${RT_TIERS.map(t=>t[2]+": "+t[1]+"%").join("، ")}) وتنضرب في تحصيل الشهرين. المبيعات قبل الضريبة والتحصيل بالضريبة، والبيانات حتى ${fd(S.D.asof)}. أي تعديل بعد الاعتماد يرجّع المندوب لـ«مسودة» ويحتاج اعتماد وإرسال جديد.</p></div>`;
+   <p class="small muted"><b>البيع:</b> يحقق هدف الربع (الشهري × 3) ياخذ راتب شهر ${fmt(RT_SAL)}، ويحقق الهدف +25% ياخذ راتبين ${fmt(2*RT_SAL)}. <b>التحصيل:</b> كل شهرين — متوسط الشهرين يحدد النسبة (${RT_TIERS.map(t=>t[2]+": "+t[1]+"%").join("، ")}) وتنضرب في تحصيل الشهرين. المبيعات قبل الضريبة والتحصيل بالضريبة، والبيانات حتى ${fd(rtAsof())}. أي تعديل بعد الاعتماد يرجّع المندوب لـ«مسودة» ويحتاج اعتماد وإرسال جديد.</p></div>`;
   const upd=i=>{const m=+val(i,"m")||0;app.querySelectorAll(`[data-rtc="${i}"]`).forEach(e=>e.innerHTML=m?fmt(m*+e.dataset.k):"—")};
   app.querySelectorAll("[data-rtf]").forEach(e=>e.oninput=()=>{const [i,f]=e.dataset.rtf.split("|");(E[i]=E[i]||{})[f]=e.value===""?null:+e.value;upd(i)});
   const save=async(i,status,extra,msg)=>{const d=rtOf(i)||{};const m=+val(i,"m")||0;
     if(status!=="draft"&&!(m>0))return toast("اكتب الهدف الشهري");
-    const doc={...d,rep:i,repName:R(i).name,br:n.br,y:rtYear(),m,status,at:nowIso(),by:S.uid,...(extra||{}),hist:[...(d.hist||[]),{at:nowIso(),by:S.uid,t:msg}]};
+    const doc={...d,rep:i,repName:rtR(i).name,br:n.br,y:rtYear(),m,status,at:nowIso(),by:S.uid,...(extra||{}),hist:[...(d.hist||[]),{at:nowIso(),by:S.uid,t:msg}]};
     if(status==="draft"){delete doc.tok;delete doc.sentAt;delete doc.accAt;delete doc.accNote}
-    try{await S.db.doc("rtgt/"+i+"_"+rtYear()).set(doc);delete E[i];toast("تم");logAct("tgt_set",msg+" — "+R(i).name);render();return true}catch(e){toast("تعذّر الحفظ");return false}};
+    try{await S.db.doc("rtgt/"+i+"_"+rtYear()).set(doc);delete E[i];toast("تم");logAct("tgt_set",msg+" — "+rtR(i).name);render();return true}catch(e){toast("تعذّر الحفظ");return false}};
   app.querySelectorAll("[data-rtsv]").forEach(b=>b.onclick=()=>save(b.dataset.rtsv,"draft",{},"حفظ هدف وعمولة"));
   app.querySelectorAll("[data-rtap]").forEach(b=>b.onclick=()=>save(b.dataset.rtap,"approved",{tok:rtTok(),apAt:nowIso(),apBy:S.uid},"اعتماد هدف وعمولة"));
   app.querySelectorAll("[data-rtx2]").forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.rtx2.split("|");X[i]=X[i]===k?"":k;render()});
@@ -3146,8 +3155,8 @@ function rtView(app,n){
   app.querySelectorAll("[data-rted]").forEach(b=>b.onclick=()=>{const i=b.dataset.rted;const d=rtOf(i)||{};E[i]={m:d.m};render()});
   app.querySelectorAll("[data-rtx]").forEach(b=>b.onclick=()=>{delete E[b.dataset.rtx];render()});
   app.querySelectorAll("[data-rtwa]").forEach(b=>b.onclick=()=>{const i=b.dataset.rtwa;const d=rtOf(i);if(!d||!d.tok)return;
-    const link=RT_BASE+d.tok;const msg=`السلام عليكم ${R(i).name}\nهدفك وعمولتك لسنة ${d.y} (المبيعات قبل الضريبة):\nالهدف الشهري: ${fmtN(d.m)} ريال\nالربعي: ${fmtN(d.m*3)} ريال — تحققه = راتب شهر ${fmtN(RT_SAL)}، تحقق ${fmtN(d.m*3*RT_UP)} = راتبين ${fmtN(2*RT_SAL)}\nالسنوي: ${fmtN(d.m*12)} ريال\nعمولة التحصيل (بالضريبة) كل شهرين حسب متوسط تحصيلك: أقل من 50 ألف 0.5%، 50–100 ألف 1%، 100–150 ألف 1.25%، 150–200 ألف 1.5%، أكثر من 200 ألف 2%.\nافتح الرابط ووافق عليه:\n${link}`;
-    const dl=document.createElement("dialog");dl.innerHTML=`<div class="stack"><h2 style="margin:0">📲 إرسال لـ ${esc(R(i).name)}</h2>
+    const link=RT_BASE+d.tok;const msg=`السلام عليكم ${rtR(i).name}\nهدفك وعمولتك لسنة ${d.y} (المبيعات قبل الضريبة):\nالهدف الشهري: ${fmtN(d.m)} ريال\nالربعي: ${fmtN(d.m*3)} ريال — تحققه = راتب شهر ${fmtN(RT_SAL)}، تحقق ${fmtN(d.m*3*RT_UP)} = راتبين ${fmtN(2*RT_SAL)}\nالسنوي: ${fmtN(d.m*12)} ريال\nعمولة التحصيل (بالضريبة) كل شهرين حسب متوسط تحصيلك: أقل من 50 ألف 0.5%، 50–100 ألف 1%، 100–150 ألف 1.25%، 150–200 ألف 1.5%، أكثر من 200 ألف 2%.\nافتح الرابط ووافق عليه:\n${link}`;
+    const dl=document.createElement("dialog");dl.innerHTML=`<div class="stack"><h2 style="margin:0">📲 إرسال لـ ${esc(rtR(i).name)}</h2>
       <label class="f">جوال المندوب<input id="rtph" inputmode="tel" dir="ltr" value="${esc(d.ph||"")}" placeholder="05xxxxxxxx"></label>
       <div class="small muted" style="white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:8px">${esc(msg)}</div>
       <div class="row"><button class="btn pri" id="rtgo">💬 فتح واتساب</button><button class="btn" id="rtcp">📋 نسخ الرابط</button><button class="btn" id="rtcl">إغلاق</button></div></div>`;
@@ -3159,7 +3168,7 @@ function rtView(app,n){
 /*RT_END*/
 
 /*RTA_START*/
-function rtAgrView(app,n){const role=myRole();if(!canAgr(role)){S.nav=[{t:"home"}];return render()}const mgr=role==="sales_mgr";
+function rtAgrView(app,n){RTY=null;const role=myRole();if(!canAgr(role)){S.nav=[{t:"home"}];return render()}const mgr=role==="sales_mgr";
   const brs=mgr||role==="deputy"?rtBranches():RT_ORDER.filter(b=>allowedBranches().includes(b));const E=S.opt.rae=S.opt.rae||{};
   const btn=rtSignBtn;
   app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>🎯 اتفاقيات التارجت للمناديب ${rtYear()}</h1><p class="muted" style="margin:0">${mgr?"اكتب الهدف الشهري ويتوزع على المجموعات بنفس نسب الاتفاقية (طبالين 30%، مراوح بلاستيك 30%، مراوح حديد 25%، البضائع الجديدة 15%)، ثم «اعتماد وإرسال» يروح للمندوب رابط الاتفاقية. لما يوافق يصير زر التوقيع أخضر، ولما يرفض أحمر مع الأسباب.":"حالة توقيع اتفاقيات التارجت لمناديبك."}</p>
@@ -3887,6 +3896,11 @@ let agrCclBusy=false;
 async function agrCclSync(){if(agrCclBusy||typeof myRole!=="function"||myRole()!=="sales_mgr"||!S.db||!S.agr)return;agrCclBusy=true;
   try{for(const a of Object.values(S.agr)){if(!a||!a.cid||a.status==="accepted"||a.status==="declined")continue;const v=agrCcl(a.cid);if(!v||(+a.credit===v&&a.creditWords===arWords(v)))continue;
     const {id,...d}=a;d.credit=v;d.creditWords=arWords(v);try{await S.db.doc("agr/"+id).set(d);S.agr[id]={id,...d}}catch(e){}}}catch(e){}agrCclBusy=false}
+let _cnM=null,_cnD=null;const custNetNow=cid=>{if(_cnD!==S.D){_cnD=S.D;_cnM={};const C=S.D.custCols||[],ii=C.indexOf("id"),ni=C.indexOf("net");Object.values(S.D.reps||{}).forEach(r=>(r.customers||[]).forEach(x=>{_cnM[String(x[ii])]=(_cnM[String(x[ii])]||0)+(+x[ni]||0)}))}const v=_cnM[String(cid)];if(v!=null)return v;const h=S.rth&&S.rth.cs&&S.rth.cs[String(cid)];return h?+h[rtCurY()]||0:0};
+function agrSalesDlg(a){const h=(S.rth&&S.rth.cs&&S.rth.cs[String(a.cid)])||{};const cy=rtCurY();const ys=[cy,"2025","2024","2023","2022"].filter((v,k,x)=>x.indexOf(v)===k);const from=(S.rth&&S.rth.odooFrom)||"2024-09-26";
+  const dl=document.createElement("dialog");dl.style.cssText="max-width:460px;width:calc(100% - 24px)";
+  dl.innerHTML=`<div class="stack"><h2 style="margin:0">📈 مبيعات ${esc(a.cname||"")}</h2><div class="tbl"><table><thead><tr><th>السنة</th><th>البيع (قبل الضريبة، بعد المرتجعات)</th></tr></thead><tbody>${ys.map(y=>{const v=y===cy?custNetNow(a.cid):h[y];const nod=y<from.slice(0,4);return `<tr${y===cy?' style="font-weight:700;background:rgba(62,84,112,.12)"':""}><td class="n">${y}${y===cy?" (حتى الآن)":""}</td><td class="n">${nod?'<span class="small muted">غير موجود في النظام</span>':fmt(+v||0)+(y===from.slice(0,4)?' <span class="small muted">(من '+from.split("-").reverse().join("/")+')</span>':"")}</td></tr>`}).join("")}</tbody></table></div><div class="row"><button class="btn" id="asx">إغلاق</button></div></div>`;
+  document.querySelector("#app").append(dl);dl.showModal();dl.addEventListener("close",()=>dl.remove());dl.querySelector("#asx").onclick=()=>dl.close()}
 const agrOdooTgt=cid=>+((S.D&&S.D.ctgt)||{})[String(cid)]||0;
 const agrList=()=>Object.values(S.agr||{}).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
 const VER_BASE="https://oursales-sak2.onrender.com/verify.html?t=";
@@ -3927,11 +3941,11 @@ function agrsView(app){
   const rtc=(()=>{const ids=repsOfBranches(role==="sales_mgr"||role==="deputy"?rtBranches():allowedBranches());return {a:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,d:ids.filter(i=>(rtOf(i)||{}).status==="declined").length,n:ids.length}})();
   app.innerHTML=`<div class="stack"><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><button class="tile" data-go="rtagr"><div class="t"><b>🎯 اتفاقيات التارجت للمناديب</b></div><div class="small muted">الهدف الشهري والسنوي لكل مندوب · وافق ${rtc.a} من ${rtc.n}${rtc.d?` · <span style="color:#B42318">رفض ${rtc.d}</span>`:""}</div></button></div><h1>اتفاقيات العملاء</h1>
    <div class="seg"><button data-ast="" aria-pressed="${!f}">الكل</button>${Object.entries(AGR_ST).map(([k,v])=>`<button data-ast="${k}" aria-pressed="${f===k}">${v[0]} (${cnt(k)})</button>`).join("")}</div>
-   ${L.length?`<div class="tbl"><table><thead><tr><th>رقم</th><th>العميل</th><th>المندوب</th><th>الهدف الحالي</th><th>الهدف الأعلى</th><th>الحالة</th><th>أعدّتها</th><th>آخر تحديث</th></tr></thead><tbody>
-    ${L.map(a=>`<tr data-agr="${esc(a.id)}" style="cursor:pointer"><td class="ltr">${esc(agrNo(a))}</td><td><b>${esc(a.cname)}</b></td><td>${esc(R(String(a.rep))?R(String(a.rep)).name:"")}</td><td class="n">${agrOdooTgt(a.cid)?fmt(agrOdooTgt(a.cid)):"—"}</td><td class="n">${fmt(Math.max(0,...(a.tiers||[]).map(t=>+t.amt||0)))}</td><td>${agrPill(a.status)}</td><td>${esc(pname(a.by))}</td><td class="small">${esc(tmFmt(a.updatedAt))}</td></tr>`).join("")}</tbody></table></div>`
+   ${L.length?`<div class="tbl"><table><thead><tr><th>رقم</th><th>العميل</th><th>المندوب</th><th>الهدف الحالي</th>${myRole()==="sales_mgr"?`<th>البيع ${rtCurY()}</th>`:""}<th>الهدف الأعلى</th><th>الحالة</th><th>أعدّتها</th><th>آخر تحديث</th></tr></thead><tbody>
+    ${L.map(a=>`<tr data-agr="${esc(a.id)}" style="cursor:pointer"><td class="ltr">${esc(agrNo(a))}</td><td><b>${esc(a.cname)}</b></td><td>${esc(R(String(a.rep))?R(String(a.rep)).name:"")}</td><td class="n">${agrOdooTgt(a.cid)?fmt(agrOdooTgt(a.cid)):"—"}</td>${myRole()==="sales_mgr"?`<td class="n"><button class="btn sm" data-agsl="${esc(a.id)}" title="مبيعات السنوات السابقة">${fmt(custNetNow(a.cid))} ▾</button></td>`:""}<td class="n">${fmt(Math.max(0,...(a.tiers||[]).map(t=>+t.amt||0)))}</td><td>${agrPill(a.status)}</td><td>${esc(pname(a.by))}</td><td class="small">${esc(tmFmt(a.updatedAt))}</td></tr>`).join("")}</tbody></table></div>`
     :'<div class="empty">لا توجد اتفاقيات. الاتفاقية تنعمل من «متابعة العملاء» ← ملف العميل ← «📄 اتفاقية جديدة».</div>'}</div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));app.querySelectorAll("[data-ast]").forEach(b=>b.onclick=()=>{S.opt.ast=b.dataset.ast;render()});
-  app.querySelectorAll("[data-agr]").forEach(r=>r.onclick=()=>go({t:"agr",id:r.dataset.agr}));
+  app.querySelectorAll("[data-agr]").forEach(r=>r.onclick=()=>go({t:"agr",id:r.dataset.agr}));if(myRole()==="sales_mgr"){loadRth();app.querySelectorAll("[data-agsl]").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=(S.agr||{})[b.dataset.agsl];if(a)agrSalesDlg(a)})}
 }
 const agrNo=a=>"A"+String(a.year||"").slice(2)+"-"+String(a.no||0).padStart(4,"0");
 function agrView(app,n){
