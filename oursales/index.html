@@ -3738,13 +3738,14 @@ const commBase=cid=>{const a=agrOdooTgt(cid);return a>0?a/4:0};   // start-of-ye
 function commTotals(C,q,only){const T={reps:0,shops:0,els:0,all:0,earned:0};
   commItems(C).forEach(([k,id,t])=>{if(only&&t.s!==only)return;const a=commAmt(k,t);T[k]+=a;T.all+=a;
     if(k==="reps"&&t.s==="approved"&&R(id)){const x=commRepAch(id,q);if(t.st&&x.sale>=t.st)T.earned+=t.st*(t.sp||0)/100;if(t.ct&&sum(x.mon.filter(m=>m.m<=monthOf(S.D.asof)).map(m=>m.col))>=t.ct*3)T.earned+=3*t.ct*(t.cp||0)/100}});return T}
-function commCheck(k,t,id){const P=v=>v!=null&&v>0&&v<=COMM_MAXP;t=t||{};
+/* free = the sales manager: he may set any numbers (no minimum, no commission cap); the rules apply to the area managers only */
+function commCheck(k,t,id,free){const P=v=>v!=null&&v>0&&(free||v<=COMM_MAXP);t=t||{};
   if(k==="reps"){const a=t.st!=null||t.sp!=null,b=t.ct!=null||t.cp!=null;if(!a&&!b)return "اكتبي هدف البيع أو التحصيل";
     if(a&&!(t.st>0))return "اكتبي هدف البيع الربعي";
-    if(a){const b=commBaseRep(id);if(!b)return "عذراً لا يوجد هدف لهذا المندوب";if(t.st<b*COMM_REP_MIN)return "الهدف الأدنى لهذا المندوب: "+fmtN(Math.ceil(b*COMM_REP_MIN))}if(a&&!P(t.sp))return "نسبة عمولة البيع غير مقبولة";
-    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الربعي";if(b){const c=commBaseRep(id)*COMM_VAT/3;if(!c)return "عذراً لا يوجد هدف لهذا المندوب";if(t.ct<c*COMM_REP_MIN)return "الهدف الأدنى للتحصيل لهذا المندوب: "+fmtN(Math.ceil(c*3*COMM_REP_MIN))}if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
+    if(a&&!free){const b=commBaseRep(id);if(!b)return "عذراً لا يوجد هدف لهذا المندوب";if(t.st<b*COMM_REP_MIN)return "الهدف الأدنى لهذا المندوب: "+fmtN(Math.ceil(b*COMM_REP_MIN))}if(a&&!P(t.sp))return "نسبة عمولة البيع غير مقبولة";
+    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الربعي";if(b&&!free){const c=commBaseRep(id)*COMM_VAT/3;if(!c)return "عذراً لا يوجد هدف لهذا المندوب";if(t.ct<c*COMM_REP_MIN)return "الهدف الأدنى للتحصيل لهذا المندوب: "+fmtN(Math.ceil(c*3*COMM_REP_MIN))}if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
   if(!(t.t>0))return "اكتبي الهدف";if(!P(t.p))return "نسبة العمولة غير مقبولة";
-  if(k==="shops"){const b=commBase(id);if(!b)return "عذراً لا يوجد هدف لهذا العميل";if(t.t<b*COMM_UP)return "الهدف الأدنى لهذا العميل: "+fmtN(Math.ceil(b*COMM_UP))}return ""}
+  if(k==="shops"&&!free){const b=commBase(id);if(!b)return "عذراً لا يوجد هدف لهذا العميل";if(t.t<b*COMM_UP)return "الهدف الأدنى لهذا العميل: "+fmtN(Math.ceil(b*COMM_UP))}return ""}
 function commView(app,n){
   const role=myRole();const mgr=role==="sales_mgr";
   let who,wrole;
@@ -3818,7 +3819,7 @@ function commView(app,n){
   app.querySelectorAll("[data-cbr]").forEach(b=>b.onclick=()=>{S.opt.cbr=b.dataset.cbr;render()});
   const sp=x=>x.split("|");
   app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};if(f==="cq"){const v=commNum(e.value);t.ct=v==null?v:v/3}else t[f]=commNum(e.value);
-    if((f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة غير مقبولة");
+    if(!mgr&&(f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة غير مقبولة");
     const cc=app.querySelector(`[data-camt="${k}|${CSS.escape(key)}"]`),c=cc&&cc.querySelector("b");if(c)c.innerHTML=amtTxt(k,t,cc.dataset.cmd)});
   const write=async(fn,msg)=>{const cur=commOf(who,q)||{};const doc={uid:who,role:wrole,q,reps:{...(cur.reps||{})},shops:{...(cur.shops||{})},els:{...(cur.els||{})},by:cur.by||S.uid};fn(doc);doc.at=nowIso();doc.upBy=S.uid;
     try{await S.db.doc("comm/"+id).set(doc);S.opt.cdk=id+"|"+doc.at;
@@ -3834,9 +3835,9 @@ function commView(app,n){
   app.querySelectorAll("[data-cpull]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.cpull);write(d=>d[k][key]={...d[k][key],s:"draft"},"سحب عمولة "+nm(k,key)+" للتعديل")});
   app.querySelectorAll("[data-credo]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.credo);write(d=>d[k][key]={...d[k][key],s:"draft"},"فتح عمولة "+nm(k,key)+" المعتمدة للتعديل")});
   const mset=(k,key,s,extra)=>d=>{const t=D[k][key]||{};const o={...d[k][key],st:t.st,sp:t.sp,ct:t.ct,cp:t.cp,t:t.t,p:t.p,s,apBy:S.uid,apAt:nowIso(),...(extra||{})};Object.keys(o).forEach(f=>o[f]==null&&delete o[f]);d[k][key]=o};
-  app.querySelectorAll("[data-capp]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.capp);const e=commCheck(k,D[k][key],key);if(e){toast(e);return}const was=(D[k][key]||{}).s;delete UL[k+"|"+key];write(mset(k,key,"approved",{mnote:""}),(was==="approved"?"تعديل عمولة معتمدة ":"اعتماد عمولة ")+nm(k,key)+" ("+pname(who)+")")});
+  app.querySelectorAll("[data-capp]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.capp);const e=commCheck(k,D[k][key],key,mgr);if(e){toast(e);return}const was=(D[k][key]||{}).s;delete UL[k+"|"+key];write(mset(k,key,"approved",{mnote:""}),(was==="approved"?"تعديل عمولة معتمدة ":"اعتماد عمولة ")+nm(k,key)+" ("+pname(who)+")")});
   app.querySelectorAll("[data-crej]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.crej);const m=prompt("ملاحظتك للمديرة (وش تعدّل):","");if(m==null)return;write(mset(k,key,"rejected",{mnote:m.trim()}),"إرجاع عمولة "+nm(k,key)+" ("+pname(who)+")")});
-  const pa=app.querySelector("#cappall");if(pa)pa.onclick=()=>{const L=commItems(D).filter(x=>x[2].s==="pending");const bad=L.find(([k,key,t])=>commCheck(k,t,key));if(bad){toast(nm(bad[0],bad[1])+": "+commCheck(bad[0],bad[2],bad[1]));return}
+  const pa=app.querySelector("#cappall");if(pa)pa.onclick=()=>{const L=commItems(D).filter(x=>x[2].s==="pending");const bad=L.find(([k,key,t])=>commCheck(k,t,key,mgr));if(bad){toast(nm(bad[0],bad[1])+": "+commCheck(bad[0],bad[2],bad[1],mgr));return}
     write(d=>L.forEach(([k,key])=>mset(k,key,"approved",{mnote:""})(d)),"اعتماد "+L.length+" عمولة ("+pname(who)+")")};
   const pk=app.querySelector("#cpick");if(pk)pk.oninput=pk.onchange=()=>{const v=(S._cpk||{})[pk.value];if(!v)return;const k=tab;D[k][v]=k==="shops"?{name:(shops.find(x=>x.cid===v)||{}).name,rep:(shops.find(x=>x.cid===v)||{}).rep}:{name:(els.find(x=>x.id===v)||{}).name};render()};
 }
