@@ -3720,7 +3720,11 @@ const COMM_OUT={};   // nobody is taken out of a manager's commissions any more
 /* one-time clean-up (asked 2026-12-08): the entries عيدة made for محمد ياسين / عبدالله شولان and نسرين made for وليد عاصي / سالم العويني (their rep rows, shops and electricians) are deleted; the reps stay so she can enter them again. Runs once from the sales manager's session, marks each doc purgeOut1 */
 const COMM_PURGE={eida:/ياسين|شولان/,nesreen:/عاصي|العويني|العيوني/};
 let commPurging=false;
-async function commPurge(){if(commPurging||typeof myRole!=="function"||myRole()!=="sales_mgr"||S.preview||!S.D||!S.db)return;
+/* shops: targets became year-end (2026-12-09) — entries made as quarter targets are multiplied by 4 once and marked y:1 */
+let commX4ing=false;async function commShopsX4(){if(commX4ing||typeof myRole!=="function"||myRole()!=="sales_mgr"||S.preview||!S.db)return;
+  const todo=Object.entries(S.comm||{}).filter(([id,c])=>c&&Object.values(c.shops||{}).some(t=>t&&!t.y));if(!todo.length)return;commX4ing=true;
+  try{for(const [id,c] of todo){const doc={...c};delete doc.id;const o={};Object.entries(c.shops||{}).forEach(([x,t])=>{o[x]=t.y?t:{...t,t:(+t.t>0?+t.t*4:t.t),y:1}});doc.shops=o;doc.at=nowIso();doc.upBy=S.uid;await S.db.doc("comm/"+id).set(doc);S.comm[id]={id,...doc}}}catch(e){}commX4ing=false;S.opt.cdk=null;render()}
+async function commPurge(){setTimeout(()=>{try{commShopsX4()}catch(e){}},3000);if(commPurging||typeof myRole!=="function"||myRole()!=="sales_mgr"||S.preview||!S.D||!S.db)return;
   const todo=Object.entries(S.comm||{}).filter(([id,c])=>c&&COMM_PURGE[c.role]&&!c.purgeOut1&&(c.at||"")<"2026-12-08T08:30:00Z");if(!todo.length)return;commPurging=true;
   try{for(const [id,c] of todo){const re=COMM_PURGE[c.role];const doc={...c};delete doc.id;let n=0;
     ["reps","shops","els"].forEach(k=>{const o={...(c[k]||{})};Object.entries(o).forEach(([x,t])=>{const rep=commItemRep(k,x,t);if(rep&&R(rep)&&re.test(R(rep).name)){delete o[x];n++}});doc[k]=o});
@@ -3828,7 +3832,7 @@ function commView(app,n){
   app.querySelectorAll("[data-cmode]").forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.cmode.split("|");(S.opt.cmode=S.opt.cmode||{})[i]=k;render()});
   app.querySelectorAll("[data-cbr]").forEach(b=>b.onclick=()=>{S.opt.cbr=b.dataset.cbr;render()});
   const sp=x=>x.split("|");
-  app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};if(f==="cq"){const v=commNum(e.value);t.ct=v==null?v:v/3}else t[f]=commNum(e.value);
+  app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};if(k==="shops")t.y=1;if(f==="cq"){const v=commNum(e.value);t.ct=v==null?v:v/3}else t[f]=commNum(e.value);
     if(!mgr&&(f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة غير مقبولة");
     const cc=app.querySelector(`[data-camt="${k}|${CSS.escape(key)}"]`),c=cc&&cc.querySelector("b");if(c)c.innerHTML=amtTxt(k,t,cc.dataset.cmd)});
   const write=async(fn,msg)=>{const cur=commOf(who,q)||{};const doc={uid:who,role:wrole,q,reps:{...(cur.reps||{})},shops:{...(cur.shops||{})},els:{...(cur.els||{})},by:cur.by||S.uid};fn(doc);doc.at=nowIso();doc.upBy=S.uid;
@@ -3849,7 +3853,7 @@ function commView(app,n){
   app.querySelectorAll("[data-crej]").forEach(b=>b.onclick=()=>{const [k,key]=sp(b.dataset.crej);const m=prompt("ملاحظتك للمديرة (وش تعدّل):","");if(m==null)return;write(mset(k,key,"rejected",{mnote:m.trim()}),"إرجاع عمولة "+nm(k,key)+" ("+pname(who)+")")});
   const pa=app.querySelector("#cappall");if(pa)pa.onclick=()=>{const L=commItems(D).filter(x=>x[2].s==="pending");const bad=L.find(([k,key,t])=>commCheck(k,t,key,mgr));if(bad){toast(nm(bad[0],bad[1])+": "+commCheck(bad[0],bad[2],bad[1],mgr));return}
     write(d=>L.forEach(([k,key])=>mset(k,key,"approved",{mnote:""})(d)),"اعتماد "+L.length+" عمولة ("+pname(who)+")")};
-  const pk=app.querySelector("#cpick");if(pk)pk.oninput=pk.onchange=()=>{const v=(S._cpk||{})[pk.value];if(!v)return;const k=tab;D[k][v]=k==="shops"?{name:(shops.find(x=>x.cid===v)||{}).name,rep:(shops.find(x=>x.cid===v)||{}).rep}:{name:(els.find(x=>x.id===v)||{}).name};render()};
+  const pk=app.querySelector("#cpick");if(pk)pk.oninput=pk.onchange=()=>{const v=(S._cpk||{})[pk.value];if(!v)return;const k=tab;D[k][v]=k==="shops"?{name:(shops.find(x=>x.cid===v)||{}).name,rep:(shops.find(x=>x.cid===v)||{}).rep,y:1}:{name:(els.find(x=>x.id===v)||{}).name};render()};
 }
 function commApView(app){
   if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
