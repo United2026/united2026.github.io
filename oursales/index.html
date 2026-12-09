@@ -362,7 +362,7 @@ async function boot(){
   db.collection("proj").onSnapshot(s=>{S.proj={};s.docs.forEach(d=>S.proj[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("quote").onSnapshot(s=>{S.quote={};s.docs.forEach(d=>S.quote[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   ["pcust","pprod","fup","pf","so","inv2","subm","pset","calc"].forEach(c=>db.collection(c).onSnapshot(s=>{S[c]={};s.docs.forEach(d=>S[c][d.id]={id:d.id,...d.data()});bgr()},()=>{}));
-  db.collection("agr").onSnapshot(s=>{S.agr={};s.docs.forEach(d=>S.agr[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("agr").onSnapshot(s=>{S.agr={};s.docs.forEach(d=>S.agr[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{loadCcl();agrCclSync()}catch(e){}},1500)},()=>{});
   db.collection("tgt").onSnapshot(s=>{S.tgt={};s.docs.forEach(d=>S.tgt[d.id]=d.data());bgr()},()=>{});
   db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());bgr()},()=>{});
@@ -3873,6 +3873,20 @@ function targetsDaily(uid,date,role){
 const AGR_FAM=[["tab","الطبلون (لوحات التوزيع)",[5,10]],["steel","المراوح الحديدية",[5,10]],["plastic","المراوح البلاستيكية",[5,10,15]],["new","البضائع الجديدة (ستائر هوائية، مضخات، مراوح أسقف وتوربين)",[5,10]]];
 const AGR_ST={draft:["مسودة","s-done"],pending:["بانتظار موافقة مدير المبيعات","s-warn"],mgr_no:["مرفوضة من المدير","s-bad"],approved:["معتمدة — جاهزة للإرسال للعميل","s-info"],accepted:["وافق العميل","s-ok"],declined:["العميل ما وافق","s-bad"]};
 const agrPill=s=>{const x=AGR_ST[s]||AGR_ST.draft;return `<span class="pill ${x[1]}">${x[0]}</span>`};
+/* customers' Odoo credit limits (ccl.json, refreshed from Odoo); agreements always use them (asked 2026-12-09) */
+async function loadCcl(){if(S._cclL||S.ccl)return;S._cclL=1;try{const r=await fetch("ccl.json",{cache:"no-store"});if(r.ok)S.ccl=await r.json()}catch(e){}S._cclL=0;if(S.ccl){agrCclSync();render()}}
+const agrCcl=cid=>{const v=+(((S.ccl||(S.D&&S.D.ccl))||{})[String(cid)])||0;return v>1?v:0};
+function arWords(n){n=Math.round(+n||0);if(!n)return "";const O=["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"],T=["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"],H=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
+  const u999=x=>{const h=Math.floor(x/100),r=x%100,p=[];if(h)p.push(H[h]);if(r){if(r<20)p.push(O[r]);else{const o=r%10;p.push(o?O[o]+" و"+T[Math.floor(r/10)]:T[Math.floor(r/10)])}}return p.join(" و")};
+  const grp=(x,one,two,few,many)=>x===1?one:x===2?two:x<=10?u999(x)+" "+few:u999(x)+" "+many;
+  const m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000,p=[];
+  if(m)p.push(grp(m,"مليون","مليونان","ملايين","مليون"));if(t)p.push(grp(t,"ألف","ألفان","آلاف","ألف"));if(r)p.push(u999(r));
+  return "فقط "+p.join(" و")+" ريال لا غير"}
+/* one pass by the sales manager: every agreement not yet answered by the customer takes its customer's Odoo credit limit */
+let agrCclBusy=false;
+async function agrCclSync(){if(agrCclBusy||typeof myRole!=="function"||myRole()!=="sales_mgr"||!S.db||!S.agr)return;agrCclBusy=true;
+  try{for(const a of Object.values(S.agr)){if(!a||!a.cid||a.status==="accepted"||a.status==="declined")continue;const v=agrCcl(a.cid);if(!v||(+a.credit===v&&a.creditWords===arWords(v)))continue;
+    const {id,...d}=a;d.credit=v;d.creditWords=arWords(v);try{await S.db.doc("agr/"+id).set(d);S.agr[id]={id,...d}}catch(e){}}}catch(e){}agrCclBusy=false}
 const agrOdooTgt=cid=>+((S.D&&S.D.ctgt)||{})[String(cid)]||0;
 const agrList=()=>Object.values(S.agr||{}).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
 const VER_BASE="https://oursales-sak2.onrender.com/verify.html?t=";
@@ -3943,7 +3957,7 @@ function agrView(app,n){
       <td><select data-t="${i}" data-tk="type" ${editable?"":"disabled"}><option value="goods" ${t.type==="goods"?"selected":""}>بضاعة</option><option value="cash" ${t.type==="cash"?"selected":""}>نقداً</option></select></td>
       <td>${editable&&a.tiers.length>1?`<button class="btn sm bad" data-tdel="${i}">حذف</button>`:""}</td></tr>`).join("")}</tbody></table></div>
      ${editable?'<button class="btn sm" id="tadd2" style="margin-top:6px">＋ مستوى هدف</button>':""}</div>
-   <div class="card"><h2 style="margin-top:0">مايخص الطرف الأول</h2><div class="grid2">${I("payDays","فترة السداد (يوم من تاريخ الفاتورة)",a.payDays,"number")}${I("credit","الحد الائتماني (ريال)",a.credit,"number")}${I("creditWords","الحد الائتماني كتابةً",a.creditWords,"text",'placeholder="مثال: فقط خمسة وعشرون ألف ريال لا غير"')}</div>
+   <div class="card"><h2 style="margin-top:0">مايخص الطرف الأول</h2><div class="grid2">${I("payDays","فترة السداد (يوم من تاريخ الفاتورة)",a.payDays,"number")}${(()=>{const cl=agrCcl(a.cid);if(cl){a.credit=cl;a.creditWords=arWords(cl)}return I("credit","الحد الائتماني (ريال)"+(cl?" — من النظام":""),a.credit,"number",cl?"readonly":"")+I("creditWords","الحد الائتماني كتابةً",a.creditWords,"text",cl?"readonly":'placeholder="مثال: فقط خمسة وعشرون ألف ريال لا غير"')})()}</div>
      <h3>الخصم المباشر على العوائل</h3><div class="tbl"><table><thead><tr><th>العائلة</th><th>الخصم المتاح</th></tr></thead><tbody>
      ${AGR_FAM.map(([k,l,ops])=>`<tr><td><b>${esc(l)}</b></td><td><select data-d="${k}" ${editable?"":"disabled"}><option value="">بدون خصم</option>${ops.map(p=>`<option value="${p}" ${+a.disc[k]===p?"selected":""}>${p}%</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>
      <div class="grid2" style="margin-top:8px">${I("bonusBy","آخر موعد لصرف البونص",a.bonusBy,"date")}${I("from","بداية سريان العقد",a.from,"date")}${I("to","نهاية العقد",a.to,"date")}${I("notice","مدة الإبلاغ قبل الانتهاء (يوم)",a.notice,"number")}</div></div>
