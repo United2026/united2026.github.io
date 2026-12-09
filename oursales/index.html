@@ -3737,12 +3737,12 @@ const commQtr=(i,f)=>{const a=((R(i)||{}).kpi||{})[f]||[];return [0,1,2,3].map(q
 const commBase=cid=>{const a=agrOdooTgt(cid);return a>0?a/4:0};   // start-of-year customer target, its quarter share
 function commTotals(C,q,only){const T={reps:0,shops:0,els:0,all:0,earned:0};
   commItems(C).forEach(([k,id,t])=>{if(only&&t.s!==only)return;const a=commAmt(k,t);T[k]+=a;T.all+=a;
-    if(k==="reps"&&t.s==="approved"&&R(id)){const x=commRepAch(id,q);if(t.st&&x.sale>=t.st)T.earned+=t.st*(t.sp||0)/100;if(t.ct)T.earned+=t.ct*(t.cp||0)/100*x.mon.filter(m=>m.m<=monthOf(S.D.asof)&&m.col>=t.ct).length}});return T}
+    if(k==="reps"&&t.s==="approved"&&R(id)){const x=commRepAch(id,q);if(t.st&&x.sale>=t.st)T.earned+=t.st*(t.sp||0)/100;if(t.ct&&sum(x.mon.filter(m=>m.m<=monthOf(S.D.asof)).map(m=>m.col))>=t.ct*3)T.earned+=3*t.ct*(t.cp||0)/100}});return T}
 function commCheck(k,t,id){const P=v=>v!=null&&v>0&&v<=COMM_MAXP;t=t||{};
   if(k==="reps"){const a=t.st!=null||t.sp!=null,b=t.ct!=null||t.cp!=null;if(!a&&!b)return "اكتبي هدف البيع أو التحصيل";
     if(a&&!(t.st>0))return "اكتبي هدف البيع الربعي";
     if(a){const b=commBaseRep(id);if(!b)return "عذراً لا يوجد هدف لهذا المندوب";if(t.st<b*COMM_REP_MIN)return "الهدف الأدنى لهذا المندوب: "+fmtN(Math.ceil(b*COMM_REP_MIN))}if(a&&!P(t.sp))return "نسبة عمولة البيع غير مقبولة";
-    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الشهري";if(b){const c=commBaseRep(id)*COMM_VAT/3;if(!c)return "عذراً لا يوجد هدف لهذا المندوب";if(t.ct<c*COMM_REP_MIN)return "الهدف الأدنى للتحصيل الشهري لهذا المندوب: "+fmtN(Math.ceil(c*COMM_REP_MIN))}if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
+    if(b&&!(t.ct>0))return "اكتبي هدف التحصيل الربعي";if(b){const c=commBaseRep(id)*COMM_VAT/3;if(!c)return "عذراً لا يوجد هدف لهذا المندوب";if(t.ct<c*COMM_REP_MIN)return "الهدف الأدنى للتحصيل لهذا المندوب: "+fmtN(Math.ceil(c*3*COMM_REP_MIN))}if(b&&!P(t.cp))return "نسبة عمولة التحصيل غير مقبولة";return ""}
   if(!(t.t>0))return "اكتبي الهدف";if(!P(t.p))return "نسبة العمولة غير مقبولة";
   if(k==="shops"){const b=commBase(id);if(!b)return "عذراً لا يوجد هدف لهذا العميل";if(t.t<b*COMM_UP)return "الهدف الأدنى لهذا العميل: "+fmtN(Math.ceil(b*COMM_UP))}return ""}
 function commView(app,n){
@@ -3783,13 +3783,13 @@ function commView(app,n){
       const tg=(k,l)=>`<button class="btn sm${md===k?" pri":""}" data-cmode="${esc(i)}|${k}" style="padding:2px 10px">${l}</button>`;
       const QQ=commQtr(i,md==="s"?"mSale":"mCol");const qList=`<div class="small" style="border-top:1px dashed rgba(127,127,127,.5);margin-top:4px;padding-top:3px">${[3,2,1,0].filter(k=>k+1!==qNow).map(k=>`<div>Q${k+1}: ${fmt(QQ[k])}</div>`).join("")}</div>`;
       const base=commBaseRep(i);const avgC=(()=>{const c=((R(i).kpi||{}).mCol||[]).slice(0,+asM.slice(5)).filter(v=>+v>0);return c.length?sum(c)/c.length:0})();
-      const cb=base*COMM_VAT;const rec=md==="s"?(base?fmt(base):"—"):(base?fmt(cb)+`<div class="small muted">شهري ${fmt(cb/3)}</div>`:"—"),sug=md==="s"?(base?fmt(Math.ceil(base*1.2)):"—"):(base?fmt(Math.ceil(cb/3*1.2))+'<div class="small muted">شهري</div>':"—");
+      const cb=base*COMM_VAT;const rec=md==="s"?(base?fmt(base):"—"):(base?fmt(cb):"—"),sug=md==="s"?(base?fmt(Math.ceil(base*1.2)):"—"):(base?fmt(Math.ceil(cb*1.2)):"—");
       return `<tr><td><b>${esc(R(i).name)}</b><div class="small muted">${esc(brLabel(brOf(i)))}</div><div style="display:flex;gap:4px;margin-top:4px">${tg("s","💰 البيع")}${tg("c","💵 التحصيل")}</div></td>
       <td class="n">${rec}</td><td class="n"><b>${sug}</b></td>
       ${md==="s"?`<td>${inp("reps",i,"st",t.st,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"sp",t.sp,"%",80,on)}</td>
       <td class="n"><b>Q${qNow}: ${fmt(a.sale)}</b>${t.st?`<div class="small" style="color:${a.sale>=t.st?"#1E7B3E":"inherit"}">${pct(a.sale/t.st)}</div>`:""}${qList}</td>`
-      :`<td>${inp("reps",i,"ct",t.ct,"ريال شهري",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
-      <td class="small n" style="white-space:nowrap">${a.mon.map(x=>`<div>شهر ${+x.m.slice(5)}: ${x.m>asM?"—":fmt(x.col)}${t.ct&&x.m<=asM?(x.col>=t.ct?" ✅":""):""}</div>`).join("")}${qList}</td>`}
+      :`<td>${inp("reps",i,"cq",t.ct!=null?Math.round(t.ct*3*100)/100:null,"ريال ربعي",115,on)}</td><td>${inp("reps",i,"cp",t.cp,"%",80,on)}</td>
+      <td class="n">${(()=>{const cq=sum(a.mon.filter(x=>x.m<=asM).map(x=>x.col));return `<b>Q${qNow}: ${fmt(cq)}</b>${t.ct?`<div class="small" style="color:${cq>=t.ct*3?"#1E7B3E":"inherit"}">${pct(cq/(t.ct*3))}</div>`:""}`})()}${qList}</td>`}
       <td class="n" data-camt="reps|${esc(i)}" data-cmd="${md}"><b>${amtTxt("reps",t,md)}</b>${(md==="s"&&(t.ct||t.cp))||(md==="c"&&(t.st||t.sp))?`<div class="small muted">${md==="s"?"فيه هدف تحصيل":"فيه هدف بيع"}</div>`:""}</td>
       <td>${st(t)}</td><td style="white-space:nowrap">${act("reps",i,t)}</td></tr>`}).join("")||'<tr><td colspan="9" class="muted">لا يوجد مناديب</td></tr>'}</tbody></table></div>`;
   const pick=(k,L,lab)=>{if(!(mine||S.preview))return "";const F=L.filter(x=>!D[k][x[0]]);S._cpk=Object.fromEntries(F.map(x=>[x[1],x[0]]));
@@ -3817,7 +3817,7 @@ function commView(app,n){
   app.querySelectorAll("[data-cmode]").forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.cmode.split("|");(S.opt.cmode=S.opt.cmode||{})[i]=k;render()});
   app.querySelectorAll("[data-cbr]").forEach(b=>b.onclick=()=>{S.opt.cbr=b.dataset.cbr;render()});
   const sp=x=>x.split("|");
-  app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};t[f]=commNum(e.value);
+  app.querySelectorAll("[data-cf]").forEach(e=>e.oninput=()=>{const [k,key,f]=sp(e.dataset.cf);const t=D[k][key]=D[k][key]||{};if(f==="cq"){const v=commNum(e.value);t.ct=v==null?v:v/3}else t[f]=commNum(e.value);
     if((f==="sp"||f==="cp"||f==="p")&&t[f]>COMM_MAXP)toast("نسبة العمولة غير مقبولة");
     const cc=app.querySelector(`[data-camt="${k}|${CSS.escape(key)}"]`),c=cc&&cc.querySelector("b");if(c)c.innerHTML=amtTxt(k,t,cc.dataset.cmd)});
   const write=async(fn,msg)=>{const cur=commOf(who,q)||{};const doc={uid:who,role:wrole,q,reps:{...(cur.reps||{})},shops:{...(cur.shops||{})},els:{...(cur.els||{})},by:cur.by||S.uid};fn(doc);doc.at=nowIso();doc.upBy=S.uid;
