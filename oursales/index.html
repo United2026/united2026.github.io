@@ -1563,7 +1563,7 @@ function bmCalc(id,r,c){const ov=bmSt().ov[id]||{};const tk=c.p==="q"?"t":"t_"+c
   const qt=ov[tk]!=null?ov[tk]:base/BM_P[c.p].div;
   const ms={};Object.entries(r.dSale||{}).forEach(([k,v])=>{if(k.slice(0,10)>c.ds)return;ms[k.slice(0,7)]=(ms[k.slice(0,7)]||0)+v});   // only sales up to the message date
   const rows=c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");const v=ov[k]!=null?ov[k]:(ms[k]!=null?ms[k]:(mi<c.mi&&r.kpi&&r.kpi.mSale&&+r.kpi.mSale[mi]||0));return{mi,k,v,part:mi===c.mi}}).filter(x=>!(x.part&&x.v===0));
-  const tot=rows.reduce((a,x)=>a+x.v,0);return{qt,tk,rows,tot,pct:qt?tot/qt:0,allRows:c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");return{mi,k,v:ov[k]!=null?ov[k]:(ms[k]!=null?ms[k]:(mi<c.mi&&r.kpi&&r.kpi.mSale&&+r.kpi.mSale[mi]||0))}})}}
+  const tot=rows.reduce((a,x)=>a+x.v,0);const qc=c.p!=="q"?bmCtx(c.ds,"q"):null;return{qc,qk:qc?bmCalc(id,r,qc):null,qt,tk,rows,tot,pct:qt?tot/qt:0,allRows:c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");return{mi,k,v:ov[k]!=null?ov[k]:(ms[k]!=null?ms[k]:(mi<c.mi&&r.kpi&&r.kpi.mSale&&+r.kpi.mSale[mi]||0))}})}}
 function bmMsg(id,c,k){const en=bmEn(id),t1=k.qt,t2=k.qt*1.25,r1=t1-k.tot,r2=t2-k.tot,L=[],Q=c.p==="q";
   if(en){const qn=Q?`the ${["first","second","third","final"][c.qi]} quarter of ${c.y}`:c.p==="m"?`${BM_ME[c.mi]} ${c.y}`:`${c.y}`;
     L.push(c.lastM&&c.d===1?`Today is the first day of the last month of ${qn}. This is crunch time 💪`:c.lastM?`${c.left} days left until the end of ${qn}. This is crunch time 💪`:`${c.left} days left until the end of ${qn}, and every day counts 💪`,"",`📊 *Your sales this ${BM_P[c.p].en} (excl. VAT):*`);
@@ -1577,10 +1577,13 @@ function bmMsg(id,c,k){const en=bmEn(id),t1=k.qt,t2=k.qt*1.25,r1=t1-k.tot,r2=t2-
     else L.push(`🥈 *One-month salary target (${bmF(t1)}):* *${bmF(r1)} SAR* to go, ${day(r1)}`,`🥇 *Two-month salary target (${bmF(t2)}):* *${bmF(r2)} SAR* to go, ${day(r2)}`,"",`The gap between the two bonuses is only ${bmF(t2-t1)} SAR, and an extra month's salary is within reach 💰`,end);
     return L.join("\n")}
     const tn=c.p==="m"?"Monthly target":"Annual target";
-    if(r2<=0)L.push(`🎯 *${tn} (${bmF(t1)}):* achieved 🎉`,`🏆 *125% of target (${bmF(t2)}):* achieved 🎉`,"","Outstanding work, you are one of the champions 🏆","Keep up the momentum 🚀");
-    else if(r1<=0)L.push(`🎯 *${tn} (${bmF(t1)}):* achieved 🎉`,`🏆 *125% of target (${bmF(t2)}):* *${bmF(r2)} SAR* to go, ${day(r2)}`,"",end);
-    else L.push(`🎯 *${tn} (${bmF(t1)}):* *${bmF(r1)} SAR* to go, ${day(r1)}`,`🏆 *125% of target (${bmF(t2)}):* *${bmF(r2)} SAR* to go, ${day(r2)}`,"",end);
-    return L.join("\n")}
+    L.push(r1<=0?`🎯 *${tn} (${bmF(t1)}):* achieved 🎉`:`🎯 *${tn} (${bmF(t1)}):* *${bmF(r1)} SAR* to go, ${day(r1)}`);
+    if(k.qk&&k.qk.qt){const qc=k.qc,qk=k.qk,a1=qk.qt-qk.tot,a2=qk.qt*1.25-qk.tot,qd=v=>`about *${bmF(v/qc.left)} SAR per day*`;
+      L.push("",`💰 *Quarter bonus (${["Q1","Q2","Q3","Q4"][qc.qi]} ${qc.y}): ${bmF(qk.tot)} SAR so far* (${Math.round(qk.pct*100)}%), ${qc.left} days left`);
+      if(a2<=0)L.push(`🥇 *Two-month salary target (${bmF(qk.qt*1.25)}):* achieved 🎉`);
+      else if(a1<=0)L.push(`🥈 *One-month salary target (${bmF(qk.qt)}):* achieved 🎉`,`🥇 *Two-month salary target (${bmF(qk.qt*1.25)}):* *${bmF(a2)} SAR* to go, ${qd(a2)}`);
+      else L.push(`🥈 *One-month salary target (${bmF(qk.qt)}):* *${bmF(a1)} SAR* to go, ${qd(a1)}`,`🥇 *Two-month salary target (${bmF(qk.qt*1.25)}):* *${bmF(a2)} SAR* to go, ${qd(a2)}`)}
+    L.push("",end);return L.join("\n")}
   const qn=Q?`الربع ${["الأول","الثاني","الثالث","الأخير"][c.qi]} لعام ${c.y}`:c.p==="m"?`شهر ${AR_MON[c.mi]} ${c.y}`:`سنة ${c.y}`;
   L.push(c.lastM&&c.d===1?`اليوم أول يوم في الشهر الأخير من ${qn}، وهذا وقت الحسم 💪`:c.lastM?`باقي ${c.left} يوم على نهاية ${qn}، وهذا وقت الحسم 💪`:`باقي ${c.left} يوم على نهاية ${qn}، وكل يوم يفرق 💪`,"",`📊 *مبيعاتك في ${BM_P[c.p].ar} (بدون ضريبة):*`);
   k.rows.forEach(x=>L.push(`${AR_MON[x.mi]}${x.part?" (حتى الآن)":""}: ${bmF(x.v)} ريال`));
@@ -1593,10 +1596,13 @@ function bmMsg(id,c,k){const en=bmEn(id),t1=k.qt,t2=k.qt*1.25,r1=t1-k.tot,r2=t2-
   else L.push(`🥈 *هدف راتب شهر (${bmF(t1)}):* باقي *${bmF(r1)} ريال*، ${day(r1)}`,`🥇 *هدف راتب شهرين (${bmF(t2)}):* باقي *${bmF(r2)} ريال*، ${day(r2)}`,"",`الفرق بين المكافأتين ${bmF(t2-t1)} ريال بس، وقدّامك راتب شهر إضافي 💰`,end);
   return L.join("\n")}
   const tn=BM_P[c.p].tAr;
-  if(r2<=0)L.push(`🎯 *${tn} (${bmF(t1)}):* حققته 🎉`,`🏆 *125% من الهدف (${bmF(t2)}):* حققته 🎉`,"","ما شاء الله عليك، أنت من الأبطال 🏆","كمّل بنفس القوة 🚀");
-  else if(r1<=0)L.push(`🎯 *${tn} (${bmF(t1)}):* حققته 🎉`,`🏆 *125% من الهدف (${bmF(t2)}):* باقي *${bmF(r2)} ريال*، ${day(r2)}`,"",end);
-  else L.push(`🎯 *${tn} (${bmF(t1)}):* باقي *${bmF(r1)} ريال*، ${day(r1)}`,`🏆 *125% من الهدف (${bmF(t2)}):* باقي *${bmF(r2)} ريال*، ${day(r2)}`,"",end);
-  return L.join("\n")}
+  L.push(r1<=0?`🎯 *${tn} (${bmF(t1)}):* حققته 🎉`:`🎯 *${tn} (${bmF(t1)}):* باقي *${bmF(r1)} ريال*، ${day(r1)}`);
+  if(k.qk&&k.qk.qt){const qc=k.qc,qk=k.qk,a1=qk.qt-qk.tot,a2=qk.qt*1.25-qk.tot,qd=v=>`يعني تقريباً *${bmF(v/qc.left)} ريال يومياً*`;
+    L.push("",`💰 *مكافأة الربع ${["الأول","الثاني","الثالث","الرابع"][qc.qi]}: وصلت ${bmF(qk.tot)} ريال* (${Math.round(qk.pct*100)}%)، وباقي ${qc.left} يوم على نهاية الربع`);
+    if(a2<=0)L.push(`🥇 *هدف راتب شهرين (${bmF(qk.qt*1.25)}):* حققته 🎉`);
+    else if(a1<=0)L.push(`🥈 *هدف راتب شهر (${bmF(qk.qt)}):* حققته 🎉`,`🥇 *هدف راتب شهرين (${bmF(qk.qt*1.25)}):* باقي *${bmF(a2)} ريال*، ${qd(a2)}`);
+    else L.push(`🥈 *هدف راتب شهر (${bmF(qk.qt)}):* باقي *${bmF(a1)} ريال*، ${qd(a1)}`,`🥇 *هدف راتب شهرين (${bmF(qk.qt*1.25)}):* باقي *${bmF(a2)} ريال*، ${qd(a2)}`)}
+  L.push("",end);return L.join("\n")}
 async function bmCopy(txt,b){const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent="✓ تم النسخ"}catch(e){b.textContent="انسخ يدوياً"}setTimeout(()=>b.textContent=o,1500)}
 function bmsgView(app,n){
   if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><h2>هذا القسم لمدير المبيعات فقط</h2></div>`;return}
