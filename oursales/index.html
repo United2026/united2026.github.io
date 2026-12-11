@@ -3156,9 +3156,12 @@ function rtView(app,n){
      <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}${RTY?";display:none":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
     app.querySelector("[data-rtm]").onclick=()=>go({t:"commap"});{const po=app.querySelector("[data-rtpo]");if(po)po.onclick=()=>{S.rtPO=!(S.rtPO||RTY);if(!S.rtPO)S.rtY=null;render()}}app.querySelectorAll("[data-rty]").forEach(b=>b.onclick=()=>{S.rtY=b.dataset.rty;if(b.dataset.rty===rtCurY())S.rtPO=false;if(b.dataset.rty!==rtCurY())loadRth();render()});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
     app.querySelectorAll("[data-rtb]").forEach(b=>b.onclick=()=>go({t:"rt",br:b.dataset.rtb}));return}
-  /* one-time draft monthly targets asked 2026-12-11: أحمد عوني 120,000 · شهاب الدين 100,000 — only for a rep with no target doc yet */
-  if(n.br==="RI"&&!RTY&&!S._aoSeed&&S.rtgt&&Object.keys(S.rtgt).length&&S.db){S._aoSeed=1;const y=rtCurY();const P=[[/(احمد|أحمد|ahmed)\s*(عون|owni|awni)/i,120000],[/shab|شهاب/i,100000]];
-    Promise.all(P.map(([rx,m])=>{const id=rtRiIds().find(i=>rx.test(R(i).name||""));if(!id||rtOf(id))return null;return S.db.doc("rtgt/"+id+"_"+y).set({rep:id,repName:R(id).name,br:"RI",y,m,status:"draft",at:nowIso(),by:S.uid,hist:[{at:nowIso(),by:S.uid,t:"هدف شهري "+fmtN(m)+" (مسودة)"}]})})).then(()=>render()).catch(()=>{S._aoSeed=0})}
+  /* draft monthly targets asked 2026-12-11: أحمد عوني 120,000 · شهاب الدين 100,000 — creates them, or corrects a draft that has the wrong figure */
+  if(n.br==="RI"&&!RTY&&!S._aoSeed&&S.rtgt&&Object.keys(S.rtgt).length&&S.db){S._aoSeed=1;const y=rtCurY();const AX=/(احمد|أحمد|ahmed)\s*(عون|owni|awni)/i,SX=/shab|شهاب/i;const rs=rtRiIds();
+    const aid=rs.find(i=>AX.test(R(i).name||""));const sid=rs.find(i=>i!==aid&&SX.test(R(i).name||"")&&!AX.test(R(i).name||""));
+    Promise.all([[aid,120000],[sid,100000]].map(([id,m])=>{if(!id)return null;const o=rtOf(id);if(o&&(o.status!=="draft"||+o.m===m))return null;
+      const h=((o&&Array.isArray(o.hist))?o.hist:[]).concat([{at:nowIso(),by:S.uid,t:"هدف شهري "+fmtN(m)+" (مسودة)"}]);
+      return S.db.doc("rtgt/"+id+"_"+y).set({rep:id,repName:R(id).name,br:"RI",y,m,status:"draft",at:nowIso(),by:S.uid,hist:h},{merge:true})})).then(()=>render()).catch(()=>{S._aoSeed=0})}
   const ids=rtReps([n.br]).filter(i=>rtR(i)).map(i=>{const m=+((rtOf(i)||{}).m)||0;return [i,m,rtTaken(i,m)]}).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).map(x=>x[0]);const E=S.opt.rte=S.opt.rte||{};
   const val=(i,f)=>E[i]&&E[i][f]!==undefined?E[i][f]:(rtOf(i)||{})[f];
   const X=S.opt.rtx=S.opt.rtx||{};
