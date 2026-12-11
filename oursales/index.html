@@ -1555,9 +1555,9 @@ const bmF=n=>Math.round(n).toLocaleString("en-US");
 const bmEn=id=>{const L=bmSt().lang;return L[id]!==undefined?L[id]==="en":BM_EN.includes(+id)};
 function bmCtx(ds){const [y,m,d]=ds.split("-").map(Number),mi=m-1,q0=mi-mi%3;
   const left=Math.round((Date.UTC(y,q0+3,0)-Date.UTC(y,mi,d))/864e5)+1;
-  return{y,mi,d,q0,qi:q0/3,left,lastM:mi===q0+2,months:[0,1,2].map(i=>q0+i).filter(x=>x<=mi)}}
+  return{ds,y,mi,d,q0,qi:q0/3,left,lastM:mi===q0+2,months:[0,1,2].map(i=>q0+i).filter(x=>x<=mi)}}
 function bmCalc(id,r,c){const ov=bmSt().ov[id]||{};const qt=ov.t!=null?ov.t:(r.perf&&r.perf.annualTarget)?r.perf.annualTarget/4:(BM_QT[+id]||0);
-  const ms={};Object.entries(r.dSale||{}).forEach(([k,v])=>{ms[k.slice(0,7)]=(ms[k.slice(0,7)]||0)+v});
+  const ms={};Object.entries(r.dSale||{}).forEach(([k,v])=>{if(k.slice(0,10)>c.ds)return;ms[k.slice(0,7)]=(ms[k.slice(0,7)]||0)+v});   // only sales up to the message date
   const rows=c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");const v=ov[k]!=null?ov[k]:(ms[k]||0);return{mi,k,v,part:mi===c.mi}}).filter(x=>!(x.part&&x.v===0));
   const tot=rows.reduce((a,x)=>a+x.v,0);return{qt,rows,tot,pct:qt?tot/qt:0,allRows:c.months.map(mi=>{const k=c.y+"-"+String(mi+1).padStart(2,"0");return{mi,k,v:ov[k]!=null?ov[k]:(ms[k]||0)}})}}
 function bmMsg(id,c,k){const en=bmEn(id),t1=k.qt,t2=k.qt*1.25,r1=t1-k.tot,r2=t2-k.tot,L=[];
