@@ -3045,7 +3045,10 @@ if(typeof window!=="undefined")window.addEventListener("resize",()=>rtFit());
 const RT_BASE="https://oursales-sak2.onrender.com/rtgt.html?t=";
 const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA"];
 const RT_RI=["1858","1859","2706","2799","2807","2702"];
-const rtReps=bs=>{const h=rtHy();if(h)return h.reps.filter(r=>bs.includes(r.br)).map(r=>r.id);return bs.flatMap(b=>b==="RI"?RT_RI.filter(i=>rtR(i)):repsOfBranches([b]))};
+const rtReps=bs=>{const h=rtHy();if(h)return h.reps.filter(r=>bs.includes(r.br)).map(r=>r.id);return bs.flatMap(b=>b==="RI"?rtRiIds():repsOfBranches([b]))};
+/* Riyadh commissions: the fixed list + أحمد عوني and شهاب الدين (added 2026-12-11), found by name so their Odoo ids need not be hard-coded */
+const RT_RI_NM=[/shab|شهاب/i,/(احمد|أحمد|ahmed)\s*(عون|owni|awni)/i];
+const rtRiIds=()=>{const ids=RT_RI.filter(i=>rtR(i));Object.keys((S.D&&S.D.reps)||{}).forEach(i=>{const r=R(i);if(r&&!ids.includes(i)&&RT_RI_NM.some(x=>x.test(r.name||"")))ids.push(i)});return ids};
 const RT_ST={draft:["مسودة — ما اعتمدت","s-done"],approved:["معتمد — جاهز للإرسال","s-warn"],sent:["أُرسل للمندوب — بانتظار موافقته","s-warn"],accepted:["✅ تم الموافقة","s-ok"],declined:["❌ المندوب ما وافق","s-bad"]};
 let RTY=null;const rtCurY=()=>(S.D.asof||todayR()).slice(0,4);
 const rtYear=()=>RTY||rtCurY();
