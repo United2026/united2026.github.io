@@ -2120,10 +2120,19 @@ function pwProdHtml(){const m=S.opt.pmode||"";
   if(m==="uc")return sw+ucPicker(true);return sw+pwCatHtml()}
 const CATALOGS=[["⚡","لوحات التوزيع — Panel Boards 2026","DBs & MDBs — لوحات MDB وSMDB وDB ومراكز الأحمال","cat/panel-boards-2026-en.pdf?v=5","cat/panel-boards-2026-ar.pdf?v=5","30 صفحة"],
   ["🌀","مراوح الشفط — Exhaust Fans 2026","مراوح الشفط والتهوية والستائر الهوائية والمضخات","cat/exhaust-fans-2026-en.pdf?v=5","cat/exhaust-fans-2026-ar.pdf?v=5","131 صفحة"]];
-function pwCatHtml(){const btn=(href,lab,fn)=>`<a class="btn sm" href="${href}" target="_blank" rel="noopener">👁️ ${lab}</a><a class="btn sm" href="${href}" download="${fn}">⬇️ تنزيل</a>`;
+/* catalog → WhatsApp: on phones share the PDF file itself; elsewhere open WhatsApp with the link */
+window._catF=window._catF||{};
+window.catWa=async el=>{const h=el.dataset.h,fn=el.dataset.fn,t=el.dataset.t,url=new URL(h,location.href).href;
+  const wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(t+"\n"+url),"_blank");
+  const probe=new File([new Blob(["x"],{type:"application/pdf"})],"a.pdf",{type:"application/pdf"});
+  if(!(navigator.canShare&&navigator.share&&navigator.canShare({files:[probe]})))return wa();
+  const go=async f=>{try{await navigator.share({files:[f],title:t,text:t});el.textContent="📲 واتساب"}catch(e){if(e&&e.name==="AbortError"){el.textContent="📲 واتساب";return}if(e&&e.name==="NotAllowedError"){el.textContent="📲 جاهز — اضغط للإرسال";return}wa()}};
+  if(window._catF[h])return go(window._catF[h]);
+  el.textContent="⏳ جاري التجهيز…";try{const b=await(await fetch(h)).blob();window._catF[h]=new File([b],fn,{type:"application/pdf"});go(window._catF[h])}catch(e){el.textContent="📲 واتساب";wa()}};
+function pwCatHtml(){const btn=(href,lab,fn,t)=>`<a class="btn sm" href="${href}" target="_blank" rel="noopener">👁️ ${lab}</a><a class="btn sm" href="${href}" download="${fn}">⬇️ تنزيل</a><button type="button" class="btn sm" style="background:#25D366;color:#fff;border-color:#25D366" data-h="${href}" data-fn="${fn}" data-t="${esc(t)}" onclick="catWa(this)">📲 واتساب</button>`;
   return `<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${CATALOGS.map(([ic,t,d,en,ar,pg])=>`<div class="card" style="margin:0"><div class="row" style="align-items:center"><span style="font-size:38px">${ic}</span><div><b style="font-size:17px">${t}</b><div class="small muted">${d} · ${pg}</div></div></div>
-   <div class="row" style="margin-top:8px"><b style="min-width:70px">English</b>${btn(en,"فتح",en.split("/").pop().split("?")[0])}</div>
-   <div class="row"><b style="min-width:70px">عربي</b>${btn(ar,"فتح",ar.split("/").pop().split("?")[0])}</div></div>`).join("")}</div>`}
+   <div class="row" style="margin-top:8px"><b style="min-width:70px">English</b>${btn(en,"فتح",en.split("/").pop().split("?")[0],t.split(" — ").pop()+" — United Electrical Supplies Factory")}</div>
+   <div class="row"><b style="min-width:70px">عربي</b>${btn(ar,"فتح",ar.split("/").pop().split("?")[0],"كتالوج "+t.split(" — ")[0]+" — المصنع المتحد للمستلزمات الكهربائية")}</div></div>`).join("")}</div>`}
 function prodDialog(p){const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";const cats=[...new Set(colList("pprod").map(x=>x.cat).filter(Boolean))];
   d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">${p.id?"تعديل منتج":"منتج جديد"}</h2>
    <label class="f">الكود<input name="code" value="${esc(p.code||"")}" required dir="ltr"></label><label class="f">الوصف<input name="desc" value="${esc(p.desc||"")}" required></label>
