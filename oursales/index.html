@@ -371,7 +371,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
-  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});
+  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("comm").onSnapshot(s=>{S.comm={};s.docs.forEach(d=>S.comm[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{commPurge()}catch(e){}},1500)},()=>{});
   db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -1369,7 +1369,7 @@ function kpiRow(k,ids,extra=""){
    ${sc!=null?`<div ${ck("score",sc>=60?"ok":sc<40?"bad":"")}><span>${kdScopeName(ids)==="الشركة"?"تقييم الشركة":"تقييم الأداء"} ▸</span><b>${sc}/100</b><small>${esc(scoreRating(sc))} · اضغط لتقييم ${new Set(ids.map(brOf)).size>1?"الفروع":"المناديب"}</small></div>`:""}
    <div ${ck("msale")}><span>صافي مبيعات الشهر${mgr?" ▸":""}</span><b>${fmt(k.mtdSale)}</b><small>بعد المرتجعات، بدون ضريبة · من ${fd(S.D.asof.slice(0,8)+"01")}</small></div>
    <div ${ck("mcol")}><span>تحصيل الشهر${mgr?" ▸":""}</span><b>${fmt(k.mtdCol)}</b></div>
-   <div ${ck("ysale")}><span>صافي مبيعات السنة${mgr?" ▸":""}</span><b>${fmt(k.ytdSale)}</b><small>نمو ${growth==null?"—":`<span class="${growth<0?"neg":""}">${pct(growth)}</span>`} عن نفس الفترة</small></div>
+   <div ${ck("ysale")}><span>صافي مبيعات السنة${mgr?" ▸":""}</span><b>${fmt(k.ytdSale)}</b><small>نمو ${growth==null?"—":`<span class="${growth<0?"neg":""}">${pct(growth)}</span>`} عن نفس الفترة</small>${mgr&&kdScopeName(ids)==="الشركة"&&typeof expoSum==="function"&&expoSum(String(S.D.asof).slice(0,4))?`<small>🚢 + الصادرات ${fmt(expoSum(String(S.D.asof).slice(0,4)))} = <b>${fmt(k.ytdSale+expoSum(String(S.D.asof).slice(0,4)))}</b></small>`:""}</div>
    <div ${ck("ycol")}><span>صافي التحصيل للسنة${mgr?" ▸":""}</span><b>${fmt(k.ytdCol)}</b></div>
    <div ${ck("debt")}><span>المديونية${mgr?" ▸":""}</span><b>${fmt(k.debt)}</b><small>أكثر من 90 يوم: ${fmt(old)} (${pct(k.debt?old/k.debt:0)})</small></div>
    <div ${ck("elec")}><span>الكهربائيين${mgr?" ▸":""}</span><b>${fmt(ec.all)}</b><small>تمت متابعة ${ec.month} هذا الشهر</small></div>${extra}</div>`;
@@ -1440,7 +1440,7 @@ function kdDialog(kind,ids,br){
     rows=`<table><thead><tr><th>الفرع</th><th class="n">المناديب</th><th class="n">${isScore?"التقييم /100":title}</th>${isScore?"<th>التصنيف</th>":kind==="debt"?'<th class="n">أكثر من 90 يوم</th><th class="n">النسبة</th><th class="n">أكثر من 150 يوم</th><th class="n">النسبة</th>':'<th class="n">النسبة</th>'}<th></th></tr></thead><tbody>
       ${B.map(x=>`<tr data-kdb="${x.b}" style="cursor:pointer"><td><b>${esc(brLabel(x.b))}</b> <span class="small muted">◂ المناديب</span></td><td class="n">${x.n}</td><td class="n"><b>${isScore?(x.v??"—"):fmt(x.v)}</b></td>${isScore?`<td><span class="pill ${RPILL[scoreRating(x.v||0)]}">${scoreRating(x.v||0)}</span></td>`:kind==="debt"?`<td class="n">${fmt(x.old)}</td><td class="n">${pct(x.v?x.old/x.v:0)}</td><td class="n">${fmt(x.o150)}</td><td class="n">${pct(x.v?x.o150/x.v:0)}</td>`:`<td class="n">${pct(tot?x.v/tot:0)}</td>`}<td style="width:22%">${bar(Math.abs(x.v||0),isScore?100:mx,isScore?scCol(x.v||0):null)}</td></tr>`).join("")}
       ${hasExt?`<tr><td><b>المبيعات الخارجية</b> <span class="small muted">يدوي بالشهر</span>${extList?`<div class="small muted">${extList}</div>`:""}</td><td class="n">—</td><td class="n"><b>${fmt(extV)}</b><div style="margin-top:4px">${extForm}</div></td><td class="n">${pct(tot?extV/tot:0)}</td><td style="width:22%">${bar(extV,mx)}</td></tr>`:""}
-      ${isScore?"":`<tr class="tot"><td>الإجمالي</td><td class="n">${ids.length}</td><td class="n">${fmt(tot)}</td>${kind==="debt"?`<td class="n">${fmt(sum(B.map(x=>x.old)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.old))/tot:0)}</td><td class="n">${fmt(sum(B.map(x=>x.o150)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.o150))/tot:0)}</td>`:'<td class="n">100%</td>'}<td></td></tr>`}</tbody></table>`}
+      ${isScore?"":`<tr class="tot"><td>الإجمالي</td><td class="n">${ids.length}</td><td class="n">${fmt(tot)}</td>${kind==="debt"?`<td class="n">${fmt(sum(B.map(x=>x.old)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.old))/tot:0)}</td><td class="n">${fmt(sum(B.map(x=>x.o150)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.o150))/tot:0)}</td>`:'<td class="n">100%</td>'}<td></td></tr>`}${kind==="ysale"&&myRole()==="sales_mgr"&&kdScopeName(ids)==="الشركة"&&typeof expoSum==="function"&&expoSum(String(S.D.asof).slice(0,4))?(()=>{const ex=expoSum(String(S.D.asof).slice(0,4));return `<tr data-go="exports" style="cursor:pointer"><td><b>🚢 الصادرات (تسجيل يدوي)</b> <span class="small muted">◂ التفاصيل</span></td><td class="n">—</td><td class="n"><b>${fmt(ex)}</b></td><td class="n">—</td><td></td></tr><tr class="tot"><td>الإجمالي مع الصادرات</td><td class="n">${ids.length}</td><td class="n">${fmt(tot+ex)}</td><td></td><td></td></tr>`})():""}</tbody></table>`}
   else{const RS=L.slice().sort((a,b)=>val(b)-val(a));const mx=Math.max(1,...RS.map(i=>Math.abs(val(i))));
     rows=`<table><thead><tr><th>المندوب</th><th class="n">${isScore?"التقييم /100":title}</th>${isScore?"<th>التصنيف</th>":kind==="debt"?'<th class="n">أكثر من 90 يوم</th><th class="n">النسبة</th><th class="n">أكثر من 150 يوم</th><th class="n">النسبة</th>':'<th class="n">النسبة</th>'}<th></th></tr></thead><tbody>
       ${RS.map(i=>{const v=val(i);const o=sum(R(i).kpi.b8.slice(2)),o5=sum(R(i).kpi.b8.slice(4));return `<tr data-kdr="${i}" style="cursor:pointer"><td><b>${esc(R(i).name)}</b>${kb(i)!==brOf(i)?` <span class="small muted">(${esc(brLabel(brOf(i)))})</span>`:""} <span class="small muted">◂ صفحته</span></td><td class="n"><b>${isScore?v:fmt(v)}</b></td>${isScore?`<td><span class="pill ${RPILL[R(i).perf.rating]||""}">${esc(R(i).perf.rating||"")}</span></td>`:kind==="debt"?`<td class="n">${fmt(o)}</td><td class="n">${pct(v?o/v:0)}</td><td class="n">${fmt(o5)}</td><td class="n">${pct(v?o5/v:0)}</td>`:`<td class="n">${pct(tot?v/tot:0)}</td>`}<td style="width:24%">${bar(Math.abs(v),isScore?100:mx,isScore?scCol(v):null)}</td></tr>`}).join("")}
@@ -1473,7 +1473,7 @@ function kdDialog(kind,ids,br){
     if(!S.db||S.offline)toast("الحفظ يحتاج اتصال");else try{await S.db.doc("extsale/"+extY).set(S.extsale[extY])}catch(e){toast("ما انحفظ")}d.close();kdDialog(kind,ids,br)};
   d.querySelectorAll("[data-extm]").forEach(el=>el.onchange=()=>extSave(el.dataset.extm,el.value));
   const kes=d.querySelector("#kdExtS");if(kes)kes.onclick=()=>{const a=d.querySelector("#kdExtA").value;if(a==="")return toast("اكتب المبلغ");extSave(d.querySelector("#kdExtM").value,a)};const kbt=d.querySelector("#kdBoth");if(kbt)kbt.onclick=()=>{S.opt.kdBoth=!S.opt.kdBoth;d.close();kdDialog(kind,ids,br)};const km=d.querySelector("#kdMon");if(km)km.onclick=()=>{S.opt.kdMon=!S.opt.kdMon;d.close();kdDialog(kind,ids,br)};const bk=d.querySelector("#kdBack");if(bk)bk.onclick=()=>{d.close();kdDialog(kind,ids)};
-  d.querySelectorAll("[data-kdb]").forEach(r=>r.onclick=()=>{d.close();kdDialog(kind,ids,r.dataset.kdb)});
+  d.querySelectorAll("[data-kdb]").forEach(r=>r.onclick=()=>{d.close();kdDialog(kind,ids,r.dataset.kdb)});d.querySelectorAll("tr[data-go]").forEach(r=>r.onclick=()=>{d.close();go({t:r.dataset.go})});
   d.querySelectorAll("[data-mgx]").forEach(c=>c.onclick=()=>{const [a,k]=c.dataset.mgx.split("|");const m=(S._mgrL||[]).find(z=>z.a===a);if(m)alert(m.n+" — "+MGR_W.find(z=>z[0]===k)[1]+"\n"+m.X[k])});
   d.querySelectorAll("[data-kdm]").forEach(r=>r.onclick=()=>{d.close();const bs=r.dataset.kdm.split(",");kdDialog(kind,ids.filter(i=>bs.includes(kb(i))),bs.length===1?bs[0]:undefined)});
   d.querySelectorAll("[data-kdr]").forEach(r=>r.onclick=()=>{d.close();go({t:"rep",id:r.dataset.kdr})});
@@ -1552,7 +1552,7 @@ function mainMenuView(app){
     ${BIG("sales","📊","متابعة المبيعات","المديرات والفروع والمناديب والتقارير")}
     ${BIG("projects","🏗️","المشاريع","المشاريع وعروض الأسعار وتقاريرها")}
     ${BIG("forecast","📈","فوركاستنج","التوقع والفعلي ونسبة التحقق لكل سنة")}
-    ${BIG("exports","🚢","الصادرات","قريباً",1)}
+    ${BIG("exports","🚢","الصادرات","مبيعات اليمن والخارج — تسجيل يدوي")}
     ${myRole()==="sales_mgr"?BIG("mz","⚖️","ميزان المتحد","مبيعات وتكاليف ومصاريف الفروع والربح"):""}
     ${myRole()==="sales_mgr"?BIG("bmsg","📨","الرسائل الجماعية المؤقتة","رسائل جاهزة للمناديب بالواتساب"):""}
    </div></div>`;
@@ -1666,7 +1666,46 @@ function bmsgView(app,n){
   app.querySelectorAll("[data-bmc]").forEach(b=>b.onclick=()=>{const i=b.dataset.bmc;bmCopy(bmMsg(i,c,bmCalc(i,S.D.reps[i],c)),b)});
   app.querySelector("#bmall").onclick=e=>bmCopy(vis.filter(([id])=>!st.skip[id]).map(([id,r])=>`— ${r.name} —\n`+bmMsg(id,c,bmCalc(id,r,c))).join("\n\n"),e.currentTarget);
 }
-function exportsView(app){app.innerHTML=`<div class="card empty"><span style="font-size:44px">🚢</span><h2>الصادرات</h2><p>هذا القسم يتجهّز — بيضاف لما يوصل جدول الصادرات.</p></div>`}
+/* ----- exports (sales manager only): external sales entered by hand — kept in the app's own database (collection expo),
+   so the daily Odoo refresh never touches them; shown on the company's year-sales card and table ----- */
+const EXPO_C=["اليمن","العراق","الأردن","سلطنة عمان","السودان","أخرى"];
+const expoList=y=>Object.values(S.expo||{}).filter(e=>!e.del&&(!y||String(e.d||"").slice(0,4)===String(y))).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+const expoSum=(y,upto)=>sum(expoList(y).filter(e=>!upto||String(e.d)<=upto).map(e=>+e.amt||0));
+function exportsView(app){
+  const cy=String(S.D&&S.D.asof||todayR()).slice(0,4);const yrs=[...new Set([cy,...Object.values(S.expo||{}).filter(e=>!e.del).map(e=>String(e.d||"").slice(0,4))])].filter(Boolean).sort().reverse();
+  const y=S._expoY&&yrs.includes(S._expoY)?S._expoY:cy;const L=expoList(y);const ed=S._expoEd?(S.expo||{})[S._expoEd]:null;
+  const byC={},byM=Array(12).fill(0);L.forEach(e=>{byC[e.c||"أخرى"]=(byC[e.c||"أخرى"]||0)+(+e.amt||0);byM[+String(e.d).slice(5,7)-1]+=(+e.amt||0)});
+  const MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];const tot=sum(L.map(e=>+e.amt||0));
+  app.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🚢 الصادرات — مبيعات خارج المملكة</h2>
+   <p class="small muted" style="margin:0 0 10px">تُسجَّل يدوياً وتُحفظ في التطبيق نفسه، فما تتغير ولا تنمسح مع تحديث البيانات اليومي. تظهر في «صافي مبيعات السنة» للشركة.</p>
+   <div class="card" style="margin:0 0 12px;background:var(--bg2,transparent)"><b>${ed?"✏️ تعديل سطر":"➕ تسجيل مبيعات خارجية"}</b>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">
+     <label class="small">التاريخ<input type="date" id="exD" value="${esc(ed?ed.d:todayR())}" style="width:100%"></label>
+     <label class="small">الدولة<select id="exC" style="width:100%">${EXPO_C.map(c=>`<option ${(ed?ed.c:"اليمن")===c?"selected":""}>${c}</option>`).join("")}${ed&&!EXPO_C.includes(ed.c)?`<option selected>${esc(ed.c)}</option>`:""}</select></label>
+     <label class="small">العميل<input id="exN" value="${esc(ed?ed.n||"":"")}" placeholder="اسم العميل" style="width:100%"></label>
+     <label class="small">المبلغ (ريال، صافي بدون ضريبة)<input id="exA" type="number" inputmode="decimal" step="any" value="${ed?esc(String(ed.amt)):""}" style="width:100%;text-align:center"></label>
+     <label class="small" style="grid-column:1/-1">ملاحظة<input id="exT" value="${esc(ed?ed.t||"":"")}" placeholder="رقم الفاتورة، الشحنة، أي ملاحظة" style="width:100%"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:center"><button class="btn primary" id="exSave">💾 حفظ</button>${ed?`<button class="btn" id="exCancel">إلغاء التعديل</button>`:""}</div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${yrs.map(v=>`<button class="btn sm ${v===y?"primary":""}" data-exy="${v}">${v}</button>`).join("")}</div>
+   <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>إجمالي الصادرات ${y}</span><b>${fmt(tot)}</b><small>${L.length} سطر</small></div>
+    ${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="kpi"><span>${esc(c)}</span><b>${fmt(v)}</b><small>${tot?pct(v/tot):""}</small></div>`).join("")}</div>
+   ${tot?`<div class="tbl" style="margin-bottom:10px"><table><thead><tr>${MN.map((m,i)=>byM[i]?`<th class="n">${m}</th>`:"").join("")}<th class="n">الإجمالي</th></tr></thead><tbody><tr>${byM.map(v=>v?`<td class="n">${fmt(v)}</td>`:"").join("")}<td class="n"><b>${fmt(tot)}</b></td></tr></tbody></table></div>`:""}
+   <div class="tbl"><table><thead><tr><th class="n">التاريخ</th><th class="n">الدولة</th><th class="n">العميل</th><th class="n">المبلغ</th><th class="n">ملاحظة</th><th class="n"></th></tr></thead><tbody>
+    ${L.length?L.map(e=>`<tr><td class="n">${fd(e.d)}</td><td class="n">${esc(e.c||"")}</td><td class="n">${esc(e.n||"")}</td><td class="n"><b>${fmt(+e.amt||0)}</b></td><td class="n small">${esc(e.t||"")}</td><td class="n" style="white-space:nowrap"><button class="btn sm" data-exe="${e.id}">✏️</button> <button class="btn sm" data-exx="${e.id}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="6" class="n muted">ما فيه صادرات مسجلة في ${y}</td></tr>`}
+    ${L.length?`<tr class="tot"><td class="n" colspan="3">الإجمالي</td><td class="n">${fmt(tot)}</td><td colspan="2"></td></tr>`:""}</tbody></table></div></div>`;
+  const q=x=>app.querySelector(x);
+  q("#exSave").onclick=async()=>{const d=q("#exD").value,c=q("#exC").value,n=q("#exN").value.trim(),amt=+q("#exA").value,t=q("#exT").value.trim();
+    if(!d||!amt){toast("اكتب التاريخ والمبلغ");return}
+    const id=ed?ed.id:newId("ex");const o={d,c,n,amt,t,by:S.uid,at:nowIso()};if(!ed){o.cAt=o.at;o.cBy=S.uid}
+    try{await S.db.doc("expo/"+id).set(o,{merge:true});S._expoEd=null;S._expoY=d.slice(0,4);toast("تم الحفظ ✅");render()}catch(e){toast("ما انحفظ — حاول مرة ثانية")}};
+  if(q("#exCancel"))q("#exCancel").onclick=()=>{S._expoEd=null;render()};
+  app.querySelectorAll("[data-exy]").forEach(b=>b.onclick=()=>{S._expoY=b.dataset.exy;render()});
+  app.querySelectorAll("[data-exe]").forEach(b=>b.onclick=()=>{S._expoEd=b.dataset.exe;render();window.scrollTo(0,0)});
+  app.querySelectorAll("[data-exx]").forEach(b=>b.onclick=async()=>{const e=(S.expo||{})[b.dataset.exx];if(!e)return;
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="تأكيد الحذف؟";return}
+    try{await S.db.doc("expo/"+e.id).set({del:1,delAt:nowIso(),delBy:S.uid},{merge:true});toast("تم الحذف");render()}catch(x){toast("ما انحذف")}});
+}
 
 /* ----- projects: the four stages of the projects chart ----- */
 const P_STATUS=[["s1","١ التحقيق","s-info"],["s2","٢ التقييم","s-info"],["s3","٣ المتابعة","s-warn"],["won","٤ فزنا بالمشروع","s-ok"],["lost","٤ ما فزنا","s-bad"],["left","متروك (تقييم سيء)","s-done"]];
