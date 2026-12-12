@@ -366,6 +366,7 @@ async function boot(){
   db.collection("tgt").onSnapshot(s=>{S.tgt={};s.docs.forEach(d=>S.tgt[d.id]=d.data());bgr()},()=>{});
   db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());bgr()},()=>{});
+  db.collection("extsale").onSnapshot(s=>{S.extsale={};s.docs.forEach(d=>S.extsale[d.id]=d.data());bgr()},()=>{});
   db.collection("msal").onSnapshot(s=>{S.msal={};s.docs.forEach(d=>S.msal[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -1422,14 +1423,23 @@ function kdDialog(kind,ids,br){
   const bsAll=KD_ORDER.filter(b=>ids.some(i=>kb(i)===b)).concat([...new Set(ids.map(kb))].filter(b=>!KD_ORDER.includes(b)));
   if(!br&&bsAll.length===1)br=bsAll[0];
   const [title,val]=KD[kind];const L=br?ids.filter(i=>kb(i)===br):ids;const scope=br?brLabel(br):kdScopeName(ids);
-  const isScore=kind==="score";const tot=isScore?grpScore(L):sum(L.map(val));
+  const isScore=kind==="score";
+  /* «المبيعات الخارجية»: typed by the sales manager per month, company level only, added to the year's net sales (db extsale/<year> = {m:{"1":amt,…}}) */
+  const extY=String(S.D.asof||todayR()).slice(0,4),extNm=+String(S.D.asof||todayR()).slice(5,7),hasExt=kind==="ysale"&&!br&&scope==="الشركة"&&myRole()==="sales_mgr";
+  const extM=hasExt?(((S.extsale||{})[extY]||{}).m||{}):{},extV=hasExt?sum(Object.values(extM).map(v=>+v||0)):0;
+  const EXT_MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const extIn=m=>`<input type="number" inputmode="decimal" data-extm="${m}" value="${+extM[m]||""}" placeholder="—" style="width:100%;min-width:80px;text-align:center;font-weight:700">`;
+  const extForm=`<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><select id="kdExtM" style="text-align:center">${EXT_MN.slice(0,extNm).map((n,j)=>`<option value="${j+1}" ${j+1===extNm?"selected":""}>${n}</option>`).join("")}</select><input type="number" inputmode="decimal" id="kdExtA" placeholder="المبلغ" style="width:120px;text-align:center;font-weight:700"><button class="btn sm pri" id="kdExtS">حفظ</button></div>`;
+  const extList=Object.keys(extM).filter(m=>+extM[m]).sort((a,b)=>a-b).map(m=>`${EXT_MN[m-1]}: ${fmt(+extM[m])}`).join(" · ");
+  const tot=isScore?grpScore(L):sum(L.map(val))+extV;
   const bar=(v,m,col)=>`<div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:80px"><i style="display:block;height:100%;width:${m?Math.max(0,Math.min(100,v/m*100)):0}%;background:${col||"var(--accent)"}"></i></div>`;
   const scCol=s=>s>=60?"#2E8B57":s>=40?"#E0A100":"#C0392B";
   let rows;
   if(!br){const B=bsAll.map(b=>{const bi=ids.filter(i=>kb(i)===b);return {b,n:bi.length,v:isScore?grpScore(bi):sum(bi.map(val)),old:kind==="debt"?sum(bi.map(i=>sum(R(i).kpi.b8.slice(2)))):0,o150:kind==="debt"?sum(bi.map(i=>sum(R(i).kpi.b8.slice(4)))):0}}).sort((a,b)=>(b.v||0)-(a.v||0));
-    const mx=Math.max(1,...B.map(x=>Math.abs(x.v||0)));
+    const mx=Math.max(1,extV,...B.map(x=>Math.abs(x.v||0)));
     rows=`<table><thead><tr><th>الفرع</th><th class="n">المناديب</th><th class="n">${isScore?"التقييم /100":title}</th>${isScore?"<th>التصنيف</th>":kind==="debt"?'<th class="n">أكثر من 90 يوم</th><th class="n">النسبة</th><th class="n">أكثر من 150 يوم</th><th class="n">النسبة</th>':'<th class="n">النسبة</th>'}<th></th></tr></thead><tbody>
       ${B.map(x=>`<tr data-kdb="${x.b}" style="cursor:pointer"><td><b>${esc(brLabel(x.b))}</b> <span class="small muted">◂ المناديب</span></td><td class="n">${x.n}</td><td class="n"><b>${isScore?(x.v??"—"):fmt(x.v)}</b></td>${isScore?`<td><span class="pill ${RPILL[scoreRating(x.v||0)]}">${scoreRating(x.v||0)}</span></td>`:kind==="debt"?`<td class="n">${fmt(x.old)}</td><td class="n">${pct(x.v?x.old/x.v:0)}</td><td class="n">${fmt(x.o150)}</td><td class="n">${pct(x.v?x.o150/x.v:0)}</td>`:`<td class="n">${pct(tot?x.v/tot:0)}</td>`}<td style="width:22%">${bar(Math.abs(x.v||0),isScore?100:mx,isScore?scCol(x.v||0):null)}</td></tr>`).join("")}
+      ${hasExt?`<tr><td><b>المبيعات الخارجية</b> <span class="small muted">يدوي بالشهر</span>${extList?`<div class="small muted">${extList}</div>`:""}</td><td class="n">—</td><td class="n"><b>${fmt(extV)}</b><div style="margin-top:4px">${extForm}</div></td><td class="n">${pct(tot?extV/tot:0)}</td><td style="width:22%">${bar(extV,mx)}</td></tr>`:""}
       ${isScore?"":`<tr class="tot"><td>الإجمالي</td><td class="n">${ids.length}</td><td class="n">${fmt(tot)}</td>${kind==="debt"?`<td class="n">${fmt(sum(B.map(x=>x.old)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.old))/tot:0)}</td><td class="n">${fmt(sum(B.map(x=>x.o150)))}</td><td class="n">${pct(tot?sum(B.map(x=>x.o150))/tot:0)}</td>`:'<td class="n">100%</td>'}<td></td></tr>`}</tbody></table>`}
   else{const RS=L.slice().sort((a,b)=>val(b)-val(a));const mx=Math.max(1,...RS.map(i=>Math.abs(val(i))));
     rows=`<table><thead><tr><th>المندوب</th><th class="n">${isScore?"التقييم /100":title}</th>${isScore?"<th>التصنيف</th>":kind==="debt"?'<th class="n">أكثر من 90 يوم</th><th class="n">النسبة</th><th class="n">أكثر من 150 يوم</th><th class="n">النسبة</th>':'<th class="n">النسبة</th>'}<th></th></tr></thead><tbody>
@@ -1442,11 +1452,12 @@ function kdDialog(kind,ids,br){
     const add=(A,B)=>B.forEach((v,j)=>A[j]=(A[j]||0)+v);
     const mk=(bi,o)=>{const S1=[],C1=[];bi.forEach(i=>{add(S1,sOf(i));add(C1,cOf(i))});return {...o,s:S1,c:C1,ts:sum(S1),tc:sum(C1)}};
     const grp=br?L.map(i=>mk([i],{lbl:`<b>${esc(R(i).name)}</b> <span class="small muted">◂ صفحته</span>`,attr:`data-kdr="${i}"`})):bsAll.map(b=>mk(ids.filter(i=>kb(i)===b),{lbl:`<b>${esc(brLabel(b))}</b> <span class="small muted">◂ المناديب</span>`,attr:`data-kdb="${b}"`}));
-    const key=kind==="ycol"&&!both?"tc":"ts";grp.sort((a,b)=>b[key]-a[key]);const T=mk([],{});grp.forEach(g=>{add(T.s,g.s);add(T.c,g.c)});T.ts=sum(T.s);T.tc=sum(T.c);
+    const key=kind==="ycol"&&!both?"tc":"ts";grp.sort((a,b)=>b[key]-a[key]);const T=mk([],{});grp.forEach(g=>{add(T.s,g.s);add(T.c,g.c)});if(hasExt){if(byM)add(T.s,Array.from({length:nm},(_,j)=>+extM[j+1]||0));T.ts=sum(T.s)+(byM?0:extV)}else T.ts=sum(T.s);T.tc=sum(T.c);
     const cell=(sv,cv,bold)=>both?`<td class="n" style="line-height:1.35">${bold?"<b>":""}<div>${sv?fmt(sv):"—"}</div><div style="color:#2E8B57">${cv?fmt(cv):"—"}</div>${bold?"</b>":""}</td>`:`<td class="n">${bold?"<b>":""}${(kind==="ycol"?cv:sv)?fmt(kind==="ycol"?cv:sv):"—"}${bold?"</b>":""}</td>`;
     const row=g=>`${byM?g.s.map((v,j)=>cell(v,g.c[j])).join(""):""}${cell(g.ts,g.tc,1)}`;
     rows=`${both?'<p class="small" style="margin:0 0 6px">فوق: <b>البيع</b> · تحت: <b style="color:#2E8B57">التحصيل</b></p>':""}<table style="font-size:13px"><thead><tr><th>${br?"المندوب":"الفرع"}</th>${MN.map(m=>`<th class="n">${m}</th>`).join("")}<th class="n">${byM?"الإجمالي":"السنة"}</th></tr></thead><tbody>
       ${grp.map(g=>`<tr ${g.attr} style="cursor:pointer"><td style="white-space:nowrap">${g.lbl}</td>${row(g)}</tr>`).join("")}
+      ${hasExt?`<tr><td style="white-space:nowrap"><b>المبيعات الخارجية</b> <span class="small muted">يدوي</span></td>${MN.map((_,j)=>`<td class="n">${extIn(j+1)}</td>`).join("")}<td class="n"><b>${fmt(extV)}</b>${byM?"":`<div style="margin-top:4px">${extForm}</div>`}${both?'<div style="color:#2E8B57">—</div>':""}</td></tr>`:""}
       <tr class="tot"><td>الإجمالي</td>${row(T)}</tr></tbody></table>`}
   const b8=[0,1,2,3,4,5,6,7].map(j=>sum(L.map(i=>R(i).kpi.b8[j])));
   const d=document.createElement("dialog");d.id="kdDlg";d.style.cssText="max-width:980px;width:calc(100% - 20px)";
@@ -1457,7 +1468,11 @@ function kdDialog(kind,ids,br){
     <div class="card" style="margin:0"><div class="tbl">${rows}</div></div>
     <p class="small muted" style="margin:0">${isScore?"تقييم المندوب من 100 (تحقيق الهدف 20، نسبة التحصيل 25، جودة الديون 20، تنوع بيع الأصناف 15، جودة العملاء 10، انتظام البيع 10). تقييم الفرع والشركة = متوسط تقييم المناديب موزون بمبيعات السنة.":"اضغط على الفرع لعرض مناديبه، وعلى المندوب لفتح صفحته."} البيانات حتى ${fd(S.D.asof)}.</p></div>`;
   document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
-  d.querySelector("#kdX").onclick=()=>d.close();const kbt=d.querySelector("#kdBoth");if(kbt)kbt.onclick=()=>{S.opt.kdBoth=!S.opt.kdBoth;d.close();kdDialog(kind,ids,br)};const km=d.querySelector("#kdMon");if(km)km.onclick=()=>{S.opt.kdMon=!S.opt.kdMon;d.close();kdDialog(kind,ids,br)};const bk=d.querySelector("#kdBack");if(bk)bk.onclick=()=>{d.close();kdDialog(kind,ids)};
+  d.querySelector("#kdX").onclick=()=>d.close();
+  const extSave=async(m,val)=>{const v=Math.round((+String(val).replace(/,/g,"")||0)*100)/100;S.extsale=S.extsale||{};const o=S.extsale[extY]||{};const mm={...(o.m||{})};if(v)mm[m]=v;else delete mm[m];S.extsale[extY]={m:mm,at:nowIso(),by:S.uid||""};
+    if(!S.db||S.offline)toast("الحفظ يحتاج اتصال");else try{await S.db.doc("extsale/"+extY).set(S.extsale[extY])}catch(e){toast("ما انحفظ")}d.close();kdDialog(kind,ids,br)};
+  d.querySelectorAll("[data-extm]").forEach(el=>el.onchange=()=>extSave(el.dataset.extm,el.value));
+  const kes=d.querySelector("#kdExtS");if(kes)kes.onclick=()=>{const a=d.querySelector("#kdExtA").value;if(a==="")return toast("اكتب المبلغ");extSave(d.querySelector("#kdExtM").value,a)};const kbt=d.querySelector("#kdBoth");if(kbt)kbt.onclick=()=>{S.opt.kdBoth=!S.opt.kdBoth;d.close();kdDialog(kind,ids,br)};const km=d.querySelector("#kdMon");if(km)km.onclick=()=>{S.opt.kdMon=!S.opt.kdMon;d.close();kdDialog(kind,ids,br)};const bk=d.querySelector("#kdBack");if(bk)bk.onclick=()=>{d.close();kdDialog(kind,ids)};
   d.querySelectorAll("[data-kdb]").forEach(r=>r.onclick=()=>{d.close();kdDialog(kind,ids,r.dataset.kdb)});
   d.querySelectorAll("[data-mgx]").forEach(c=>c.onclick=()=>{const [a,k]=c.dataset.mgx.split("|");const m=(S._mgrL||[]).find(z=>z.a===a);if(m)alert(m.n+" — "+MGR_W.find(z=>z[0]===k)[1]+"\n"+m.X[k])});
   d.querySelectorAll("[data-kdm]").forEach(r=>r.onclick=()=>{d.close();const bs=r.dataset.kdm.split(",");kdDialog(kind,ids.filter(i=>bs.includes(kb(i))),bs.length===1?bs[0]:undefined)});
