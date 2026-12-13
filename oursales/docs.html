@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فتح / تحديث الحساب — شركة المصنع المتحد للمستلزمات الكهربائية</title><meta name="theme-color" content="#1F4E79"><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#EEF1F5;font-family:system-ui,Tahoma,sans-serif;color:#1d2733}.wrap{max-width:720px;margin:auto;padding:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top img{height:42px}.top b{font-size:15px;color:#1F4E79}.muted{color:#6b7785;font-size:14px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:14px 0}
+h1{font-size:19px;color:#8B1E3F;margin:0 0 6px}
+.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f4}.it:last-child{border-bottom:0}
+.it .tx{flex:1}.it .tx b{font-size:16px}.ok{color:#1E7B3E;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #1F4E79;background:#1F4E79;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn.ghost{background:#fff;color:#1F4E79}.btn:disabled{opacity:.6}
+input[type=tel]{width:170px;padding:10px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;text-align:center;direction:ltr}
+.bar{height:8px;background:#e8edf3;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#1E7B3E}
+.foot{text-align:center;color:#6b7785;font-size:12px;margin:18px 0}
+</style></head>
+<body><div class="wrap">
+ <div class="top"><b>شركة المصنع المتحد للمستلزمات الكهربائية<br><span class="muted" style="font-weight:400">United Electrical Supplies Factory Co.</span></b><img src="img/logo.png" alt="UNITED"></div>
+ <div id="main" class="card">جاري التحميل…</div>
+ <div class="foot">www.unitedfactorysa.com · finance@unitedfactorysa.com · +966 11 499 3249</div>
+</div>
+<script src="api.js"></script>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T=new URLSearchParams(location.search).get("t")||"";
+const LBL={cr:["صورة من السجل التجاري ساري"],vat:["صورة من شهادة ضريبة القيمة المضافة (الرقم الضريبي)"],addr:["صورة من العنوان الوطني"],muni:["صورة من رخصة البلدية للمحل أو المقر الرئيسي"],
+ phone:["رقم الجوال","اكتب رقم جوال المسؤول"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
+ chamber:["صورة من اشتراك الغرفة التجارية"],gosi:["صورة من شهادة التأمينات الاجتماعية GOSI"],nafith:["توقيع سند لأمر (منصة نافذ)","وقّع السند على منصة نافذ وارفع صورة منه"]};
+let L=null;
+async function load(){try{const r=await fetch("api/pub/cd?t="+encodeURIComponent(T));if(!r.ok)throw r.status;L=(await r.json()).l;paint()}
+ catch(e){document.getElementById("main").innerHTML=`<h1>الرابط غير صالح</h1><p class="muted">هذا الرابط غير موجود أو تم إيقافه. تواصل مع مندوب المبيعات.</p>`}}
+function paint(){const done=new Set(L.done||[]);const n=L.keys.filter(k=>done.has(k)).length;
+ document.getElementById("main").innerHTML=`<h1>عزيزي العميل، إليكم خطوات (فتح / تحديث) الحساب لدينا</h1>
+  <div class="muted">${esc(L.cname)}</div><div class="bar"><i style="width:${Math.round(n/L.keys.length*100)}%"></i></div><div class="muted" style="margin-top:4px">تم إرسال ${n} من ${L.keys.length}</div>
+  ${L.keys.map(k=>{const [t,h]=LBL[k]||[k];const d=done.has(k);return `<div class="it"><div class="tx"><b>${esc(t)}</b>${h?`<div class="muted">${esc(h)}</div>`:""}${d?`<div class="ok">✓ تم الإرسال</div>`:""}</div>
+   ${k==="phone"?`<input type="tel" id="ph" inputmode="tel" placeholder="05xxxxxxxx"><button class="btn${d?" ghost":""}" data-ph="1">${d?"تحديث":"إرسال"}</button>`
+   :`<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
+  <p class="muted" style="margin-top:12px">الملفات المقبولة: PDF أو صورة، بحد أقصى 12 ميجا للملف. الملفات تصل لإدارة المبيعات مباشرة.</p>`;
+ document.querySelectorAll("[data-k]").forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>12e6)return alertMsg("الملف أكبر من 12 ميجا");
+  const lab=i.parentElement;lab.firstChild.textContent="⏳ جاري الرفع…";
+  try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+   const r=await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:i.dataset.k,data,name:f.name})});if(!r.ok)throw 0;
+   L.done=[...new Set([...(L.done||[]),i.dataset.k])];paint()}catch(e){lab.firstChild.textContent="📎 رفع الملف";alertMsg("ما انرفع الملف — حاول مرة ثانية")}});
+ const pb=document.querySelector("[data-ph]");if(pb)pb.onclick=async()=>{const v=document.getElementById("ph").value.trim();if(v.replace(/\D/g,"").length<9)return alertMsg("اكتب رقم جوال صحيح");pb.disabled=true;
+  try{const r=await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:"phone",v})});if(!r.ok)throw 0;L.done=[...new Set([...(L.done||[]),"phone"])];paint()}catch(e){pb.disabled=false;alertMsg("ما انرسل — حاول مرة ثانية")}};
+}
+function alertMsg(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:12px 18px;border-radius:10px;z-index:9";document.body.append(d);setTimeout(()=>d.remove(),3500)}
+load();
+</script></body></html>

@@ -371,7 +371,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
-  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdlink").onSnapshot(s=>{S.cdlink={};s.docs.forEach(d=>S.cdlink[d.id]=d.data());bgr()},()=>{});
   db.collection("comm").onSnapshot(s=>{S.comm={};s.docs.forEach(d=>S.comm[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{commPurge()}catch(e){}},1500)},()=>{});
   db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -4205,13 +4205,30 @@ function homeView(app){
   return salesView(app);
 }
 /* ----- «الأوراق الرسمية» (sales manager only): each customer's official papers. Files: Claude assets in the artifact, /api/cdoc on the app server; the list: db collection cdoc ----- */
-const CDOC_T=[["cr","السجل التجاري"],["vat","الشهادة الضريبية"],["addr","العنوان الوطني"],["id","هوية المالك / المفوّض"],["auth","تفويض بالتوقيع"],["zakat","شهادة الزكاة"],["bank","بيانات البنك"],["agr","اتفاقية / عقد موقّع"],["oth","أخرى"]];
+const CDOC_T=[["form","نموذج فتح الحساب (مصدّق من الغرفة)"],["cr","السجل التجاري"],["vat","الشهادة الضريبية"],["addr","العنوان الوطني"],["muni","رخصة البلدية"],["phone","رقم الجوال"],["simah","شهادة سمة (السجل الائتماني)"],["zakat","شهادة الزكاة"],["chamber","اشتراك الغرفة التجارية"],["gosi","شهادة التأمينات GOSI"],["nafith","سند لأمر (نافذ)"],["id","هوية المالك / المفوّض"],["auth","تفويض بالتوقيع"],["bank","بيانات البنك"],["agr","اتفاقية / عقد موقّع"],["oth","أخرى"]];
+/* account-opening tiers by credit limit (company's «فتح / تحديث الحساب» sheet): the customer gets a link and uploads what his tier needs */
+const CD_TIER={t1:{l:"أقل من 5,000",keys:["cr","vat","addr","muni","phone"]},t2:{l:"5,000 – 20,000",keys:["form","cr","vat","addr","muni","phone"]},t3:{l:"أكثر من 20,000",keys:["simah","form","cr","vat","zakat","chamber","gosi","muni","addr","nafith","phone"]}};
+const cdTierOf=v=>v>20000?"t3":v>=5000?"t2":"t1";
+const DOCS_BASE="https://oursales-sak2.onrender.com/docs.html?t=";
+async function cdLink(c,tier){const ex=Object.values(S.cdlink||{}).find(l=>String(l.cid)===String(c.id)&&l.tier===tier&&!l.off);let l=ex;
+  if(!l){const a=new Uint8Array(16);crypto.getRandomValues(a);const tok=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");l={tok,cid:String(c.id),cname:c.name,tier,at:nowIso(),by:S.uid};
+    try{await S.db.doc("cdlink/"+tok).set(l);S.cdlink={...(S.cdlink||{}),[tok]:l}}catch(e){return toast("تعذّر إنشاء الرابط")}}
+  const lk=DOCS_BASE+l.tok;const T=CD_TIER[tier];const msg=`السلام عليكم ${c.name}،\nنرجو إرسال أوراق (فتح / تحديث) الحساب لدى شركة المصنع المتحد للمستلزمات الكهربائية من هذا الرابط:\n${lk}`;
+  const d=document.createElement("dialog");d.style.cssText="max-width:520px;width:calc(100% - 24px)";
+  d.innerHTML=`<h3 style="margin-top:0">🔗 رابط الأوراق — ${esc(c.name)}</h3><p class="small muted">${esc(T.l)}: ${T.keys.map(k=>esc((CDOC_T.find(t=>t[0]===k)||[k,k])[1])).join("، ")}</p>
+    <input readonly value="${esc(lk)}" style="width:100%;direction:ltr;text-align:center"><div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button class="btn primary" data-a="wa" style="background:#25D366;border-color:#25D366">📲 واتساب</button><button class="btn" data-a="cp">📋 نسخ</button><button class="btn" data-a="x">إغلاق</button></div>`;
+  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+  d.querySelector('[data-a="wa"]').onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+  d.querySelector('[data-a="cp"]').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("تم النسخ")}catch(e){toast("انسخه يدوياً")}};
+  d.querySelector('[data-a="x"]').onclick=()=>d.close()}
 const cdocList=cid=>Object.values(S.cdoc||{}).filter(x=>!x.del&&(!cid||String(x.cid)===String(cid)));
 const cdocCusts=()=>{if(S._cdC&&S._cdC.d===S.D)return S._cdC.L;const C=S.D.custCols||[],ci=k=>C.indexOf(k);const m={};Object.keys(S.D.reps||{}).forEach(i=>(R(i).customers||[]).forEach(x=>{const id=String(x[ci("id")]);if(!m[id])m[id]={id,name:x[ci("name")]||"",city:x[ci("city")]||"",rep:i}}));const L=Object.values(m);S._cdC={d:S.D,L};return L};
 async function cdocOpen(x,btn){await busy(btn,async()=>{let b=null;if(x.aid){const r=await fetch(x.url||("/_blob/"+x.aid));if(r.ok)b=await r.blob()}else{const r=await fetch("api/cdoc?id="+encodeURIComponent(x.id));if(r.ok)b=await r.blob()}
   if(!b)return toast("الملف غير موجود");const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w){const a=document.createElement("a");a.href=u;a.download=x.name||"file";document.body.append(a);a.click();a.remove()}})}
 function cdocsView(app,n){n=n||{};
   if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات فقط.</p></div>`;return}
+  if(typeof loadCcl==="function")loadCcl();
   const all=cdocCusts();const T=Object.fromEntries(CDOC_T);const today=todayR();
   if(!n.cid){const q=S._cdq||"";const qn=vNorm?vNorm(q):q;
     const has=[...new Set(cdocList().map(x=>String(x.cid)))].map(id=>all.find(c=>c.id===id)||{id,name:(cdocList(id)[0]||{}).cname||id,city:""});
@@ -4220,12 +4237,24 @@ function cdocsView(app,n){n=n||{};
     app.innerHTML=`<div class="stack"><h1>📑 الأوراق الرسمية للعملاء</h1>
      <input id="cdq" value="${esc(q)}" placeholder="🔎 ابحث باسم العميل لإضافة أوراقه…" style="width:100%;max-width:520px">
      ${q.trim()?`<div class="tbl"><table><thead><tr><th>العميل</th><th class="n">المدينة</th><th class="n">المندوب</th><th class="n">الملفات</th><th class="n"></th></tr></thead><tbody>${hits.map(row).join("")||`<tr><td colspan="5" class="n muted">ما فيه عميل بهالاسم</td></tr>`}</tbody></table></div>`:""}
+     ${(()=>{const seen={};agrList().forEach(a=>{const id=String(a.cid);const t=Math.max(0,...(a.tiers||[]).map(x=>+x.amt||0));if(!seen[id]||t>seen[id].t)seen[id]={id,name:a.cname||id,rep:String(a.rep||""),t}});
+       const A=Object.values(seen).sort((a,b)=>b.t-a.t);if(!A.length)return "";
+       return `<h2>عملاء الاتفاقيات (${A.length})</h2><p class="small muted" style="margin:0 0 6px">الرابط المقترح حسب الحد الائتماني في النظام: أقل من 5,000 · من 5,000 إلى 20,000 · أكثر من 20,000. اضغط الرابط وأرسله للعميل بالواتساب، والأوراق اللي يرفعها توصل هنا.</p>
+       <div class="tbl"><table><thead><tr><th>العميل</th><th class="n">المندوب</th><th class="n">الهدف السنوي (الاتفاقية)</th><th class="n">الحد الائتماني</th><th class="n">الأوراق</th><th class="n">روابط الأوراق</th></tr></thead><tbody>
+       ${A.map(c=>{const cl=agrCcl(c.id);const tr=cdTierOf(cl);const L=cdocList(c.id);const need=CD_TIER[tr].keys;const have=new Set(L.map(x=>x.k));const miss=need.filter(k=>!have.has(k)).length;
+         return `<tr><td><b data-cdc="${esc(c.id)}" style="cursor:pointer">${esc(c.name)}</b></td><td class="n">${c.rep&&R(c.rep)?esc(R(c.rep).name):"—"}</td><td class="n">${c.t?fmt(c.t):"—"}</td><td class="n">${cl?fmt(cl):"—"}</td>
+          <td class="n" data-cdc="${esc(c.id)}" style="cursor:pointer">${L.length?`${L.length} ملف`:"—"}${miss?`<div class="small" style="color:#B42318">ناقص ${miss}</div>`:L.length?'<div class="small" style="color:#1E7B3E">مكتملة ✓</div>':""}</td>
+          <td class="n" style="white-space:nowrap">${Object.entries(CD_TIER).map(([k,v])=>`<button class="btn sm${k===tr?" primary":""}" data-cdl="${esc(c.id)}|${k}" title="${esc(v.l)}" style="margin:2px">${k==="t1"?"&lt; 5 آلاف":k==="t2"?"5–20 ألف":"&gt; 20 ألف"}</button>`).join("")}</td></tr>`}).join("")}</tbody></table></div>`})()}
      <h2>العملاء اللي لهم أوراق (${has.length})</h2>
      ${has.length?`<div class="tbl"><table><thead><tr><th>العميل</th><th class="n">المدينة</th><th class="n">المندوب</th><th class="n">الملفات</th><th class="n"></th></tr></thead><tbody>${has.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(row).join("")}</tbody></table></div>`:`<p class="muted">ما فيه أوراق مرفوعة بعد — ابحث عن العميل فوق وارفع أوراقه.</p>`}</div>`;
     const qi=app.querySelector("#cdq");qi.oninput=()=>{S._cdq=qi.value;clearTimeout(S._cdqt);S._cdqt=setTimeout(()=>{render();const e=document.querySelector("#cdq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},350)};
-    app.querySelectorAll("[data-cdc]").forEach(r=>r.onclick=()=>go({t:"cdocs",cid:r.dataset.cdc}));return}
+    app.querySelectorAll("[data-cdc]").forEach(r=>r.onclick=()=>go({t:"cdocs",cid:r.dataset.cdc}));
+    app.querySelectorAll("[data-cdl]").forEach(b=>b.onclick=()=>{const [id,tr]=b.dataset.cdl.split("|");const a=agrList().find(x=>String(x.cid)===id)||{};cdLink({id,name:a.cname||id},tr)});return}
   const c=all.find(x=>x.id===String(n.cid))||{id:String(n.cid),name:(cdocList(n.cid)[0]||{}).cname||String(n.cid),city:""};const L=cdocList(c.id).sort((a,b)=>CDOC_T.findIndex(t=>t[0]===a.k)-CDOC_T.findIndex(t=>t[0]===b.k)||String(b.at).localeCompare(String(a.at)));
   app.innerHTML=`<div class="stack"><h1>📑 ${esc(c.name)}</h1><p class="small muted" style="margin:0">${esc(c.city||"")}${c.rep&&R(c.rep)?" · المندوب: "+esc(R(c.rep).name):""}</p>
+   ${(()=>{const cl=agrCcl(c.id);const tr=cdTierOf(cl);const have=new Set(L.map(x=>x.k));return `<div class="card"><b>🔗 روابط الأوراق للعميل</b> <span class="small muted">الحد الائتماني: ${cl?fmt(cl):"—"} · المقترح: ${CD_TIER[tr].l}</span>
+     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${Object.entries(CD_TIER).map(([k,v])=>`<button class="btn sm${k===tr?" primary":""}" data-cdl="${k}">${esc(v.l)}</button>`).join("")}</div>
+     <div class="small" style="margin-top:8px">${CD_TIER[tr].keys.map(k=>`<span style="display:inline-block;margin:2px 4px;color:${have.has(k)?"#1E7B3E":"#B42318"}">${have.has(k)?"✓":"✗"} ${esc((CDOC_T.find(t=>t[0]===k)||[k,k])[1])}</span>`).join("")}</div></div>`})()}
    <div class="card"><b>⬆️ رفع ورقة</b>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px">
      <label class="small">نوع الورقة<select id="cdk" style="width:100%">${CDOC_T.map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
@@ -4235,7 +4264,7 @@ function cdocsView(app,n){n=n||{};
     </div>
     <div style="margin-top:10px;text-align:center"><label class="btn primary" style="cursor:pointer">📎 اختر الملف (PDF أو صورة) وارفعه<input id="cdf" type="file" accept="application/pdf,image/*" multiple hidden></label></div></div>
    <div class="tbl"><table><thead><tr><th>الورقة</th><th class="n">الرقم</th><th class="n">تاريخ الانتهاء</th><th class="n">الملف</th><th class="n">رُفع</th><th class="n"></th></tr></thead><tbody>
-    ${L.length?L.map(x=>`<tr><td><b>${esc(T[x.k]||"أخرى")}</b>${x.t?`<div class="small muted">${esc(x.t)}</div>`:""}</td><td class="n ltr">${esc(x.no||"—")}</td><td class="n">${x.exp?`${fd(x.exp)}${x.exp<today?' <span class="pill s-bad">منتهية</span>':""}`:"—"}</td><td class="n"><button class="btn sm" data-cdo="${esc(x.id)}">👁️ فتح</button></td><td class="n small">${fd(String(x.at||"").slice(0,10))}</td><td class="n"><button class="btn sm" data-cdx="${esc(x.id)}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="6" class="n muted">ما فيه أوراق لهالعميل بعد</td></tr>`}
+    ${L.length?L.map(x=>`<tr><td><b>${esc(T[x.k]||"أخرى")}</b>${x.t?`<div class="small muted">${esc(x.t)}</div>`:""}</td><td class="n ltr">${esc(x.no||"—")}</td><td class="n">${x.exp?`${fd(x.exp)}${x.exp<today?' <span class="pill s-bad">منتهية</span>':""}`:"—"}</td><td class="n">${x.k==="phone"&&!x.type?`<a class="ltr" href="tel:${esc(x.no||"")}">${esc(x.no||"")}</a>`:`<button class="btn sm" data-cdo="${esc(x.id)}">👁️ فتح</button>`}${x.by==="link"?'<div class="small muted">من العميل</div>':""}</td><td class="n small">${fd(String(x.at||"").slice(0,10))}</td><td class="n"><button class="btn sm" data-cdx="${esc(x.id)}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="6" class="n muted">ما فيه أوراق لهالعميل بعد</td></tr>`}
    </tbody></table></div></div>`;
   const q=x=>app.querySelector(x);
   q("#cdf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const A=await capUse("assets");let ok=0;
@@ -4248,6 +4277,7 @@ function cdocsView(app,n){n=n||{};
         await S.db.doc("cdoc/"+id).set(meta);ok++}catch(x){toast("ما انرفع "+f.name+" — حاول مرة ثانية")}}
     if(ok){toast("تم رفع "+ok+" ملف ✅");render()}};
   app.querySelectorAll("[data-cdo]").forEach(b=>b.onclick=()=>{const x=(S.cdoc||{})[b.dataset.cdo];if(x)cdocOpen(x,b)});
+  app.querySelectorAll("[data-cdl]").forEach(b=>b.onclick=()=>cdLink(c,b.dataset.cdl));
   app.querySelectorAll("[data-cdx]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="تأكيد الحذف؟";return}
     try{await S.db.doc("cdoc/"+b.dataset.cdx).set({del:1,delAt:nowIso(),delBy:S.uid},{merge:true});toast("تم الحذف");render()}catch(x){toast("ما انحذف")}});
 }
