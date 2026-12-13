@@ -4325,10 +4325,10 @@ function cdocsView(app,n){n=n||{};
 }
 /* ----- «المطابقات» (sales manager only): balance confirmation (مصادقة على صحة الرصيد) per customer — top part filled from the system, the customer fills his part online (confirm.html) ----- */
 const CONF_BASE="https://oursales-sak2.onrender.com/confirm.html#";
-const confList=cid=>Object.values(S.conf||{}).filter(x=>!x.del&&(!cid||String(x.cid)===String(cid))).sort((a,b)=>(+b.no||0)-(+a.no||0));
+const confList=cid=>Object.values(S.conf||{}).filter(x=>!x.del&&(!cid||String(x.cid)===String(cid))).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
 const custRecv=()=>{if(S._crv&&S._crv.d===S.D)return S._crv.m;const C=S.D.custCols||[],ci=k=>C.indexOf(k);const m={};Object.keys(S.D.reps||{}).forEach(i=>(R(i).customers||[]).forEach(x=>{const id=String(x[ci("id")]);m[id]=(m[id]||0)+(+x[ci("recv")]||0)}));S._crv={d:S.D,m};return m};
 const confUrl=x=>{const j=JSON.stringify({no:x.no,dt:x.dt,cname:x.cname,cid:x.cid,amt:x.amt,asof:x.asof,from:x.from,to:x.to});return CONF_BASE+btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
-async function confMake(c,amt){const nos=Object.values(S.conf||{}).map(x=>+x.no||0);const no=String(Math.max(2664,...nos)+1);const asof=String(S.D.asof||todayR()).slice(0,10);
+async function confMake(c,amt,br){const L={RI:"R",JE:"J",KH:"K",DA:"D",SA:"S",TA:"T",MA:"M",QA:"Q",DP:"H"};const td=todayR();const pre=(L[br]||String(br||"H")[0]||"H")+td.slice(2,4)+td.slice(5,7);const nos=Object.values(S.conf||{}).filter(x=>String(x.no||"").startsWith(pre)).map(x=>+String(x.no).slice(pre.length)||0);const no=pre+String(Math.max(0,...nos)+1).padStart(3,"0");const asof=String(S.D.asof||todayR()).slice(0,10);
   const x={no,dt:todayR(),cid:String(c.id),cname:c.name,rep:String(c.rep||""),amt:Math.round((+amt||0)*100)/100,asof,from:asof.slice(0,4)+"-01-01",to:asof,at:nowIso(),by:S.uid};
   try{await S.db.doc("conf/"+newId("cf")).set(x);confShow(x)}catch(e){toast("تعذّر إنشاء المصادقة")}}
 function confShow(x){const lk=confUrl(x);const msg=`السادة / ${x.cname} المحترمين\nمرفق مصادقة على صحة الرصيد رقم ${x.no} — الرصيد ${Number(x.amt).toLocaleString("en-US")} ريال كما في ${fd(x.asof)}.\nنرجو تعبئة الجزء الخاص بكم وتوقيعه وختمه وإعادته لنا:\n${lk}\nشركة المصنع المتحد للمستلزمات الكهربائية`;
@@ -4362,7 +4362,7 @@ function confsView(app,n){n=n||{};
      <td class="n"><button class="btn sm primary" data-cfm="${esc(c.id)}">🤝 مصادقة</button></td></tr>`}).join("")||`<tr><td colspan="5" class="n muted">ما فيه عملاء</td></tr>`}</tbody></table></div></div>`;
   app.querySelectorAll("[data-cff]").forEach(b=>b.onclick=()=>{S._cff=b.dataset.cff;render()});
   app.querySelectorAll("[data-cfo]").forEach(b=>b.onclick=()=>{const x=(S.conf||{})[b.dataset.cfo];if(x)confShow(x)});
-  app.querySelectorAll("[data-cfm]").forEach(b=>b.onclick=()=>{const c=all.find(x=>x.id===b.dataset.cfm);if(c)confMake(c,RV[c.id]||0)});
+  app.querySelectorAll("[data-cfm]").forEach(b=>b.onclick=()=>{const c=all.find(x=>x.id===b.dataset.cfm);if(c)confMake(c,RV[c.id]||0,n.br)});
 }
 /* «العملاء» (sales manager only): holds the customer agreements tile */
 function custsView(app){
