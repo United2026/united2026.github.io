@@ -332,7 +332,7 @@ let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).f
   const o=Object.assign({},S.D.reps);pm.forEach(([u])=>{o["pj_"+u]={name:pname(u),br:"PJ",customers:[]}});
   /* Riyadh visits & cards: these reps work Riyadh too (شهاب وأحمد عوني there already) */for(const [b,ids] of Object.entries(VBR_EXTRA))ids.forEach(id=>{const r=S.D.reps[id];if(r&&r.br!==b)o[b+":"+id]={...r,br:b}});Object.defineProperty(o,"__d",{value:S.D,enumerable:false});_vrp=o;_vrpK=k;return o}
 const vR=id=>vReps()[id];
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?(n.k==="list"?"الاتفاقيات المعمولة":n.k==="cust"?(n.br?brLabel(n.br):"العملاء"):"الاتفاقيات"):n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="custs"?"العملاء":n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rtagr"?"اتفاقيات التارجت":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":n.k==="m"?"رسائل الشهر للمناديب":n.k==="y"?"رسائل السنة للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?(n.k==="list"?"الاتفاقيات المعمولة":n.k==="cust"?(n.br?brLabel(n.br):"العملاء"):"الاتفاقيات"):n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="custs"?"العملاء":n.t==="cdocs"?(n.cid?((cdocCusts().find(c=>c.id===String(n.cid))||{}).name||"الأوراق الرسمية"):"الأوراق الرسمية"):n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rtagr"?"اتفاقيات التارجت":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":n.k==="m"?"رسائل الشهر للمناديب":n.k==="y"?"رسائل السنة للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -371,7 +371,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
-  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("comm").onSnapshot(s=>{S.comm={};s.docs.forEach(d=>S.comm[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{commPurge()}catch(e){}},1500)},()=>{});
   db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -431,7 +431,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   if(["projects","proj","quote","qv","calc","pdoc","subm"].includes(n.t)&&!canProj(role)||["forecast","exports"].includes(n.t)&&role!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const ok=allowedBranches();
   if((n.t==="branch"&&!ok.includes(n.id))||(n.t==="rep"&&!ok.includes(brOf(n.id)))||(n.t==="items"&&!ok.includes(n.scope.t==="rep"?brOf(n.scope.id):n.scope.id))||(n.t==="area"&&!areasFor(role).includes(n.id))){S.nav=[{t:"home"}];return render()}
-  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,custs:custsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
+  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,custs:custsView,cdocs:cdocsView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
 }
 
 /* ---------- join ---------- */
@@ -4204,12 +4204,60 @@ function homeView(app){
   if(isProj(role))return projectsView(app);
   return salesView(app);
 }
+/* ----- «الأوراق الرسمية» (sales manager only): each customer's official papers. Files: Claude assets in the artifact, /api/cdoc on the app server; the list: db collection cdoc ----- */
+const CDOC_T=[["cr","السجل التجاري"],["vat","الشهادة الضريبية"],["addr","العنوان الوطني"],["id","هوية المالك / المفوّض"],["auth","تفويض بالتوقيع"],["zakat","شهادة الزكاة"],["bank","بيانات البنك"],["agr","اتفاقية / عقد موقّع"],["oth","أخرى"]];
+const cdocList=cid=>Object.values(S.cdoc||{}).filter(x=>!x.del&&(!cid||String(x.cid)===String(cid)));
+const cdocCusts=()=>{if(S._cdC&&S._cdC.d===S.D)return S._cdC.L;const C=S.D.custCols||[],ci=k=>C.indexOf(k);const m={};Object.keys(S.D.reps||{}).forEach(i=>(R(i).customers||[]).forEach(x=>{const id=String(x[ci("id")]);if(!m[id])m[id]={id,name:x[ci("name")]||"",city:x[ci("city")]||"",rep:i}}));const L=Object.values(m);S._cdC={d:S.D,L};return L};
+async function cdocOpen(x,btn){await busy(btn,async()=>{let b=null;if(x.aid){const r=await fetch(x.url||("/_blob/"+x.aid));if(r.ok)b=await r.blob()}else{const r=await fetch("api/cdoc?id="+encodeURIComponent(x.id));if(r.ok)b=await r.blob()}
+  if(!b)return toast("الملف غير موجود");const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w){const a=document.createElement("a");a.href=u;a.download=x.name||"file";document.body.append(a);a.click();a.remove()}})}
+function cdocsView(app,n){n=n||{};
+  if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات فقط.</p></div>`;return}
+  const all=cdocCusts();const T=Object.fromEntries(CDOC_T);const today=todayR();
+  if(!n.cid){const q=S._cdq||"";const qn=vNorm?vNorm(q):q;
+    const has=[...new Set(cdocList().map(x=>String(x.cid)))].map(id=>all.find(c=>c.id===id)||{id,name:(cdocList(id)[0]||{}).cname||id,city:""});
+    const hits=q.trim()?all.filter(c=>(vNorm?vNorm(c.name):c.name).includes(qn)||c.id===q.trim()).slice(0,40):[];
+    const row=c=>{const L=cdocList(c.id);const ex=L.filter(x=>x.exp&&x.exp<today).length;return `<tr data-cdc="${esc(c.id)}" style="cursor:pointer"><td><b>${esc(c.name)}</b></td><td class="n">${esc(c.city||"")}</td><td class="n">${c.rep&&R(c.rep)?esc(R(c.rep).name):"—"}</td><td class="n">${L.length||"—"}</td><td class="n">${ex?`<span class="pill s-bad">${ex} منتهية</span>`:L.length?"✓":""}</td></tr>`};
+    app.innerHTML=`<div class="stack"><h1>📑 الأوراق الرسمية للعملاء</h1>
+     <input id="cdq" value="${esc(q)}" placeholder="🔎 ابحث باسم العميل لإضافة أوراقه…" style="width:100%;max-width:520px">
+     ${q.trim()?`<div class="tbl"><table><thead><tr><th>العميل</th><th class="n">المدينة</th><th class="n">المندوب</th><th class="n">الملفات</th><th class="n"></th></tr></thead><tbody>${hits.map(row).join("")||`<tr><td colspan="5" class="n muted">ما فيه عميل بهالاسم</td></tr>`}</tbody></table></div>`:""}
+     <h2>العملاء اللي لهم أوراق (${has.length})</h2>
+     ${has.length?`<div class="tbl"><table><thead><tr><th>العميل</th><th class="n">المدينة</th><th class="n">المندوب</th><th class="n">الملفات</th><th class="n"></th></tr></thead><tbody>${has.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(row).join("")}</tbody></table></div>`:`<p class="muted">ما فيه أوراق مرفوعة بعد — ابحث عن العميل فوق وارفع أوراقه.</p>`}</div>`;
+    const qi=app.querySelector("#cdq");qi.oninput=()=>{S._cdq=qi.value;clearTimeout(S._cdqt);S._cdqt=setTimeout(()=>{render();const e=document.querySelector("#cdq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},350)};
+    app.querySelectorAll("[data-cdc]").forEach(r=>r.onclick=()=>go({t:"cdocs",cid:r.dataset.cdc}));return}
+  const c=all.find(x=>x.id===String(n.cid))||{id:String(n.cid),name:(cdocList(n.cid)[0]||{}).cname||String(n.cid),city:""};const L=cdocList(c.id).sort((a,b)=>CDOC_T.findIndex(t=>t[0]===a.k)-CDOC_T.findIndex(t=>t[0]===b.k)||String(b.at).localeCompare(String(a.at)));
+  app.innerHTML=`<div class="stack"><h1>📑 ${esc(c.name)}</h1><p class="small muted" style="margin:0">${esc(c.city||"")}${c.rep&&R(c.rep)?" · المندوب: "+esc(R(c.rep).name):""}</p>
+   <div class="card"><b>⬆️ رفع ورقة</b>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px">
+     <label class="small">نوع الورقة<select id="cdk" style="width:100%">${CDOC_T.map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+     <label class="small">رقم الورقة (اختياري)<input id="cdn" style="width:100%;text-align:center"></label>
+     <label class="small">تاريخ الانتهاء (اختياري)<input id="cde" type="date" style="width:100%"></label>
+     <label class="small">ملاحظة<input id="cdt" style="width:100%"></label>
+    </div>
+    <div style="margin-top:10px;text-align:center"><label class="btn primary" style="cursor:pointer">📎 اختر الملف (PDF أو صورة) وارفعه<input id="cdf" type="file" accept="application/pdf,image/*" multiple hidden></label></div></div>
+   <div class="tbl"><table><thead><tr><th>الورقة</th><th class="n">الرقم</th><th class="n">تاريخ الانتهاء</th><th class="n">الملف</th><th class="n">رُفع</th><th class="n"></th></tr></thead><tbody>
+    ${L.length?L.map(x=>`<tr><td><b>${esc(T[x.k]||"أخرى")}</b>${x.t?`<div class="small muted">${esc(x.t)}</div>`:""}</td><td class="n ltr">${esc(x.no||"—")}</td><td class="n">${x.exp?`${fd(x.exp)}${x.exp<today?' <span class="pill s-bad">منتهية</span>':""}`:"—"}</td><td class="n"><button class="btn sm" data-cdo="${esc(x.id)}">👁️ فتح</button></td><td class="n small">${fd(String(x.at||"").slice(0,10))}</td><td class="n"><button class="btn sm" data-cdx="${esc(x.id)}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="6" class="n muted">ما فيه أوراق لهالعميل بعد</td></tr>`}
+   </tbody></table></div></div>`;
+  const q=x=>app.querySelector(x);
+  q("#cdf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const A=await capUse("assets");let ok=0;
+    for(const f of fs){if(f.size>12e6){toast("الملف أكبر من 12MB: "+f.name);continue}
+      if(!/^(application\/pdf|image\/)/.test(f.type)){toast("PDF أو صورة فقط");continue}
+      const id=newId("cd");const meta={cid:c.id,cname:c.name,k:q("#cdk").value,no:q("#cdn").value.trim(),exp:q("#cde").value,t:q("#cdt").value.trim(),name:f.name,type:f.type,size:f.size,at:nowIso(),by:S.uid};
+      try{toast("⏳ جاري رفع "+f.name);
+        if(A){const up=await A.upload(f);meta.aid=up.id;if(up.url)meta.url=up.url}
+        else{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});const r=await fetch("api/cdoc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,data,name:f.name})});if(!r.ok)throw new Error("upload")}
+        await S.db.doc("cdoc/"+id).set(meta);ok++}catch(x){toast("ما انرفع "+f.name+" — حاول مرة ثانية")}}
+    if(ok){toast("تم رفع "+ok+" ملف ✅");render()}};
+  app.querySelectorAll("[data-cdo]").forEach(b=>b.onclick=()=>{const x=(S.cdoc||{})[b.dataset.cdo];if(x)cdocOpen(x,b)});
+  app.querySelectorAll("[data-cdx]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="تأكيد الحذف؟";return}
+    try{await S.db.doc("cdoc/"+b.dataset.cdx).set({del:1,delAt:nowIso(),delBy:S.uid},{merge:true});toast("تم الحذف");render()}catch(x){toast("ما انحذف")}});
+}
 /* «العملاء» (sales manager only): holds the customer agreements tile */
 function custsView(app){
   if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات فقط.</p></div>`;return}
   const pe=agrList().filter(a=>a.status==="pending").length;
   app.innerHTML=`<div class="stack"><h1>🗂️ العملاء</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
     <button class="tile" data-go="agrs" style="align-items:center;text-align:center;padding:26px 14px${pe?";border-color:#C0392B":""}"><span style="font-size:40px;line-height:1" aria-hidden="true">📄</span><b style="font-family:var(--display);font-size:20px">الاتفاقيات</b><span class="small muted">اتفاقيات العملاء — الأهداف والبونص والحد الائتماني وأهمية العميل</span>${pe?`<span class="pill s-bad">${pe} بانتظار موافقتك</span>`:""}</button>
+    ${(()=>{const L=cdocList();const nc=new Set(L.map(x=>x.cid)).size;const ex=L.filter(x=>x.exp&&x.exp<todayR()).length;return `<button class="tile" data-go="cdocs" style="align-items:center;text-align:center;padding:26px 14px${ex?";border-color:#C0392B":""}"><span style="font-size:40px;line-height:1" aria-hidden="true">📑</span><b style="font-family:var(--display);font-size:20px">الأوراق الرسمية</b><span class="small muted">السجل التجاري، الشهادة الضريبية، العنوان الوطني، الهويات… لكل عميل · ${L.length} ملف لـ ${nc} عميل</span>${ex?`<span class="pill s-bad">${ex} منتهية</span>`:""}</button>`})()}
   </div></div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));
 }
