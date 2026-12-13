@@ -102,7 +102,7 @@ document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${
  <div class="row">${F("وهو رصيد دائن لكم طرفنا في تاريخ",1)}</div>
  <p><b>ما عدا الاختلافات التالية</b></p>
  ${[1,2,3].map(k=>F(k+" -")).join("")}
- <div class="row" style="margin-top:6px">${F("الاسم",1)}${F("الرقم")}</div>
+ <div class="row" style="margin-top:6px">${F("الاسم",1)}${F("رقم الجوال",1)}</div>
  <div class="row" style="align-items:center"><div class="f req" style="align-items:center"><b>التوقيع</b><div class="sg" id="sgB"><span>✍️ اضغط هنا للتوقيع</span></div></div><div class="f" style="align-items:center"><b>الختم</b><div class="sg" id="stB"><span>📎 اضغط هنا لإرفاق صورة الختم</span></div></div></div>
  <div style="font-size:12.5px;line-height:1.7;margin-top:6px"><b>ملاحظات:</b><br>١ - الشركة غير مسؤولة عن أي دفعة / دفعات غير مؤيدة بسندات قبض رسمية من شركة المصنع المتحد للمستلزمات الكهربائية.<br>٢ - إذا لم يتم المصادقة خلال خمسة عشر يوماً من تاريخ الاستلام يعتبر الرصيد صحيحاً.</div>
 </div>${FOOT}</div></div>`;
@@ -110,6 +110,14 @@ document.querySelector(".help").innerHTML+=D.exp?` <b>آخر موعد: ${fd(Stri
 const fit=()=>{const k=Math.min(1,(window.innerWidth-16)/794);document.querySelectorAll(".zoom").forEach(z=>{z.style.transform=`scale(${k})`;z.style.height=(1123*k)+"px";z.style.width=(794*k)+"px"})};fit();addEventListener("resize",fit);
 const ins=[...document.querySelectorAll("input[data-i]")];
 const KEY="conf_"+(D.no||"x");try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");ins.forEach(i=>{if(v[i.dataset.i])i.value=v[i.dataset.i]})}catch(e){}
+/* customer part pre-filled from the system (the customer can change any of it): company, amount in figures and words, balance date */
+{const byL=l=>{const f=[...document.querySelectorAll(".f")].find(x=>(x.querySelector(":scope>b")||{}).textContent===l);return f&&f.querySelector("input")};
+ const set=(i,v)=>{if(i&&!i.value&&v)i.value=v};const tb=document.querySelectorAll("table.amt")[1];const ti=tb?tb.querySelectorAll("input"):[];
+ const v=Math.abs(+D.amt||0),r=Math.floor(v),h=Math.round((v-r)*100);
+ set(byL("نصادق نحن"),D.cname||"");set(ti[0],r.toLocaleString("en-US"));set(ti[1],String(h).padStart(2,"0"));
+ set(byL("فقط"),(r?arWords(r).replace(/^فقط /,"").replace(/ ريال لا غير$/,""):"صفر")+(h?" و"+h+" هللة":""));
+ set(byL("وهو رصيد دائن لكم طرفنا في تاريخ"),fd(D.asof));
+ const ph=byL("رقم الجوال");if(ph){ph.type="tel";ph.inputMode="tel";ph.dir="ltr"}}
 ins.forEach(i=>i.addEventListener("input",()=>{if(i.value.trim())i.classList.remove("bad");try{const v={};ins.forEach(x=>{if(x.value)v[x.dataset.i]=x.value});localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}));
 function toastM(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2E2E30;color:#fff;padding:12px 18px;border-radius:10px;z-index:20;font-size:15px;max-width:90%;text-align:center";document.body.append(d);setTimeout(()=>d.remove(),4500)}
 const reqOk=()=>{const bad=ins.filter(i=>i.dataset.req&&!i.value.trim());ins.forEach(i=>i.classList.toggle("bad",bad.includes(i)));if(bad.length){bad[0].scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad[0].focus(),400);toastM(`باقي ${bad.length} خانة مطلوبة — عبّها قبل الطباعة أو الحفظ`);return false}return true};
