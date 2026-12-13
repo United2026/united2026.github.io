@@ -47,13 +47,15 @@ table.amt{border-collapse:collapse;direction:rtl;line-height:1.3}table.amt td,ta
 .sp{border-top:2px solid var(--b);margin:10px 0 8px}
 .sg{flex:1;height:62px;border:1.6px dashed #9b8a8d;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#8a8a8a;background:#fcfafa;overflow:hidden;line-height:1.3}.sg img{max-height:58px;max-width:100%}.sg.bad{border-color:#C0392B;background:#fdecee}.sg.ok{border-color:#d9cfd1;background:#fff}
 .cap .sg{border-color:transparent!important;background:transparent!important}.cap .sg span{display:none}
+.sview{max-width:900px;margin:0 auto;background:#fff;border-radius:12px;padding:10px;box-shadow:0 3px 14px rgba(0,0,0,.14)}.sview iframe{width:100%;height:80vh;border:0}.sview img{max-width:100%;display:block;margin:0 auto}.sview+.zoom{display:none}
+@media print{.sview{display:none!important}.sview+.zoom{display:block!important}}
 .mdl{position:fixed;inset:0;background:rgba(20,20,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px}.mdl .c{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:16px;text-align:center}
 .mdl canvas{width:100%;height:auto;border:1.6px dashed #9b8a8d;border-radius:10px;touch-action:none;background:#fff}
 .msg{max-width:520px;margin:40px auto;background:#fff;border-radius:16px;padding:30px 24px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.08);line-height:1.9}.msg .i{font-size:46px}.msg h2{color:var(--b);font-family:"Noto Kufi Arabic",sans-serif;margin:8px 0}
 </style></head>
 <body>
 <div class="bar"><span class="t">مصادقة على صحة الرصيد</span>
- <button class="btn" id="pv" style="display:none">👁️ معاينة الخطاب الموقّع</button><button class="btn" id="sub">✍️ التوقيع الإلكتروني والاعتماد</button><button class="btn g" id="prt">🖨️ طباعة للتوقيع اليدوي</button><button class="btn g" id="upm">📎 رفع التوقيع اليدوي والختم</button></div>
+ <button class="btn" id="sub">✍️ التوقيع الإلكتروني والاعتماد</button><button class="btn g" id="prt">🖨️ طباعة للتوقيع اليدوي</button><button class="btn g" id="upm">📎 رفع التوقيع اليدوي والختم</button></div>
 <div class="help">نرجو مراجعة الرصيد، ثم تعبئة الجزء الخاص بكم في الأسفل (الخانات المعلّمة بـ <b style="color:#C0392B">*</b> مطلوبة)، ووقّعوا، وأرفقوا صورة ختم المؤسسة، ثم اضغطوا <b>«✍️ التوقيع الإلكتروني والاعتماد»</b>. أو اطبعوها من <b>«🖨️ طباعة للتوقيع اليدوي»</b> ووقّعوها واختموها، ثم ارفعوها من <b>«📎 رفع التوقيع اليدوي والختم»</b>. الرابط يُستخدم مرة واحدة فقط وينتهي بعد 15 يوماً من إرساله.</div>
 <div class="pages" id="pages"></div>
 <script src="api.js"></script>
@@ -76,12 +78,21 @@ const PREV=!TOK&&location.hash.length>10;
  if(!/^[a-f0-9]{24,64}$/.test(TOK))return msgPage(...MSG.bad);
  let r,j={};try{r=await fetch("api/pub/cf?t="+TOK+"&d="+DEV);j=await r.json().catch(()=>({}))}catch(e){return msgPage("⚠️","تعذّر الاتصال","تأكدوا من الإنترنت وأعيدوا فتح الرابط.")}
  if(r.ok&&j.c&&j.st==="open"){D=j.c;boot()}
- else if(r.ok&&j.c&&(j.st==="done"||j.st==="exp")){D=j.c;boot();const rm=k=>{const e=document.getElementById(k);if(e)e.remove()};rm("sub");if(j.st==="exp"||(j.has&&j.has.m))rm("upm");
+ else if(r.ok&&j.c&&(j.st==="done"||j.st==="exp")){D=j.c;boot();const rm=k=>{const e=document.getElementById(k);if(e)e.remove()};rm("sub");
+  const has=j.has||{},chk=j.chk||"";if(j.st==="exp"||(has.m&&chk!=="bad"))rm("upm");
   document.querySelectorAll("input[data-i]").forEach(i=>{i.readOnly=true;i.removeAttribute("data-req")});document.querySelectorAll(".sg").forEach(g=>{g.onclick=null;g.style.cursor="default"});
-  const h=document.querySelector(".help");h.style.cssText="background:"+(j.st==="done"?"#eaf7ee;border-color:#1E8449":"#fdecee;border-color:#C0392B");
-  const ds=D.doneAt?" بتاريخ "+String(D.doneAt).slice(0,10).split("-").reverse().join(" / "):"";
-  h.innerHTML=j.st==="done"?`<b style="color:#1E8449">✅ تمت المصادقة على هذا الرابط${ds}.</b> ${j.has&&j.has.m?"وصلتنا النسخة الموقّعة يدوياً والمختومة.":"تقدرون تطبعونها وتوقّعونها وتختمونها يدوياً، وترفعونها من «📎 رفع التوقيع اليدوي والختم»."}`:`<b style="color:#C0392B">⛔ انتهت مدة المصادقة على هذا الرابط.</b> هذي نسخة للعرض والطباعة فقط — للاستفسار تواصلوا مع مندوب المبيعات.`;
-  if(j.st==="done"&&j.has&&(j.has.e||j.has.m)){const pv=document.getElementById("pv");pv.style.display="";pv.onclick=()=>window.showSigned(j.has.e?"e":"m",j.has)}}
+  const h=document.querySelector(".help");const ds=D.doneAt?" بتاريخ "+String(D.doneAt).slice(0,10).split("-").reverse().join(" / "):"";
+  const G="#eaf7ee;border-color:#1E8449",O="#fff4e5;border-color:#E67E22",Rd="#fdecee;border-color:#C0392B";let bg=G,tx;
+  if(j.st==="exp"){bg=Rd;tx=`<b style="color:#C0392B">⛔ انتهت مدة المصادقة على هذا الرابط.</b> للاستفسار تواصلوا مع مندوب المبيعات.`}
+  else if(has.m&&chk==="ok")tx=`<b style="color:#1E8449">✅ تمت المطابقة ${has.e?"إلكترونياً ويدوياً":"يدوياً"}.</b> شكراً لكم.`;
+  else if(has.m&&chk==="bad"){bg=Rd;tx=`<b style="color:#C0392B">⚠️ النسخة اليدوية المرفوعة غير مطابقة.</b> ${has.e?"المصادقة الإلكترونية مستلمة. ":""}نرجو رفع نسخة موقّعة ومختومة صحيحة من «📎 رفع التوقيع اليدوي والختم»، أو التواصل مع مندوب المبيعات.`}
+  else if(has.m){bg=O;tx=`<b style="color:#B9770E">${has.e?"✅ تم استلام المصادقة الإلكترونية، وجاري التحقق من النسخة اليدوية.":"⏳ تم استلام النسخة اليدوية، وجاري التحقق منها."}</b>`}
+  else tx=`<b style="color:#1E8449">✅ تمت المصادقة إلكترونياً${ds}.</b> تقدرون تطبعونها وتوقّعونها وتختمونها يدوياً، وترفعونها من «📎 رفع التوقيع اليدوي والختم».`;
+  h.style.cssText="background:"+bg;h.innerHTML=tx;
+  if(j.st==="done"&&(has.e||has.m)){const k=has.m&&chk!=="bad"?"m":has.e?"e":"m";const v=document.createElement("div");v.className="sview";v.innerHTML='<div style="text-align:center;padding:30px;color:#6b7785">⏳ جاري فتح الخطاب الموقّع…</div>';const z=document.querySelector(".zoom");z.parentNode.insertBefore(v,z);
+   (async()=>{try{const r2=await fetch("api/pub/cf?t="+TOK+"&d="+DEV+"&f="+k);if(!r2.ok)throw 0;const bl=await r2.blob();const u=URL.createObjectURL(bl);const pdf=/pdf/.test(bl.type);
+     v.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><b style="color:var(--b)">${k==="m"?"النسخة الموقّعة يدوياً والمختومة":"الخطاب الموقّع إلكترونياً"} — ${esc(D.no)}</b><a class="btn g" href="${u}" download="مصادقة رصيد ${esc(D.no)}.${pdf?"pdf":"jpg"}" style="text-decoration:none">⬇️ تنزيل</a></div>${pdf?`<iframe src="${u}"></iframe>`:`<img src="${u}" alt="">`}`}
+    catch(e){v.remove()}})()}}
  else msgPage(...(MSG[j.st]||MSG.bad))})();
 function boot(){
 const fd=d=>{if(!d)return "";const [y,m,dd]=String(d).split("-");return `${dd} / ${m} / ${y}`};
