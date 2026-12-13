@@ -27,6 +27,8 @@ h1{font-family:"Noto Kufi Arabic",sans-serif;text-align:center;font-size:21px;ma
 .f>b{font-weight:700;color:var(--k)}
 .f input,.f .v{flex:1 1 0;width:0;min-width:24px;border:0;border-bottom:1.6px dotted #9b8a8d;background:transparent;font:inherit;color:#111;font-weight:600;padding:0 4px;outline:none;text-align:center;height:26px}
 .f input:focus{background:#fbf2f3}
+.f.req>b::after{content:" *";color:#C0392B}.f input.bad{border-bottom:2px solid #C0392B;background:#fdecee}
+@media print{.f.req>b::after{content:""}}
 .f .v{display:inline-block;line-height:28px;overflow:hidden}
 .w60{flex:0 0 60px!important}.w90{flex:0 0 90px!important}.w120{flex:0 0 120px!important}
 p{margin:0}.j{text-align:justify}
@@ -42,7 +44,7 @@ ol.ar{list-style:none;padding:0;margin:0}ol.ar li{display:flex;gap:8px}ol.ar li>
 <body>
 <div class="bar"><span class="t">نموذج فتح حساب / اتفاقية بيع على الحساب</span>
  <button class="btn" id="pdf">⬇️ تنزيل PDF</button><button class="btn g" id="prt">🖨️ طباعة</button><button class="btn g" id="back" hidden>↩️ رجوع لرفع الأوراق</button></div>
-<div class="help">عبّئ البيانات في الخانات، ثم اضغط <b>«⬇️ تنزيل PDF»</b>. اطبع الملف ووقّعه واختمه بختم المنشأة، ثم صدّقه من <b>الغرفة التجارية</b>، وبعدها ارجع لصفحة الأوراق وارفعه في خانة «نموذج فتح الحساب مصدّق من الغرفة التجارية». الخانات اللي ما تخصك اتركها فاضية.</div>
+<div class="help">عبّئ البيانات في الخانات (المعلّمة بـ <b style="color:#C0392B">*</b> مطلوبة)، ثم اضغط <b>«⬇️ تنزيل PDF»</b>. اطبع الملف ووقّعه واختمه بختم المنشأة، ثم صدّقه من <b>الغرفة التجارية</b>، وبعدها ارجع لصفحة الأوراق وارفعه في خانة «نموذج فتح الحساب مصدّق من الغرفة التجارية». الحد الائتماني ومدة السداد والضمان تعبّيها الشركة.</div>
 <div class="pages" id="pages"></div>
 <script src="api.js"></script>
 <script>
@@ -131,9 +133,19 @@ ins.forEach(i=>i.oninput=()=>{try{const v={};ins.forEach(x=>{if(x.value)v[x.data
 if(T){document.getElementById("back").hidden=false;document.getElementById("back").onclick=()=>location.href="docs.html?t="+encodeURIComponent(T);
   fetch("api/pub/cd?t="+encodeURIComponent(T)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.l)return;const a=document.querySelector('input[data-i="0"]');if(a&&!a.value)a.value=j.l.cname||"";
     const c=[...document.querySelectorAll(".pg")][2];if(c){const s=c.querySelector("input");/* date stays empty */}}).catch(()=>{})}
-document.getElementById("prt").onclick=()=>window.print();
+/* required fields (customer's part): the rest — credit limit, payment days, warranty, extra banks/persons — may stay empty */
+const REQ=[["أ - الاسم التجاري :",[0]],["ب - العنوان :",[0]],["و - الهاتف :",[0]],["ح - رقم السجل التجاري :",[0]],["ط - تاريخ الانتهاء :",[0]],["ل - نوع المنشأة :",[0]],
+ ["أ - الاسم :",[0]],["ب - الجنسية :",[0]],["أ - بنك /",[0]],["فرع",[0]],["رقم الحساب",[0]],["أ - الاسم /",[0,1]],["الوظيفة :",[0,2]],["التاريخ :",[0,1]],
+ ["الموافق",[0]],["٢ - شركة",[0]],["بموجب سجل تجاري رقم",[0]],["وتاريخ",[0]],["وعنوانها",[0]],["هاتف",[0]],["ويمثلها في التوقيع :",[0]],["بصفته",[0]],["ويمثلها السيد /",[0]]];
+const seen={};document.querySelectorAll(".f").forEach(f=>{const b=f.querySelector(":scope>b"),i=f.querySelector("input");if(!b||!i)return;const t=b.textContent.trim();seen[t]=(seen[t]||0);const r=REQ.find(x=>x[0]===t);if(r&&r[1].includes(seen[t])){f.classList.add("req");i.dataset.req="1"}seen[t]++});
+const reqOk=()=>{const bad=ins.filter(i=>i.dataset.req&&!i.value.trim());ins.forEach(i=>i.classList.toggle("bad",bad.includes(i)));
+  if(bad.length){bad[0].scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad[0].focus(),400);toastM(`باقي ${bad.length} خانة مطلوبة (المعلّمة بالأحمر) — عبّها قبل الطباعة أو الحفظ`);return false}return true};
+ins.forEach(i=>i.addEventListener("input",()=>{if(i.value.trim())i.classList.remove("bad")}));
+function toastM(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2E2E30;color:#fff;padding:12px 18px;border-radius:10px;z-index:20;font-size:15px;max-width:90%;text-align:center";document.body.append(d);setTimeout(()=>d.remove(),4500)}
+window.addEventListener("beforeprint",()=>{});
+document.getElementById("prt").onclick=()=>{if(reqOk())window.print()};
 const loadS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
-document.getElementById("pdf").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري التجهيز…";
+document.getElementById("pdf").onclick=async e=>{if(!reqOk())return;const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري التجهيز…";
  try{await loadS("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");await loadS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await document.fonts.ready;
   const zs=[...document.querySelectorAll(".zoom")];const old=zs.map(z=>[z.style.transform,z.style.height,z.style.width]);zs.forEach(z=>{z.style.transform="none";z.style.height="auto";z.style.width="auto"});
   const swap=ins.map(i=>{const s=document.createElement("span");s.className="v";s.textContent=i.value;s.style.cssText=getComputedStyle(i).cssText;s.style.display="inline-block";s.style.flex=getComputedStyle(i).flex;s.style.lineHeight="28px";s.style.overflow="hidden";i.replaceWith(s);return [i,s]});
