@@ -7,7 +7,7 @@ body{margin:0;background:#EEF1F5;font-family:system-ui,Tahoma,sans-serif;color:#
 .card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:14px 0}
 h1{font-size:19px;color:#8B1E3F;margin:0 0 6px}
 .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f4}.it:last-child{border-bottom:0}
-.it .tx{flex:1}.it .tx b{font-size:16px}.ok{color:#1E7B3E;font-weight:700}
+.it .tx{flex:1}.it a.btn{text-decoration:none;margin-inline-end:6px}.it .tx b{font-size:16px}.ok{color:#1E7B3E;font-weight:700}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #1F4E79;background:#1F4E79;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .btn.ghost{background:#fff;color:#1F4E79}.btn:disabled{opacity:.6}
 .it .pf{display:grid;grid-template-columns:1fr;gap:6px;width:min(100%,260px)}.it .pf input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;text-align:center;font-family:inherit}.it:has(.pf){flex-wrap:wrap}
@@ -25,7 +25,7 @@ input[type=tel]{width:170px;padding:10px;border:1px solid #cfd8e3;border-radius:
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const T=new URLSearchParams(location.search).get("t")||"";
 const LBL={cr:["صورة من السجل التجاري ساري"],vat:["صورة من شهادة ضريبة القيمة المضافة (الرقم الضريبي)"],addr:["صورة من العنوان الوطني"],muni:["صورة من رخصة البلدية للمحل أو المقر الرئيسي"],
- phone:["بيانات المسؤول","اسم المسؤول، المسمى الوظيفي، رقم الجوال"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
+ phone:["بيانات المسؤول","اسم المسؤول، المسمى الوظيفي، رقم الجوال"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية","اضغط «تعبئة النموذج» وعبّه ونزّله PDF، ثم اطبعه ووقّعه واختمه وصدّقه من الغرفة وارفعه هنا"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
  chamber:["صورة من اشتراك الغرفة التجارية"],gosi:["صورة من شهادة التأمينات الاجتماعية GOSI"],nafith:["توقيع سند لأمر (منصة نافذ)","وقّع السند على منصة نافذ وارفع صورة منه"]};
 let L=null;
 async function load(){try{const r=await fetch("api/pub/cd?t="+encodeURIComponent(T));if(!r.ok)throw r.status;L=(await r.json()).l;paint()}
@@ -35,7 +35,7 @@ function paint(){const done=new Set(L.done||[]);const n=L.keys.filter(k=>done.ha
   <div class="muted">${esc(L.cname)}</div><div class="bar"><i style="width:${Math.round(n/L.keys.length*100)}%"></i></div><div class="muted" style="margin-top:4px">تم إرسال ${n} من ${L.keys.length}</div>
   ${L.keys.map(k=>{const [t,h]=LBL[k]||[k];const d=done.has(k);return `<div class="it"><div class="tx"><b>${esc(t)}</b>${h?`<div class="muted">${esc(h)}</div>`:""}${d?`<div class="ok">✓ تم الإرسال</div>`:""}</div>
    ${k==="phone"?`<div class="pf"><input id="pnm" placeholder="اسم المسؤول"><input id="pti" placeholder="المسمى الوظيفي"><input type="tel" id="ph" inputmode="tel" placeholder="رقم الجوال 05xxxxxxxx"><button class="btn${d?" ghost":""}" data-ph="1">${d?"تحديث":"إرسال"}</button></div>`
-   :`<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
+   :`${k==="form"?`<a class="btn ghost" href="account.html?t=${encodeURIComponent(T)}">📝 تعبئة النموذج</a>`:""}<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
   <p class="muted" style="margin-top:12px">الملفات المقبولة: PDF أو صورة، بحد أقصى 12 ميجا للملف. الملفات تصل لإدارة المبيعات مباشرة.</p>`;
  document.querySelectorAll("[data-k]").forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>12e6)return alertMsg("الملف أكبر من 12 ميجا");
   const lab=i.parentElement;lab.firstChild.textContent="⏳ جاري الرفع…";
