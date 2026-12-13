@@ -71,7 +71,9 @@ const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(
 const DEV=(()=>{try{let v=localStorage.getItem("cf_dev");if(!v){v=rnd();localStorage.setItem("cf_dev",v)}return v}catch(e){return rnd()}})();
 function msgPage(i,t,x){document.querySelector(".bar #sub")&&document.querySelector(".bar #sub").remove();document.querySelector(".help").style.display="none";document.getElementById("pages").innerHTML=`<div class="msg"><div class="i">${i}</div><h2>${t}</h2><div>${x}</div><div style="margin-top:14px;font-size:13px;color:#6a6a6e">شركة المصنع المتحد للمستلزمات الكهربائية</div></div>`}
 const MSG={done:["✅","تمت المصادقة على هذا الرابط","تم اعتماد المصادقة وإرسالها مسبقاً، والرابط لم يعد صالحاً للاستخدام."],exp:["⛔","انتهت صلاحية الرابط","لم تتم المصادقة خلال المدة المحددة، والرابط لم يعد صالحاً. للاستفسار تواصلوا مع مندوب المبيعات."],locked:["🔒","الرابط مستخدم من جهاز آخر","هذا الرابط فُتح من جهاز آخر ولا يمكن استخدامه هنا. افتحوه من نفس الجهاز الذي فُتح عليه أول مرة، أو تواصلوا مع مندوب المبيعات."],bad:["⚠️","الرابط غير صالح","تأكدوا من الرابط المرسل لكم، أو تواصلوا مع مندوب المبيعات."]};
-(async()=>{if(!/^[a-f0-9]{24,64}$/.test(TOK))return msgPage(...MSG.bad);
+const PREV=!TOK&&location.hash.length>10;
+(async()=>{if(PREV){try{D=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/")))))}catch(e){return msgPage(...MSG.bad)}boot();const sb=document.getElementById("sub");if(sb)sb.remove();document.querySelector(".help").innerHTML="<b>👁️ معاينة فقط</b> — هذي نسخة للعرض، والعميل يعبّي ويوقّع من الرابط اللي ينرسل له.";return}
+ if(!/^[a-f0-9]{24,64}$/.test(TOK))return msgPage(...MSG.bad);
  let r,j={};try{r=await fetch("api/pub/cf?t="+TOK+"&d="+DEV);j=await r.json().catch(()=>({}))}catch(e){return msgPage("⚠️","تعذّر الاتصال","تأكدوا من الإنترنت وأعيدوا فتح الرابط.")}
  if(r.ok&&j.c){D=j.c;boot()}else msgPage(...(MSG[j.st]||MSG.bad))})();
 function boot(){
