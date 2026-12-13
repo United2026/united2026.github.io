@@ -26,7 +26,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const T=new URLSearchParams(location.search).get("t")||"";
 const LBL={cr:["صورة من السجل التجاري ساري"],vat:["صورة من شهادة ضريبة القيمة المضافة (الرقم الضريبي)"],addr:["صورة من العنوان الوطني"],muni:["صورة من رخصة البلدية للمحل أو المقر الرئيسي"],
  phone:["بيانات المسؤول","اسم المسؤول، المسمى الوظيفي، رقم الجوال"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية","اضغط «تعبئة النموذج» وعبّه ونزّله PDF، ثم اطبعه ووقّعه واختمه وصدّقه من الغرفة وارفعه هنا"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
- chamber:["صورة من اشتراك الغرفة التجارية"],gosi:["صورة من شهادة التأمينات الاجتماعية GOSI"],nafith:["سند لأمر","اضغط «تعبئة سند لأمر» وعبّه ونزّله PDF، ثم اطبعه ووقّعه وارفع صورته — أو وقّعه على منصة نافذ وارفعه"]};
+ chamber:["صورة من اشتراك الغرفة التجارية"],gosi:["صورة من شهادة التأمينات الاجتماعية GOSI"],nafith:["سند لأمر","اضغط «طباعة سند لأمر» واطبعه وعبّه بخط اليد ووقّعه، ثم ارفع صورته — أو وقّعه على منصة نافذ وارفعه"]};
 let L=null;
 async function load(){try{const r=await fetch("api/pub/cd?t="+encodeURIComponent(T));if(!r.ok)throw r.status;L=(await r.json()).l;paint()}
  catch(e){document.getElementById("main").innerHTML=`<h1>الرابط غير صالح</h1><p class="muted">هذا الرابط غير موجود أو تم إيقافه. تواصل مع مندوب المبيعات.</p>`}}
@@ -35,7 +35,7 @@ function paint(){const done=new Set(L.done||[]);const n=L.keys.filter(k=>done.ha
   <div class="muted">${esc(L.cname)}</div><div class="bar"><i style="width:${Math.round(n/L.keys.length*100)}%"></i></div><div class="muted" style="margin-top:4px">تم إرسال ${n} من ${L.keys.length}</div>
   ${L.keys.map(k=>{const [t,h]=LBL[k]||[k];const d=done.has(k);return `<div class="it"><div class="tx"><b>${esc(t)}</b>${h?`<div class="muted">${esc(h)}</div>`:""}${d?`<div class="ok">✓ تم الإرسال</div>`:""}</div>
    ${k==="phone"?`<div class="pf"><input id="pnm" placeholder="اسم المسؤول"><input id="pti" placeholder="المسمى الوظيفي"><input type="tel" id="ph" inputmode="tel" placeholder="رقم الجوال 05xxxxxxxx"><button class="btn${d?" ghost":""}" data-ph="1">${d?"تحديث":"إرسال"}</button></div>`
-   :`${k==="form"?`<a class="btn ghost" href="account.html?t=${encodeURIComponent(T)}">📝 تعبئة النموذج</a>`:""}${k==="nafith"?`<a class="btn ghost" href="note.html?t=${encodeURIComponent(T)}">📝 تعبئة سند لأمر</a>`:""}<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
+   :`${k==="form"?`<a class="btn ghost" href="account.html?t=${encodeURIComponent(T)}">📝 تعبئة النموذج</a>`:""}${k==="nafith"?`<a class="btn ghost" href="note.html?t=${encodeURIComponent(T)}">🖨️ طباعة سند لأمر</a>`:""}<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
   <p class="muted" style="margin-top:12px">الملفات المقبولة: PDF أو صورة، بحد أقصى 12 ميجا للملف. الملفات تصل لإدارة المبيعات مباشرة.</p>`;
  document.querySelectorAll("[data-k]").forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>12e6)return alertMsg("الملف أكبر من 12 ميجا");
   const lab=i.parentElement;lab.firstChild.textContent="⏳ جاري الرفع…";
