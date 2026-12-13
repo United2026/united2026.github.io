@@ -10,6 +10,7 @@ h1{font-size:19px;color:#8B1E3F;margin:0 0 6px}
 .it .tx{flex:1}.it .tx b{font-size:16px}.ok{color:#1E7B3E;font-weight:700}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #1F4E79;background:#1F4E79;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .btn.ghost{background:#fff;color:#1F4E79}.btn:disabled{opacity:.6}
+.it .pf{display:grid;grid-template-columns:1fr;gap:6px;width:min(100%,260px)}.it .pf input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;text-align:center;font-family:inherit}.it:has(.pf){flex-wrap:wrap}
 input[type=tel]{width:170px;padding:10px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;text-align:center;direction:ltr}
 .bar{height:8px;background:#e8edf3;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#1E7B3E}
 .foot{text-align:center;color:#6b7785;font-size:12px;margin:18px 0}
@@ -24,7 +25,7 @@ input[type=tel]{width:170px;padding:10px;border:1px solid #cfd8e3;border-radius:
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const T=new URLSearchParams(location.search).get("t")||"";
 const LBL={cr:["صورة من السجل التجاري ساري"],vat:["صورة من شهادة ضريبة القيمة المضافة (الرقم الضريبي)"],addr:["صورة من العنوان الوطني"],muni:["صورة من رخصة البلدية للمحل أو المقر الرئيسي"],
- phone:["رقم الجوال","اكتب رقم جوال المسؤول"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
+ phone:["بيانات المسؤول","اسم المسؤول، المسمى الوظيفي، رقم الجوال"],form:["نموذج فتح الحساب مصدّق من الغرفة التجارية"],simah:["شهادة سلامة السجل الائتماني من سمة"],zakat:["صورة من شهادة الزكاة سارية"],
  chamber:["صورة من اشتراك الغرفة التجارية"],gosi:["صورة من شهادة التأمينات الاجتماعية GOSI"],nafith:["توقيع سند لأمر (منصة نافذ)","وقّع السند على منصة نافذ وارفع صورة منه"]};
 let L=null;
 async function load(){try{const r=await fetch("api/pub/cd?t="+encodeURIComponent(T));if(!r.ok)throw r.status;L=(await r.json()).l;paint()}
@@ -33,7 +34,7 @@ function paint(){const done=new Set(L.done||[]);const n=L.keys.filter(k=>done.ha
  document.getElementById("main").innerHTML=`<h1>عزيزي العميل، إليكم خطوات (فتح / تحديث) الحساب لدينا</h1>
   <div class="muted">${esc(L.cname)}</div><div class="bar"><i style="width:${Math.round(n/L.keys.length*100)}%"></i></div><div class="muted" style="margin-top:4px">تم إرسال ${n} من ${L.keys.length}</div>
   ${L.keys.map(k=>{const [t,h]=LBL[k]||[k];const d=done.has(k);return `<div class="it"><div class="tx"><b>${esc(t)}</b>${h?`<div class="muted">${esc(h)}</div>`:""}${d?`<div class="ok">✓ تم الإرسال</div>`:""}</div>
-   ${k==="phone"?`<input type="tel" id="ph" inputmode="tel" placeholder="05xxxxxxxx"><button class="btn${d?" ghost":""}" data-ph="1">${d?"تحديث":"إرسال"}</button>`
+   ${k==="phone"?`<div class="pf"><input id="pnm" placeholder="اسم المسؤول"><input id="pti" placeholder="المسمى الوظيفي"><input type="tel" id="ph" inputmode="tel" placeholder="رقم الجوال 05xxxxxxxx"><button class="btn${d?" ghost":""}" data-ph="1">${d?"تحديث":"إرسال"}</button></div>`
    :`<label class="btn${d?" ghost":""}">${d?"📎 رفع مرة ثانية":"📎 رفع الملف"}<input type="file" accept="application/pdf,image/*" data-k="${k}" hidden></label>`}</div>`}).join("")}
   <p class="muted" style="margin-top:12px">الملفات المقبولة: PDF أو صورة، بحد أقصى 12 ميجا للملف. الملفات تصل لإدارة المبيعات مباشرة.</p>`;
  document.querySelectorAll("[data-k]").forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>12e6)return alertMsg("الملف أكبر من 12 ميجا");
@@ -41,8 +42,9 @@ function paint(){const done=new Set(L.done||[]);const n=L.keys.filter(k=>done.ha
   try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
    const r=await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:i.dataset.k,data,name:f.name})});if(!r.ok)throw 0;
    L.done=[...new Set([...(L.done||[]),i.dataset.k])];paint()}catch(e){lab.firstChild.textContent="📎 رفع الملف";alertMsg("ما انرفع الملف — حاول مرة ثانية")}});
- const pb=document.querySelector("[data-ph]");if(pb)pb.onclick=async()=>{const v=document.getElementById("ph").value.trim();if(v.replace(/\D/g,"").length<9)return alertMsg("اكتب رقم جوال صحيح");pb.disabled=true;
-  try{const r=await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:"phone",v})});if(!r.ok)throw 0;L.done=[...new Set([...(L.done||[]),"phone"])];paint()}catch(e){pb.disabled=false;alertMsg("ما انرسل — حاول مرة ثانية")}};
+ const pb=document.querySelector("[data-ph]");if(pb)pb.onclick=async()=>{const v=document.getElementById("ph").value.trim(),nm=document.getElementById("pnm").value.trim(),ti=document.getElementById("pti").value.trim();
+  if(!nm)return alertMsg("اكتب اسم المسؤول");if(!ti)return alertMsg("اكتب المسمى الوظيفي");if(v.replace(/\D/g,"").length<9)return alertMsg("اكتب رقم جوال صحيح");pb.disabled=true;
+  try{const r=await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:"phone",v,nm,ti})});if(!r.ok)throw 0;L.done=[...new Set([...(L.done||[]),"phone"])];paint()}catch(e){pb.disabled=false;alertMsg("ما انرسل — حاول مرة ثانية")}};
 }
 function alertMsg(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:12px 18px;border-radius:10px;z-index:9";document.body.append(d);setTimeout(()=>d.remove(),3500)}
 load();
