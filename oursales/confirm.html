@@ -42,7 +42,7 @@ ol.ar{list-style:none;padding:0;margin:0}ol.ar li{display:flex;gap:8px}ol.ar li>
 @media print{body{background:#fff}.bar,.help{display:none}.pages{padding:0;gap:0}.zoom{transform:none!important;height:auto!important}.pg{box-shadow:none;page-break-after:always}@page{size:A4;margin:0}}
 
 .mt{display:flex;justify-content:space-between;align-items:flex-start;margin:-4px 0 4px}.mt .no{font-family:Arial;font-size:22px;color:#C0392B;font-weight:700;letter-spacing:1px}
-table.amt{border-collapse:collapse;direction:rtl}table.amt td,table.amt th{border:1.6px solid var(--k);padding:2px 14px;text-align:center;font-size:13px}table.amt td{height:28px;font-weight:700;font-size:15px;min-width:40px}
+table.amt{border-collapse:collapse;direction:rtl;line-height:1.3}table.amt td,table.amt th{border:1.3px solid var(--k);padding:1px 6px;text-align:center;font-size:11.5px;font-weight:700}table.amt th:first-child,table.amt td:first-child{width:105px}table.amt th:last-child,table.amt td:last-child{width:42px}table.amt td{height:24px;font-size:13.5px}table.amt input{width:100%!important;height:22px}
 .fx{font-weight:700;color:#111;border-bottom:1.6px dotted #9b8a8d;padding:0 8px;display:inline-block;min-width:60px;text-align:center}
 .sp{border-top:2px solid var(--b);margin:10px 0 8px}
 </style></head>
@@ -67,13 +67,13 @@ const HEAD=`<div class="hd"><div class="ar">شركة المصنع المتحد �
 const FOOT=`<div class="ft"><div>الرياض - طريق الخرج - حي الصناعية الجديدة - هاتف: ٤٩٩٣٢٤٩ - فاكس: ٤٩٨٩٣٤٧ - س.ت: ١٠١٠٢٢٠٧٠٣ - رقم العضوية ١٦٧٢٤٩</div><div class="e">Riyadh - Al-Kharj Road - New Industrial Area - Tel. 4993249 - Fax: 4989347 - C.R. 1010220703 - C.C. No. 167249</div></div>`;
 let n=0;const F=(lbl,req)=>`<div class="f${req?" req":""}">${lbl?`<b>${lbl}</b>`:""}<input data-i="${n++}"${req?' data-req="1"':""}></div>`;
 const [R1,H1]=money(D.amt);const dir=(+D.amt||0)>=0?"مدين":"دائن";
-document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${HEAD}<div class="box" style="font-size:15px;line-height:2">
+document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${HEAD}<div class="box" style="font-size:14.5px;line-height:2.15">
  <div class="mt"><div><b>الرقم :</b> <span class="fx">${esc(D.no||"")}</span><br><b>التاريخ :</b> <span class="fx">${fd(D.dt)}</span></div><div class="no">${esc(D.no||"")}</div><div style="direction:ltr;text-align:left"><b>Ref :</b> <span class="fx">${esc(D.no||"")}</span><br><b>Date :</b> <span class="fx">${fd(D.dt)}</span></div></div>
  <h1>مصادقة على صحة الرصيد</h1>
  <p><b>السادة /</b> <span class="fx" style="min-width:420px">${esc(D.cname||"")}</span> <b>المحترمين</b></p>
  <p>نفيدكم بأن رصيد حسابكم رقم <span class="fx">${esc(D.cid||"")}</span> المفتوح طرفنا</p>
- <div style="display:flex;align-items:center;gap:14px"><span>${dir} في تاريخ <span class="fx">${fd(D.asof)}</span></span><b>بمبلغ</b>
-  <table class="amt"><tr><th>ريال سعودي</th><th>هللة</th></tr><tr><td>${R1}</td><td>${H1}</td></tr></table></div>
+ <div style="display:flex;align-items:center;gap:14px;margin:4px 0"><span>${dir} في تاريخ <span class="fx">${fd(D.asof)}</span></span><b style="margin-inline-start:auto">بمبلغ</b>
+  <table class="amt"><tr><th>ريال سعودي</th><th>هللة</th></tr><tr><td>${R1}</td><td>${H1}</td></tr></table><span style="width:40px"></span></div>
  <p><b>فقط</b> <span class="fx" style="min-width:560px">${esc((()=>{const v=Math.abs(+D.amt||0),r=Math.floor(v),h=Math.round((v-r)*100);return (r?arWords(r).replace(/^فقط /,"").replace(/ لا غير$/,""):"صفر ريال")+(h?" و"+h+" هللة":"")+" لا غير"})())}</span></p>
  <p>يرجى المصادقة على صحة الرصيد في المكان المخصص أدناه ومرفق كشف حسابكم المشار إليه</p>
  <p>لدينا عن الفترة من <span class="fx">${fd(D.from)}</span> إلى <span class="fx">${fd(D.to||D.asof)}</span></p>
@@ -81,7 +81,7 @@ document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${
  <div class="sp"></div>
  <p><b>السادة : شركة المصنع المتحد للمستلزمات الكهربائية المحترمين</b></p>
  ${F("نصادق نحن",1)}
- <div style="display:flex;align-items:center;gap:14px"><b>على صحة الرصيد أعلاه ومقداره</b><table class="amt"><tr><th>ريال سعودي</th><th>هللة</th></tr><tr><td style="padding:0"><input data-i="${n++}" data-req="1" style="border:0;width:140px;text-align:center;font:inherit;font-weight:700;background:transparent;outline:none"></td><td style="padding:0"><input data-i="${n++}" style="border:0;width:50px;text-align:center;font:inherit;font-weight:700;background:transparent;outline:none"></td></tr></table></div>
+ <div style="display:flex;align-items:center;gap:14px;margin:4px 0"><b>على صحة الرصيد أعلاه ومقداره</b><table class="amt" style="margin-inline-start:20px"><tr><th>ريال سعودي</th><th>هللة</th></tr><tr><td style="padding:0"><input data-i="${n++}" data-req="1" style="border:0;text-align:center;font:inherit;font-weight:700;background:transparent;outline:none"></td><td style="padding:0"><input data-i="${n++}" style="border:0;text-align:center;font:inherit;font-weight:700;background:transparent;outline:none"></td></tr></table></div>
  <div class="row">${F("فقط")}<b>ريال سعودي</b></div>
  <div class="row">${F("وهو رصيد دائن لكم طرفنا في تاريخ",1)}</div>
  <p><b>ما عدا الاختلافات التالية</b></p>
