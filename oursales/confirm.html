@@ -91,7 +91,12 @@ const PREV=!TOK&&location.hash.length>10;
   h.style.cssText="background:"+bg;h.innerHTML=tx;
   if(j.st==="done"&&(has.e||has.m)){const k=has.m&&chk!=="bad"?"m":has.e?"e":"m";const v=document.createElement("div");v.className="sview";v.innerHTML='<div style="text-align:center;padding:30px;color:#6b7785">⏳ جاري فتح الخطاب الموقّع…</div>';const z=document.querySelector(".zoom");z.parentNode.insertBefore(v,z);
    (async()=>{try{const r2=await fetch("api/pub/cf?t="+TOK+"&d="+DEV+"&f="+k);if(!r2.ok)throw 0;const bl=await r2.blob();const u=URL.createObjectURL(bl);const pdf=/pdf/.test(bl.type);
-     v.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><b style="color:var(--b)">${k==="m"?"النسخة الموقّعة يدوياً والمختومة":"الخطاب الموقّع إلكترونياً"} — ${esc(D.no)}</b><a class="btn g" href="${u}" download="مصادقة رصيد ${esc(D.no)}.${pdf?"pdf":"jpg"}" style="text-decoration:none">⬇️ تنزيل</a></div>${pdf?`<iframe src="${u}"></iframe>`:`<img src="${u}" alt="">`}`}
+     v.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><b style="color:var(--b)">${k==="m"?"النسخة الموقّعة يدوياً والمختومة":"الخطاب الموقّع إلكترونياً"} — ${esc(D.no)}</b><a class="btn g" href="${u}" download="مصادقة رصيد ${esc(D.no)}.${pdf?"pdf":"jpg"}" style="text-decoration:none">⬇️ تنزيل</a></div><div class="simg"></div>`;const box=v.querySelector(".simg");
+     if(!pdf){box.innerHTML=`<img src="${u}" alt="">`;return}
+     try{if(!window.pdfjsLib){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc)});pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await bl.arrayBuffer())}).promise;
+      for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2});const cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;const im=document.createElement("img");im.src=cv.toDataURL("image/png");im.alt="";im.style.marginBottom="8px";box.append(im)}}
+     catch(e){box.innerHTML=`<iframe src="${u}"></iframe>`}}
     catch(e){v.remove()}})()}}
  else msgPage(...(MSG[j.st]||MSG.bad))})();
 function boot(){
