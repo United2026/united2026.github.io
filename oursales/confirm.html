@@ -45,11 +45,16 @@ ol.ar{list-style:none;padding:0;margin:0}ol.ar li{display:flex;gap:8px}ol.ar li>
 table.amt{border-collapse:collapse;direction:rtl;line-height:1.3}table.amt td,table.amt th{border:1.3px solid var(--k);padding:1px 6px;text-align:center;font-size:11.5px;font-weight:700}table.amt th:first-child,table.amt td:first-child{width:105px}table.amt th:last-child,table.amt td:last-child{width:42px}table.amt td{height:24px;font-size:13.5px}table.amt input{width:100%!important;height:22px}
 .fx{font-weight:700;color:#111;border-bottom:1.6px dotted #9b8a8d;padding:0 8px;display:inline-block;min-width:60px;text-align:center}
 .sp{border-top:2px solid var(--b);margin:10px 0 8px}
+.sg{flex:1;height:62px;border:1.6px dashed #9b8a8d;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#8a8a8a;background:#fcfafa;overflow:hidden;line-height:1.3}.sg img{max-height:58px;max-width:100%}.sg.bad{border-color:#C0392B;background:#fdecee}.sg.ok{border-color:#d9cfd1;background:#fff}
+.cap .sg{border-color:transparent!important;background:transparent!important}.cap .sg span{display:none}
+.mdl{position:fixed;inset:0;background:rgba(20,20,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px}.mdl .c{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:16px;text-align:center}
+.mdl canvas{width:100%;height:auto;border:1.6px dashed #9b8a8d;border-radius:10px;touch-action:none;background:#fff}
+.msg{max-width:520px;margin:40px auto;background:#fff;border-radius:16px;padding:30px 24px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.08);line-height:1.9}.msg .i{font-size:46px}.msg h2{color:var(--b);font-family:"Noto Kufi Arabic",sans-serif;margin:8px 0}
 </style></head>
 <body>
 <div class="bar"><span class="t">مصادقة على صحة الرصيد</span>
- <button class="btn" id="pdf">⬇️ تنزيل PDF</button><button class="btn g" id="prt">🖨️ طباعة</button></div>
-<div class="help">نرجو مراجعة الرصيد، ثم تعبئة الجزء الخاص بكم في الأسفل (الخانات المعلّمة بـ <b style="color:#C0392B">*</b> مطلوبة)، ثم <b>«⬇️ تنزيل PDF»</b> أو الطباعة، والتوقيع والختم، وإعادة إرسالها لنا.</div>
+ <button class="btn" id="sub">✅ اعتماد المصادقة وإرسالها</button></div>
+<div class="help">نرجو مراجعة الرصيد، ثم تعبئة الجزء الخاص بكم في الأسفل (الخانات المعلّمة بـ <b style="color:#C0392B">*</b> مطلوبة)، ووقّعوا، وأرفقوا صورة ختم المؤسسة (للمصادقة الورقية)، ثم اضغطوا <b>«✅ اعتماد المصادقة وإرسالها»</b>. الرابط يُستخدم مرة واحدة فقط وينتهي بعد 15 يوماً من إرساله.</div>
 <div class="pages" id="pages"></div>
 <script src="api.js"></script>
 <script>
@@ -60,7 +65,16 @@ function arWords(n){n=Math.round(+n||0);if(!n)return "";const O=["","واحد","
   if(m)p.push(grp(m,"مليون","مليونان","ملايين","مليون"));if(t)p.push(grp(t,"ألف","ألفان","آلاف","ألف"));if(r)p.push(u999(r));
   return "فقط "+p.join(" و")+" ريال لا غير"}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let D={};try{const h=location.hash.slice(1);D=JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))))}catch(e){}
+let D={};
+const TOK=(new URLSearchParams(location.search).get("t")||"").toLowerCase();
+const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const DEV=(()=>{try{let v=localStorage.getItem("cf_dev");if(!v){v=rnd();localStorage.setItem("cf_dev",v)}return v}catch(e){return rnd()}})();
+function msgPage(i,t,x){document.querySelector(".bar #sub")&&document.querySelector(".bar #sub").remove();document.querySelector(".help").style.display="none";document.getElementById("pages").innerHTML=`<div class="msg"><div class="i">${i}</div><h2>${t}</h2><div>${x}</div><div style="margin-top:14px;font-size:13px;color:#6a6a6e">شركة المصنع المتحد للمستلزمات الكهربائية</div></div>`}
+const MSG={done:["✅","تمت المصادقة على هذا الرابط","تم اعتماد المصادقة وإرسالها مسبقاً، والرابط لم يعد صالحاً للاستخدام."],exp:["⛔","انتهت صلاحية الرابط","لم تتم المصادقة خلال المدة المحددة، والرابط لم يعد صالحاً. للاستفسار تواصلوا مع مندوب المبيعات."],locked:["🔒","الرابط مستخدم من جهاز آخر","هذا الرابط فُتح من جهاز آخر ولا يمكن استخدامه هنا. افتحوه من نفس الجهاز الذي فُتح عليه أول مرة، أو تواصلوا مع مندوب المبيعات."],bad:["⚠️","الرابط غير صالح","تأكدوا من الرابط المرسل لكم، أو تواصلوا مع مندوب المبيعات."]};
+(async()=>{if(!/^[a-f0-9]{24,64}$/.test(TOK))return msgPage(...MSG.bad);
+ let r,j={};try{r=await fetch("api/pub/cf?t="+TOK+"&d="+DEV);j=await r.json().catch(()=>({}))}catch(e){return msgPage("⚠️","تعذّر الاتصال","تأكدوا من الإنترنت وأعيدوا فتح الرابط.")}
+ if(r.ok&&j.c){D=j.c;boot()}else msgPage(...(MSG[j.st]||MSG.bad))})();
+function boot(){
 const fd=d=>{if(!d)return "";const [y,m,dd]=String(d).split("-");return `${dd} / ${m} / ${y}`};
 const money=v=>{const n=Math.abs(+v||0);const r=Math.floor(n),h=Math.round((n-r)*100);return [r.toLocaleString("en-US"),String(h).padStart(2,"0")]};
 const HEAD=`<div class="hd"><div class="ar">شركة المصنع المتحد للمستلزمات الكهربائية<span class="en">United Electrical Supplies Factory Co.</span><small>ص.ب ٥٦٧٥١ الرياض ١١٥٦٤ - المملكة العربية السعودية</small><small style="direction:ltr;text-align:right">P.O. Box 56751, Riyadh 11564 - Kingdom of Saudi Arabia</small></div><img src="img/logo-t.png" alt="UNITED"></div>`;
@@ -87,26 +101,49 @@ document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${
  <p><b>ما عدا الاختلافات التالية</b></p>
  ${[1,2,3].map(k=>F(k+" -")).join("")}
  <div class="row" style="margin-top:6px">${F("الاسم",1)}${F("الرقم")}</div>
- <div class="row"><div class="f"><b>التوقيع</b><span class="v" style="flex:1"></span></div><div class="f"><b>الختم</b><span class="v" style="flex:1"></span></div></div>
+ <div class="row" style="align-items:center"><div class="f req" style="align-items:center"><b>التوقيع</b><div class="sg" id="sgB"><span>✍️ اضغط هنا للتوقيع</span></div></div><div class="f" style="align-items:center"><b>الختم</b><div class="sg" id="stB"><span>📎 اضغط هنا لإرفاق صورة الختم</span></div></div></div>
  <div style="font-size:12.5px;line-height:1.7;margin-top:6px"><b>ملاحظات:</b><br>١ - الشركة غير مسؤولة عن أي دفعة / دفعات غير مؤيدة بسندات قبض رسمية من شركة المصنع المتحد للمستلزمات الكهربائية.<br>٢ - إذا لم يتم المصادقة خلال خمسة عشر يوماً من تاريخ الاستلام يعتبر الرصيد صحيحاً.</div>
 </div>${FOOT}</div></div>`;
-if(!D.cname)document.querySelector(".help").innerHTML="<b>الرابط غير مكتمل.</b> تواصل مع مندوب المبيعات.";
+document.querySelector(".help").innerHTML+=D.exp?` <b>آخر موعد: ${fd(String(D.exp).slice(0,10))}</b>`:"";
 const fit=()=>{const k=Math.min(1,(window.innerWidth-16)/794);document.querySelectorAll(".zoom").forEach(z=>{z.style.transform=`scale(${k})`;z.style.height=(1123*k)+"px";z.style.width=(794*k)+"px"})};fit();addEventListener("resize",fit);
 const ins=[...document.querySelectorAll("input[data-i]")];
 const KEY="conf_"+(D.no||"x");try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");ins.forEach(i=>{if(v[i.dataset.i])i.value=v[i.dataset.i]})}catch(e){}
 ins.forEach(i=>i.addEventListener("input",()=>{if(i.value.trim())i.classList.remove("bad");try{const v={};ins.forEach(x=>{if(x.value)v[x.dataset.i]=x.value});localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}));
 function toastM(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2E2E30;color:#fff;padding:12px 18px;border-radius:10px;z-index:20;font-size:15px;max-width:90%;text-align:center";document.body.append(d);setTimeout(()=>d.remove(),4500)}
 const reqOk=()=>{const bad=ins.filter(i=>i.dataset.req&&!i.value.trim());ins.forEach(i=>i.classList.toggle("bad",bad.includes(i)));if(bad.length){bad[0].scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad[0].focus(),400);toastM(`باقي ${bad.length} خانة مطلوبة — عبّها قبل الطباعة أو الحفظ`);return false}return true};
-document.getElementById("prt").onclick=()=>{if(reqOk())window.print()};
 const loadS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
-document.getElementById("pdf").onclick=async e=>{if(!reqOk())return;const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري التجهيز…";
- try{await loadS("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");await loadS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await document.fonts.ready;
+const SG={sg:"",st:"",ocr:null};
+const nrm=t=>String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^\u0621-\u064Aa-zA-Z0-9 ]/g," ").toLowerCase();
+const GEN=new Set(["شركه","مؤسسه","للتجاره","التجاريه","تجاره","المحدوده","محدوده","ذات","مسؤوليه","مسئوليه","شخص","واحد","للمقاولات","مقاولات","و","co","company","est","ltd","trading","for"]);
+function nameScore(name,txt){const T=" "+nrm(txt).replace(/\s+/g," ")+" ",TT=T.replace(/ ال/g," ");const W=nrm(name).split(/\s+/).map(w=>w.replace(/^ال/,"")).filter(w=>w.length>1&&!GEN.has(w)&&!GEN.has("ال"+w));if(!W.length)return null;return W.filter(w=>TT.includes(w)||T.includes(w)).length/W.length}
+async function stampOcr(u){try{if(!window.Tesseract)await loadS("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");const r=await Tesseract.recognize(u,"ara+eng");const t=(r&&r.data&&r.data.text)||"";return {txt:t.slice(0,600),score:nameScore(D.cname,t)}}catch(e){return {txt:"",score:null}}}
+const putImg=(k,u)=>{SG[k]=u;const B=document.getElementById(k==="sg"?"sgB":"stB");B.classList.remove("bad");B.classList.toggle("ok",!!u);B.innerHTML=u?`<img src="${u}" alt="">`:(k==="sg"?"<span>✍️ اضغط هنا للتوقيع</span>":"<span>📎 اضغط هنا لإرفاق صورة الختم</span>")};
+document.getElementById("sgB").onclick=()=>{const m=document.createElement("div");m.className="mdl";m.innerHTML=`<div class="c"><b>✍️ وقّع داخل المربع</b><canvas width="900" height="300"></canvas><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn" data-a="ok">حفظ التوقيع</button><button class="btn g" data-a="cl">مسح</button><button class="btn g" data-a="x">إلغاء</button></div></div>`;document.body.append(m);
+ const cv=m.querySelector("canvas"),cx=cv.getContext("2d");cx.lineWidth=4.5;cx.lineCap="round";cx.lineJoin="round";cx.strokeStyle="#1a2a6c";let dn=false,any=false;
+ const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+ cv.onpointerdown=e=>{dn=true;any=true;cv.setPointerCapture(e.pointerId);const [x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)};
+ cv.onpointermove=e=>{if(!dn)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};cv.onpointerup=cv.onpointercancel=()=>dn=false;
+ m.querySelector('[data-a="cl"]').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);any=false};m.querySelector('[data-a="x"]').onclick=()=>m.remove();
+ m.querySelector('[data-a="ok"]').onclick=()=>{if(!any)return toastM("وقّع داخل المربع أولاً");putImg("sg",cv.toDataURL("image/png"));m.remove()}};
+document.getElementById("stB").onclick=()=>{const f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=()=>{const x=f.files[0];if(!x)return;const im=new Image();im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",.9);putImg("st",u);SG.ocr=stampOcr(u);URL.revokeObjectURL(im.src)};im.onerror=()=>toastM("ما قدرنا نقرأ الصورة — جرّب صورة ثانية (JPG أو PNG)");im.src=URL.createObjectURL(x)};f.click()};
+async function makePdf(){await loadS("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");await loadS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await document.fonts.ready;
   const zs=[...document.querySelectorAll(".zoom")];const old=zs.map(z=>[z.style.transform,z.style.height,z.style.width]);zs.forEach(z=>{z.style.transform="none";z.style.height="auto";z.style.width="auto"});
   const swap=ins.map(i=>{const s=document.createElement("span");s.className=i.closest(".f")?"v":"";s.textContent=i.value;if(!i.closest(".f")){s.style.cssText="display:inline-block;min-width:"+i.offsetWidth+"px;text-align:center;font-weight:700"}i.replaceWith(s);return [i,s]});
-  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"pt",format:"a4",compress:true});
-  const cv=await html2canvas(document.querySelector(".pg"),{scale:2.2,backgroundColor:"#fff",useCORS:true});pdf.addImage(cv.toDataURL("image/jpeg",.93),"JPEG",0,0,595.28,841.89);
-  swap.forEach(([i,s])=>s.replaceWith(i));zs.forEach((z,k)=>{[z.style.transform,z.style.height,z.style.width]=old[k]});
-  pdf.save("مصادقة رصيد "+(D.no||"")+" - "+(D.cname||"").replace(/[\\/:*?"<>|]+/g,"")+".pdf")}
- catch(err){alert("ما قدرنا نجهز الملف — جرّب «🖨️ طباعة» واختر حفظ PDF")}
- finally{b.disabled=false;b.textContent="⬇️ تنزيل PDF";fit()}};
+  const pg=document.querySelector(".pg");pg.classList.add("cap");
+  try{const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"pt",format:"a4",compress:true});
+   const cv=await html2canvas(pg,{scale:2,backgroundColor:"#fff",useCORS:true});pdf.addImage(cv.toDataURL("image/jpeg",.9),"JPEG",0,0,595.28,841.89);return pdf}
+  finally{pg.classList.remove("cap");swap.forEach(([i,s])=>s.replaceWith(i));zs.forEach((z,k)=>{[z.style.transform,z.style.height,z.style.width]=old[k]});fit()}}
+document.getElementById("sub").onclick=async e=>{if(!reqOk())return;
+ const miss=[["sg","sgB","التوقيع"]].filter(x=>!SG[x[0]]);if(miss.length){miss.forEach(x=>document.getElementById(x[1]).classList.add("bad"));document.getElementById(miss[0][1]).scrollIntoView({behavior:"smooth",block:"center"});return toastM("باقي "+miss.map(x=>x[2]).join(" و")+" — مطلوب قبل الإرسال")}
+ if(!SG.st&&!confirm("ما أرفقتوا صورة الختم — المصادقة بتكون إلكترونية فقط بدون الختم. تكملون؟"))return;
+ if(!confirm("اعتماد المصادقة وإرسالها لشركة المصنع المتحد؟\nبعد الإرسال ما يمكن التعديل، والرابط ينتهي."))return;
+ const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري الإرسال…";
+ try{const ocr=SG.st&&SG.ocr?await Promise.race([SG.ocr,new Promise(r=>setTimeout(()=>r({txt:"",score:null}),25000))]):null;const pdf=await makePdf();const blob=pdf.output("blob");const ans={};ins.forEach(i=>{if(i.value.trim())ans["f"+i.dataset.i]=i.value.trim()});
+  const nmI=[...document.querySelectorAll(".f")].find(f=>(f.querySelector(":scope>b")||{}).textContent==="الاسم");if(nmI)ans.nm=nmI.querySelector("input").value.trim();
+  const r=await fetch("api/pub/cf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:TOK,d:DEV,ans,stamp:!!SG.st,ocr,pdf:pdf.output("datauristring")})});const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.st&&MSG[j.st])return msgPage(...MSG[j.st]);throw new Error("x")}
+  try{localStorage.removeItem(KEY)}catch(x){}
+  const u=URL.createObjectURL(blob);msgPage("✅","تم اعتماد المصادقة وإرسالها","شكراً لكم — وصلتنا المصادقة"+(SG.st?" موقّعة ومختومة":" موقّعة إلكترونياً")+".<br>رقم المصادقة: <b>"+esc(D.no)+"</b><br><a class=\"btn\" style=\"display:inline-block;margin-top:12px;text-decoration:none\" href=\""+u+"\" download=\"مصادقة رصيد "+esc(D.no)+".pdf\">⬇️ تنزيل نسخة لكم PDF</a>")}
+ catch(err){b.disabled=false;b.textContent="✅ اعتماد المصادقة وإرسالها";toastM("ما قدرنا نرسل — تأكدوا من الإنترنت وجرّبوا مرة ثانية")}};
+}
 </script></body></html>

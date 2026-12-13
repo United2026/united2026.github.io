@@ -4324,21 +4324,28 @@ function cdocsView(app,n){n=n||{};
     try{await S.db.doc("cdoc/"+b.dataset.cdx).set({del:1,delAt:nowIso(),delBy:S.uid},{merge:true});toast("تم الحذف");render()}catch(x){toast("ما انحذف")}});
 }
 /* ----- «المطابقات» (sales manager only): balance confirmation (مصادقة على صحة الرصيد) per customer — top part filled from the system, the customer fills his part online (confirm.html) ----- */
-const CONF_BASE="https://oursales-sak2.onrender.com/confirm.html#";
+const CONF_BASE="https://oursales-sak2.onrender.com/confirm.html";
+const confExp=x=>Date.parse(x.exp||"")||(Date.parse(x.at||"")+15*864e5);
+const confPaper=x=>!!x.paper||Object.values(S.cdoc||{}).some(d=>d&&!d.del&&d.k==="conf"&&d.by!=="link"&&String(d.cid)===String(x.cid)&&String(d.at||"")>String(x.doneAt||x.at||""));
+const confStamp=x=>x.paper&&x.stampScore!=null?(x.stampScore>=.5?" · الختم مطابق لاسم المؤسسة ✔️":" · ⚠️ ما تأكدنا أن الختم لنفس المؤسسة — راجعه"):"";
+const confSt=x=>x.st==="done"?["done",(confPaper(x)?"✅ تمت المصادقة إلكترونياً وورقياً":"✅ تمت المصادقة إلكترونياً")+confStamp(x),x.paper&&x.stampScore!=null&&x.stampScore<.5?"#B9770E":"#1E8449"]:!x.tok?["old","📤 تم إرسال المصادقة (رابط قديم — سوّ مصادقة جديدة)","#7f8c8d"]:(x.st==="exp"||Date.now()>confExp(x))?["exp","⛔ انتهى الرابط — لم يصادق العميل","#C0392B"]:x.st==="open"?["open",`📤 تم إرسال المصادقة — فتحها العميل (باقي ${Math.max(0,Math.ceil((confExp(x)-Date.now())/864e5))} يوم)`,"#E67E22"]:["sent",`📤 تم إرسال المصادقة (باقي ${Math.max(0,Math.ceil((confExp(x)-Date.now())/864e5))} يوم)`,"#E67E22"];
 const confList=cid=>Object.values(S.conf||{}).filter(x=>!x.del&&(!cid||String(x.cid)===String(cid))).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
 const custRecv=()=>{if(S._crv&&S._crv.d===S.D)return S._crv.m;const C=S.D.custCols||[],ci=k=>C.indexOf(k);const m={};Object.keys(S.D.reps||{}).forEach(i=>(R(i).customers||[]).forEach(x=>{const id=String(x[ci("id")]);m[id]=(m[id]||0)+(+x[ci("recv")]||0)}));S._crv={d:S.D,m};return m};
-const confUrl=x=>{const j=JSON.stringify({no:x.no,dt:x.dt,cname:x.cname,cid:x.cid,amt:x.amt,asof:x.asof,from:x.from,to:x.to});return CONF_BASE+btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
-async function confMake(c,amt,br){const L={RI:"R",JE:"J",KH:"K",DA:"D",SA:"S",TA:"T",MA:"M",QA:"Q",DP:"H"};const td=todayR();const pre=(L[br]||String(br||"H")[0]||"H")+td.slice(2,4)+td.slice(5,7);const nos=Object.values(S.conf||{}).filter(x=>String(x.no||"").startsWith(pre)).map(x=>+String(x.no).slice(pre.length)||0);const no=pre+String(Math.max(0,...nos)+1).padStart(3,"0");const asof=String(S.D.asof||todayR()).slice(0,10);
-  const x={no,dt:todayR(),cid:String(c.id),cname:c.name,rep:String(c.rep||""),amt:Math.round((+amt||0)*100)/100,asof,from:asof.slice(0,4)+"-01-01",to:asof,at:nowIso(),by:S.uid};
+const confUrl=x=>x.tok?CONF_BASE+"?t="+x.tok:"";
+async function confMake(c,amt,br){const L={RI:"R",JE:"J",KH:"K",DA:"D",SA:"S",TA:"T",MA:"M",QA:"Q",DP:"R"};const td=todayR();const pre=(L[br]||String(br||"H")[0]||"H")+td.slice(2,4)+td.slice(5,7);const nos=Object.values(S.conf||{}).filter(x=>String(x.no||"").startsWith(pre)).map(x=>+String(x.no).slice(pre.length)||0);const no=pre+String(Math.max(0,...nos)+1).padStart(3,"0");const asof=String(S.D.asof||todayR()).slice(0,10);
+  const tok=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>v.toString(16).padStart(2,"0")).join("");const x={no,tok,exp:new Date(Date.now()+15*864e5).toISOString(),st:"sent",dt:todayR(),cid:String(c.id),cname:c.name,rep:String(c.rep||""),amt:Math.round((+amt||0)*100)/100,asof,from:asof.slice(0,4)+"-01-01",to:asof,at:nowIso(),by:S.uid};
   try{await S.db.doc("conf/"+newId("cf")).set(x);confShow(x)}catch(e){toast("تعذّر إنشاء المصادقة")}}
-function confShow(x){const lk=confUrl(x);const msg=`السادة / ${x.cname} المحترمين\nمرفق مصادقة على صحة الرصيد رقم ${x.no} — الرصيد ${Number(x.amt).toLocaleString("en-US")} ريال كما في ${fd(x.asof)}.\nنرجو تعبئة الجزء الخاص بكم وتوقيعه وختمه وإعادته لنا:\n${lk}\nشركة المصنع المتحد للمستلزمات الكهربائية`;
+function confShow(x){const lk=confUrl(x);const st=confSt(x);const live=st[0]==="sent"||st[0]==="open";const msg=`السادة / ${x.cname} المحترمين\nمرفق مصادقة على صحة الرصيد رقم ${x.no} — الرصيد ${Number(x.amt).toLocaleString("en-US")} ريال كما في ${fd(x.asof)}.\nنرجو فتح الرابط والمصادقة إلكترونياً بالتوقيع والختم خلال 15 يوماً (الرابط يُستخدم مرة واحدة من جهاز واحد):\n${lk}\nشركة المصنع المتحد للمستلزمات الكهربائية`;
   const d=document.createElement("dialog");d.style.cssText="max-width:540px;width:calc(100% - 24px)";
-  d.innerHTML=`<h3 style="margin-top:0">🤝 مصادقة رقم ${esc(x.no)} — ${esc(x.cname)}</h3><p class="small muted">الرصيد ${fmt(x.amt)} ريال كما في ${fd(x.asof)} · الفترة ${fd(x.from)} – ${fd(x.to)}</p>
-   <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn primary" href="${esc(lk)}" target="_blank" rel="noopener">📄 فتح المصادقة / PDF</a><button class="btn" data-a="wa" style="background:#25D366;border-color:#25D366;color:#fff">📲 واتساب</button><button class="btn" data-a="cp">📋 نسخ</button><button class="btn" data-a="x">إغلاق</button></div>`;
+  d.innerHTML=`<h3 style="margin-top:0">🤝 مصادقة رقم ${esc(x.no)} — ${esc(x.cname)}</h3><p class="small muted">الرصيد ${fmt(x.amt)} ريال كما في ${fd(x.asof)} · الفترة ${fd(x.from)} – ${fd(x.to)} · أُنشئت ${fd(String(x.at||"").slice(0,10))}</p>
+   <p style="font-weight:700;color:${st[2]}">${st[1]}${x.st==="done"&&x.doneAt?` — ${fd(String(x.doneAt).slice(0,10))}`:""}${x.st==="done"&&x.ans&&x.ans.nm?` · ${esc(x.ans.nm)}`:""}</p>
+   ${live?`<p class="small muted">أرسل الرابط للعميل نفسه — يفتح مرة واحدة من جهاز واحد، ولا تفتحه أنت عشان ما ينقفل على جهازك.</p>`:""}${st[0]==="exp"||st[0]==="old"?`<p class="small muted">الرابط تالف — سوّ مصادقة جديدة للعميل إذا تبي.</p>`:""}
+   <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">${x.st==="done"&&x.cdoc?`<button class="btn primary" data-a="pdf">📄 المصادقة الموقّعة المختومة</button>`:""}${live?`<button class="btn" data-a="wa" style="background:#25D366;border-color:#25D366;color:#fff">📲 واتساب</button><button class="btn" data-a="cp">📋 نسخ الرسالة</button>`:""}<button class="btn" data-a="x">إغلاق</button></div>`;
   document.body.append(d);d.showModal();d.onclose=()=>d.remove();
-  d.querySelector('[data-a="wa"]').onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
-  d.querySelector('[data-a="cp"]').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("تم النسخ")}catch(e){toast("انسخه يدوياً")}};
-  d.querySelector('[data-a="x"]').onclick=()=>d.close()}
+  const q=k=>d.querySelector(`[data-a="${k}"]`)||{};q("pdf").onclick=e=>cdocOpen((S.cdoc||{})[x.cdoc]||{id:x.cdoc},e.currentTarget);
+  q("wa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+  q("cp").onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("تم النسخ")}catch(e){toast("انسخه يدوياً")}};
+  q("x").onclick=()=>d.close()}
 function confsView(app,n){n=n||{};
   if(myRole()!=="sales_mgr"){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات فقط.</p></div>`;return}
   const all=cdocCusts();const RV=custRecv();const BRS=[...RT_ORDER,"DP"].filter(b=>repsOfBranches([b]).length);
@@ -4356,10 +4363,11 @@ function confsView(app,n){n=n||{};
   app.innerHTML=`<div class="stack"><h1>🤝 ${R(n.rep)?esc(R(n.rep).name)+" — ":""}${esc(brLabel(n.br))} — المطابقات</h1>
    <p class="small muted" style="margin:0">الرصيد من النظام كما في ${fd(S.D.asof)}. اضغط «🤝 مصادقة» وأرسلها للعميل بالواتساب.</p>
    <div class="seg"><button data-cff="bal" aria-pressed="${f==="bal"}">عليهم رصيد</button><button data-cff="all" aria-pressed="${f==="all"}">الكل (${all2})</button></div>
-   <div class="tbl"><table><thead><tr><th>العميل</th><th class="n">رقم الحساب</th><th class="n">الرصيد</th><th class="n">آخر مصادقة</th><th class="n"></th></tr></thead><tbody>
+   <div class="tbl"><table><thead><tr><th>العميل</th><th class="n">رقم الحساب</th><th class="n">الرصيد</th><th class="n">آخر مصادقة تمت</th><th class="n">آخر مصادقة مرسلة</th><th class="n"></th></tr></thead><tbody>
    ${L.map(c=>{const v=RV[c.id]||0;const P=confList(c.id);const p=P[0];return `<tr><td><b>${esc(c.name)}</b>${c.city?`<div class="small muted">${esc(c.city)}</div>`:""}</td><td class="n ltr">${esc(c.id)}</td><td class="n"><b>${fmt(v)}</b></td>
-     <td class="n">${p?`<button class="btn sm" data-cfo="${esc(p.id)}">#${esc(p.no)} · ${fd(p.dt)}</button>${P.length>1?`<div class="small muted">${P.length} مصادقات</div>`:""}`:"—"}</td>
-     <td class="n"><button class="btn sm primary" data-cfm="${esc(c.id)}">🤝 مصادقة</button></td></tr>`}).join("")||`<tr><td colspan="5" class="n muted">ما فيه عملاء</td></tr>`}</tbody></table></div></div>`;
+     <td class="n">${(()=>{const q=P.find(x=>x.st==="done");return q?`<button class="btn sm" data-cfo="${esc(q.id)}" style="border-color:#1E8449;color:#1E8449">✅ ${esc(q.no)} · ${fd(String(q.doneAt||q.dt).slice(0,10))}</button><div class="small" style="color:${confSt(q)[2]};white-space:normal;max-width:190px">${confSt(q)[1].replace(/^✅ /,"")}</div>`:"—"})()}</td>
+     <td class="n">${p&&p.st!=="done"?(()=>{const s=confSt(p);return `<button class="btn sm" data-cfo="${esc(p.id)}">${esc(p.no)}</button><div class="small" style="color:${s[2]};white-space:normal;max-width:190px">${s[1]}</div>`})():"—"}</td>
+     <td class="n"><button class="btn sm primary" data-cfm="${esc(c.id)}">🤝 مصادقة</button></td></tr>`}).join("")||`<tr><td colspan="6" class="n muted">ما فيه عملاء</td></tr>`}</tbody></table></div></div>`;
   app.querySelectorAll("[data-cff]").forEach(b=>b.onclick=()=>{S._cff=b.dataset.cff;render()});
   app.querySelectorAll("[data-cfo]").forEach(b=>b.onclick=()=>{const x=(S.conf||{})[b.dataset.cfo];if(x)confShow(x)});
   app.querySelectorAll("[data-cfm]").forEach(b=>b.onclick=()=>{const c=all.find(x=>x.id===b.dataset.cfm);if(c)confMake(c,RV[c.id]||0,n.br)});
