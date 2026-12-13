@@ -607,8 +607,8 @@ const capUse=async k=>{try{return window.claude&&await claude.use(k)}catch(e){re
 function cardImg(id,side){const k=id+"_"+side;if(_cimg[k])return _cimg[k];const c=(S.vcard||{})[id]||{},aid=c[side+"A"];if(aid)return _cimg[k]=Promise.resolve("/_blob/"+aid);
   _cimg[k]=fetch("api/cardimg?id="+encodeURIComponent(id)+"&s="+side).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{delete _cimg[k];return ""});return _cimg[k]}
 /* returns the fields to keep on the card: {fA|bA: asset id} in Claude, {} in the app (file on the server) */
-async function cardUpload(id,side,canvas){const data=canvas.toDataURL("image/jpeg",.82);const A=await capUse("assets");
-  if(A){const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.82));const up=await A.upload(blob);_cimg[id+"_"+side]=Promise.resolve(up.url||("/_blob/"+up.id));return {[side+"A"]:up.id}}
+async function cardUpload(id,side,canvas){const data=canvas.toDataURL("image/jpeg",.95);const A=await capUse("assets");
+  if(A){const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.95));const up=await A.upload(blob);_cimg[id+"_"+side]=Promise.resolve(up.url||("/_blob/"+up.id));return {[side+"A"]:up.id}}
   const r=await fetch("api/cardimg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,s:side,data})});if(!r.ok)throw new Error("upload");
   _cimg[id+"_"+side]=Promise.resolve(data);return {}}
 async function cardRemoveImgs(c){const A=await capUse("assets");if(A){for(const k of ["fA","bA"])if(c[k])try{await A.delete(c[k])}catch(e){}return}
@@ -637,7 +637,7 @@ function homography(src,dst){const A=[],bb=[];for(let i=0;i<4;i++){const [x,y]=s
     for(let r=0;r<n;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let k=i;k<n;k++)A[r][k]-=f*A[i][k];bb[r]-=f*bb[i]}}
   const h=bb.map((v,i)=>v/A[i][i]);return [...h,1]}
 function scanWarp(c,P){const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(P[0],P[1]),dd(P[3],P[2])),H=Math.max(dd(P[0],P[3]),dd(P[1],P[2]));
-  const k=1200/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);
+  const k=Math.min(1,3000/Math.max(W,H));W=Math.round(W*k);H=Math.round(H*k);
   const Hm=homography([[0,0],[W,0],[W,H],[0,H]],P);const sx=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height),S_=sx.data,cw=c.width,ch=c.height;
   const o=document.createElement("canvas");o.width=W;o.height=H;const ox=o.getContext("2d");const od=ox.createImageData(W,H),O=od.data;
   for(let v=0;v<H;v++)for(let u=0;u<W;u++){const z=Hm[6]*u+Hm[7]*v+1,x=(Hm[0]*u+Hm[1]*v+Hm[2])/z,y=(Hm[3]*u+Hm[4]*v+Hm[5])/z;const x0=Math.max(0,Math.min(cw-2,x|0)),y0=Math.max(0,Math.min(ch-2,y|0)),fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0));
@@ -1021,9 +1021,9 @@ function pvTxt(p){if(!p)return "";const o=(p.others||[]).filter(x=>x.n);return [
   p.other==="yes"?["مشاريع قائمة أخرى",o.length+" مشروع: "+o.map(x=>x.n+(x.loc?" ("+x.loc+")":"")).join("، ")]:p.other==="no"?["لا يوجد مشاريع قائمة — أقرب مشروع",p.next]:null,
   ["المسؤول",(p.cts||[]).filter(c=>c.n).map(c=>[c.n,c.j,c.p].filter(Boolean).join(" — ")).join(" · ")]].filter(r=>r&&r[1]).map(r=>r[0]+": "+r[1]).join(" · ")}
 /* photo helpers */
-function pvCanvas(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||1400)/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+function pvCanvas(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||4096)/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
 const pvThumb=c=>{const t=document.createElement("canvas");const k=Math.min(1,260/Math.max(c.width,c.height));t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext("2d").drawImage(c,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.7)};
-const pvSmall=c=>{const k=Math.min(1,1600/Math.max(c.width,c.height));if(k>=1)return c;const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
+const pvSmall=c=>{const k=Math.min(1,4096/Math.max(c.width,c.height));if(k>=1)return c;const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
 /* engineer / purchasing card: same automatic crop as «كارت جديد» (front, then back or skip) */
 function pvCardShot(){return new Promise(done=>{const d=document.createElement("dialog");d.style.cssText="max-width:640px;width:calc(100% - 10px);padding:12px;border:0;border-radius:14px";document.body.append(d);
   const st={step:"f",f:null,b:null,busy:""};let fin=false;const end=v=>{if(fin)return;fin=true;try{d.close()}catch(e){}d.remove();done(v)};d.addEventListener("close",()=>end(null));
@@ -1090,7 +1090,7 @@ function pvRender(root,f,ctx){
   $$("#pvstg").onchange=e=>{f.stg=e.target.value};$$("#pvother").onchange=e=>{keep();f.other=e.target.value;pvRender(root,f,ctx)};
   if($$("#pvoadd"))$$("#pvoadd").onclick=()=>{keep();f.others.push({n:"",loc:""});pvRender(root,f,ctx)};all("[data-pvodel]").forEach(b=>b.onclick=()=>{keep();f.others.splice(+b.dataset.pvodel,1);pvRender(root,f,ctx)});
   $$("#pvcadd").onclick=()=>{keep();f.cts.push({n:"",j:"",p:""});pvRender(root,f,ctx)};all("[data-pvcdel]").forEach(b=>b.onclick=()=>{keep();f.cts.splice(+b.dataset.pvcdel,1);pvRender(root,f,ctx)});
-  all("[data-pvph]").forEach(i=>i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;keep();try{const c=await pvCanvas(fl,1600);f.img[i.dataset.pvph]={c,th:pvThumb(c)};pvRender(root,f,ctx)}catch(e){toast("تعذّر فتح الصورة")}});
+  all("[data-pvph]").forEach(i=>i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;keep();try{const c=await pvCanvas(fl,4096);f.img[i.dataset.pvph]={c,th:pvThumb(c)};pvRender(root,f,ctx)}catch(e){toast("تعذّر فتح الصورة")}});
   all("[data-pvdel]").forEach(b=>b.onclick=()=>{keep();delete f.img[b.dataset.pvdel];pvRender(root,f,ctx)});
   $$("#pvcardbtn").onclick=async()=>{keep();const r=await pvCardShot();if(r){f.img.card={c:r.f,b:r.b,th:pvThumb(r.f)};pvRender(root,f,ctx)}};
   $$("#pvsave").onclick=async e=>{keep();const m=pvMissing(f);if(m.length){toast("كمّل: "+m[0][0]+(m.length>1?` (+${m.length-1} خانات)`:""));const el=root.querySelector(m[0][1]);if(el){el.scrollIntoView({block:"center"});try{(el.matches("input,select,textarea")?el:el.querySelector("input,select,textarea,button")).focus()}catch(x){}}return}
@@ -1165,7 +1165,7 @@ function vPjTxt(x){const p=x.pj;if(!p)return x.note||"";if(p.v===2)return [pvTxt
    p.other==="yes"?["مشاريع قائمة أخرى",p.otherTxt]:p.other==="no"?["أقرب مشروع جاي",p.next]:null].filter(r=>r&&r[1]).map(r=>r[0]+": "+r[1]);return [...L,x.note||""].filter(Boolean).join(" · ")}
 function vImgUrl(x,sd){const aid=x[sd+"A"];if(aid)return Promise.resolve("/_blob/"+aid);return fetch("api/cardimg?id="+encodeURIComponent(x.id)+"&s="+sd).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>"")}
 async function vImgShow(x,sd){const u=await vImgUrl(x,sd);if(!u){toast("الصورة غير موجودة");return}const d=document.createElement("dialog");d.style.cssText="max-width:96vw;padding:8px;border:0;border-radius:12px";d.innerHTML=`<img src="${u}" alt="" style="max-width:92vw;max-height:80vh;display:block"><div style="text-align:center;margin-top:6px"><button class="btn sm">إغلاق</button></div>`;document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.showModal()}
-function vPhotoCanvas(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+function vPhotoCanvas(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,4096/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
 function vNewView(app,n,o){if(vIsPM(n.br))return pvAppView(app,n,o);const f=S.opt.vf||(S.opt.vf={y:new Date().getFullYear(),m:new Date().getMonth()+1,rep:"",src:"",cn:"",oid:"",city:"",note:"",ct:[["",""]],r:0});
   const brIds=Object.keys(vReps()).filter(k=>vReps()[k].br===vRB(n.br)).sort((a,b)=>vR(a).name.localeCompare(vR(b).name,"ar"));
   const repN=id=>id&&vReps()[id]?vR(id).name:"";const PM=vIsPM(n.br);if(PM&&!f.pj)f.pj={proj:"",ctr:"",cons:"",own:"",mat:"",dur:"",stg:"",other:"",otherTxt:"",next:""};
