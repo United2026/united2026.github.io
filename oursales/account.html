@@ -28,7 +28,10 @@ h1{font-family:"Noto Kufi Arabic",sans-serif;text-align:center;font-size:21px;ma
 .f input,.f .v{flex:1 1 0;width:0;min-width:24px;border:0;border-bottom:1.6px dotted #9b8a8d;background:transparent;font:inherit;color:#111;font-weight:600;padding:0 4px;outline:none;text-align:center;height:26px}
 .f input:focus{background:#fbf2f3}
 .f.req>b::after{content:" *";color:#C0392B}.f input.bad{border-bottom:2px solid #C0392B;background:#fdecee}
-@media print{.f.req>b::after{content:""}}
+.mdl{position:fixed;inset:0;background:rgba(20,20,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:14px}.mdl .c{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;text-align:center;line-height:1.8}
+.mdl h3{margin:0 0 6px;color:var(--b);font-family:"Noto Kufi Arabic"}.mdl .muted{color:#6b7785;font-size:14px}
+.auto{background:#eef8f0!important}
+@media print{.auto{background:transparent!important}.f.req>b::after{content:""}}
 .f .v{display:inline-block;line-height:28px;overflow:hidden}
 .w60{flex:0 0 60px!important}.w90{flex:0 0 90px!important}.w120{flex:0 0 120px!important}
 p{margin:0}.j{text-align:justify}
@@ -43,7 +46,7 @@ ol.ar{list-style:none;padding:0;margin:0}ol.ar li{display:flex;gap:8px}ol.ar li>
 </style></head>
 <body>
 <div class="bar"><span class="t">نموذج فتح حساب / اتفاقية بيع على الحساب</span>
- <button class="btn" id="pdf">⬇️ تنزيل PDF</button><button class="btn g" id="prt">🖨️ طباعة</button><button class="btn g" id="back" hidden>↩️ رجوع لرفع الأوراق</button></div>
+ <button class="btn g" id="crb">📄 تعبئة من السجل التجاري</button><button class="btn" id="pdf">⬇️ تنزيل PDF</button><button class="btn g" id="prt">🖨️ طباعة</button><button class="btn g" id="back" hidden>↩️ رجوع لرفع الأوراق</button></div>
 <div class="help">عبّئ البيانات في الخانات (المعلّمة بـ <b style="color:#C0392B">*</b> مطلوبة)، ثم اضغط <b>«⬇️ تنزيل PDF»</b>. اطبع الملف ووقّعه واختمه بختم المنشأة، ثم صدّقه من <b>الغرفة التجارية</b>، وبعدها ارجع لصفحة الأوراق وارفعه في خانة «نموذج فتح الحساب مصدّق من الغرفة التجارية». الحد الائتماني ومدة السداد والضمان تعبّيها الشركة.</div>
 <div class="pages" id="pages"></div>
 <script src="api.js"></script>
@@ -143,6 +146,40 @@ const reqOk=()=>{const bad=ins.filter(i=>i.dataset.req&&!i.value.trim());ins.for
 ins.forEach(i=>i.addEventListener("input",()=>{if(i.value.trim())i.classList.remove("bad")}));
 function toastM(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2E2E30;color:#fff;padding:12px 18px;border-radius:10px;z-index:20;font-size:15px;max-width:90%;text-align:center";document.body.append(d);setTimeout(()=>d.remove(),4500)}
 window.addEventListener("beforeprint",()=>{});
+/* auto-fill from the commercial register: the customer uploads his CR (PDF or photo) → name, CR / unified number, dates, entity type; today's date in the date fields; the rest by hand */
+const loadJ=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function crText(f){let t="";if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){if(!window.pdfjsLib){await loadJ("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}
+   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);const c=await pg.getTextContent();let ly=null;c.items.forEach(x=>{const y=Math.round(x.transform[5]);t+=(ly!==null&&Math.abs(y-ly)>3?"\n":" ")+x.str;ly=y});t+="\n"}
+   if(t.replace(/\s/g,"").length>30)return t;const pg=await doc.getPage(1);const vp=pg.getViewport({scale:2.5});const cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;f=await new Promise(r=>cv.toBlob(r,"image/png"))}
+ if(!window.Tesseract)await loadJ("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");const r=await Tesseract.recognize(f,"ara+eng");return (r&&r.data&&r.data.text)||""}
+const dg=t=>String(t||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
+function crParse(t){t=dg(t);const g=(re)=>{const m=re.exec(t);return m?m[1].trim():""};
+ const name=g(/(?:الاسم\s*التجاري|اسم\s*المنشأة|الاسم)\s*[:：]?\s*([^\n]{3,90})/)||g(/^\s*((?:شركة|مؤسسة)[^\n]{3,90})$/m)||g(/((?:شركة|مؤسسة)\s[^\n]{3,80})/);
+ const uni=g(/الرقم\s*الوطني\s*الموحد[^0-9]{0,15}(\d{10})/);const crn=g(/رقم\s*السجل(?:\s*التجاري)?[^0-9]{0,15}(\d{10})/)||uni||g(/\b([147]\d{9})\b/);
+ const dt=re=>{const m=re.exec(t);if(!m)return "";const s=m[1];let x=/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/.exec(s);if(x)return `${x[1].padStart(2,"0")}/${x[2].padStart(2,"0")}/${x[3]}`;x=/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/.exec(s);return x?`${x[3].padStart(2,"0")}/${x[2].padStart(2,"0")}/${x[1]}`:""};
+ const iss=dt(/تاريخ\s*(?:الإصدار|الاصدار|القيد|قيد\s*السجل)[^0-9]{0,20}([0-9\/\-.]{8,10})/);
+ let exp=dt(/(?:تاريخ\s*الانتهاء|تاريخ\s*انتهاء|ينتهي\s*في|صالح\s*حتى|تاريخ\s*التأكيد\s*السنوي[^0-9]{0,30})[^0-9]{0,20}([0-9\/\-.]{8,10})/);
+ if(!exp&&iss){const [d,m,y]=iss.split("/");const td=new Date();let yy=td.getFullYear();const iso=k=>`${k}-${m}-${d}`;if(iso(yy)<td.toISOString().slice(0,10))yy++;exp=`${d}/${m}/${yy} (التأكيد السنوي)`}
+ const typ=g(/(?:نوع\s*الكيان|شكل\s*الكيان|نوع\s*المنشأة|الشكل\s*القانوني)\s*[:：]?\s*([^\n]{3,60})/);
+ return {name:name.replace(/\s+/g," ").replace(/[:：]$/,""),crn,uni,iss,exp,typ:typ.replace(/\s+/g," ")}}
+const setF=(label,occ,v)=>{if(!v)return 0;let k=0;for(const f of document.querySelectorAll(".f")){const b=f.querySelector(":scope>b"),i=f.querySelector("input");if(!b||!i||b.textContent.trim()!==label)continue;if(k++===occ){if(!i.value.trim()){i.value=v;i.classList.add("auto");i.classList.remove("bad");i.dispatchEvent(new Event("input"))}return 1}}return 0};
+async function crFill(f,st){st.textContent="⏳ جاري قراءة السجل التجاري…";let t="";try{t=await crText(f)}catch(e){}
+ const d=crParse(t);const today=new Date().toLocaleDateString("en-GB");let n=0;
+ n+=setF("أ - الاسم التجاري :",0,d.name);n+=setF("ح - رقم السجل التجاري :",0,d.crn);n+=setF("ط - تاريخ الانتهاء :",0,d.exp);n+=setF("ل - نوع المنشأة :",0,d.typ);
+ n+=setF("٢ - شركة",0,d.name);n+=setF("بموجب سجل تجاري رقم",0,d.crn);n+=setF("وتاريخ",0,d.iss);
+ setF("التاريخ :",0,today);setF("الموافق",0,today);setF("التاريخ :",1,today);
+ try{const h=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(new Date());const o={};h.forEach(x=>o[x.type]=x.value);setF("بعون الله تعالى وتوفيقه تم الاتفاق بتاريخ",0,`${o.day}/${o.month}/${parseInt(o.year)} هـ`)}catch(e){}
+ if(T)try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});await fetch("api/pub/cd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,k:"cr",data,name:f.name})})}catch(e){}
+ return n}
+function crAsk(force){if(!force&&ins.some(i=>i.value.trim()))return;const m=document.createElement("div");m.className="mdl";
+ m.innerHTML=`<div class="c"><h3>📄 ارفع السجل التجاري</h3><p class="muted">نقرأ منه اسم المنشأة ورقم السجل والتواريخ ونوع المنشأة ونعبّيها لك تلقائياً، والباقي تعبّيه يدوي.</p>
+  <label class="btn" style="display:inline-block;margin:8px 0">📎 اختر ملف السجل (PDF أو صورة)<input type="file" accept="application/pdf,image/*" hidden></label><div class="muted" id="crs"></div>
+  <button class="btn g" data-x="1" style="margin-top:8px">تخطّي وتعبئة يدوية</button></div>`;
+ document.body.append(m);m.querySelector("[data-x]").onclick=()=>m.remove();
+ m.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=m.querySelector("#crs");const n=await crFill(f,st);
+  if(n){st.innerHTML=`✅ تمت تعبئة ${n} خانة من السجل (باللون الأخضر) — راجعها وكمّل الباقي`;setTimeout(()=>m.remove(),1800)}else st.innerHTML="ما قدرنا نقرأ البيانات من الملف — جرّب ملف PDF الأصلي للسجل، أو عبّها يدوي"}}
+document.getElementById("crb").onclick=()=>crAsk(true);
+setTimeout(()=>crAsk(false),400);
 document.getElementById("prt").onclick=()=>{if(reqOk())window.print()};
 const loadS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 document.getElementById("pdf").onclick=async e=>{if(!reqOk())return;const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري التجهيز…";
