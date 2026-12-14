@@ -26,7 +26,7 @@
   const db={
     doc(p){return {
       get:async()=>{await start();return snapDoc(p)},
-      set:async(data)=>write("api/db/set",{path:p,data}),
+      set:async(data,o)=>{await start();if(o&&o.merge&&cache.has(p))data={...JSON.parse(JSON.stringify(cache.get(p))),...data};return write("api/db/set",{path:p,data})},   /* {merge:true} keeps the doc's other fields */
       delete:async()=>write("api/db/delete",{path:p}),
       onSnapshot(ok){const f=()=>ok(snapDoc(p));return listen(x=>x===p,f,f)}
     }},
