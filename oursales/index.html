@@ -485,10 +485,10 @@ function pastView(app,n){const P=S.D.past;if(myRole()!=="sales_mgr"||!P){app.inn
   /* rows of one measure for one year: [key, region, label, value] (region "" = foreign reps / unassigned) */
   const cur=id=>id&&S.D.reps[id];/* reps no longer in the list → one «مناديب سابقين» row per branch */
   const salesRows=y=>{const L=[];if(y<=FY)P.rows.forEach(x=>{if(x.y[y])L.push([cur(x.id)?"i"+x.id:x.reg+"|",x.reg,nmId(cur(x.id)?x.id:0,"",x.reg),x.y[y]])});
-    else{lst.forEach(x=>L.push(["i"+x.id,x.reg,nmId(x.id),oyv(y,x.id,0)]));xr().forEach(([id,rg])=>L.push(["i"+id,rg,nmId(id),oyv0(y,id,0)]));L.push(["oth","~","مناديب آخرون / فواتير بدون مندوب",oyv(y,"all",0)-L.reduce((a,r)=>a+r[3],0)])}
+    else{lst.forEach(x=>L.push(["i"+x.id,x.reg,nmId(x.id),oyv(y,x.id,0)]));xr().forEach(([id,rg])=>L.push(["i"+id,rg,nmId(id),oyv0(y,id,0)]));{const ex=typeof expoSum==="function"?expoSum(String(y)):0;if(ex)L.push(["xexpo","","🚢 الصادرات (المدخلة في البرنامج)",ex])}}
     Object.entries(ext(y,"sale")).forEach(([k,v])=>L.push(["x"+k,"",exl(k),v]));return L};
   const colRows=y=>{const L=[];if(y<=FY)(YR[y]||[]).forEach(r=>{if(r[5])L.push([cur(r[2])?"i"+r[2]:r[0]+"|",r[0],nmId(cur(r[2])?r[2]:0,"",r[0]),r[5]])});
-    else{lst.forEach(x=>L.push(["i"+x.id,x.reg,nmId(x.id),oyv(y,x.id,1)]));xr().forEach(([id,rg])=>L.push(["i"+id,rg,nmId(id),oyv0(y,id,1)]));L.push(["oth","~","مناديب آخرون / بدون مندوب / تسويات",oyv(y,"all",1)-L.reduce((a,r)=>a+r[3],0)])}
+    else{lst.forEach(x=>L.push(["i"+x.id,x.reg,nmId(x.id),oyv(y,x.id,1)]));xr().forEach(([id,rg])=>L.push(["i"+id,rg,nmId(id),oyv0(y,id,1)]))}
     Object.entries(ext(y,"col")).forEach(([k,v])=>{if(v)L.push(["x"+k,"",exl(k),v])});return L};
   /* matrix: one row per rep, a column per year, the change vs the year before under each number */
   const matrix=(years,fn,what)=>{const M=new Map(),T={};years.forEach(y=>{T[y]=0;fn(y).forEach(([k,rg,lb,v])=>{if(!M.has(k))M.set(k,{rg,lb,v:{}});const o=M.get(k);o.v[y]=(o.v[y]||0)+v;T[y]+=v})});
@@ -512,7 +512,7 @@ function pastView(app,n){const P=S.D.past;if(myRole()!=="sales_mgr"||!P){app.inn
   const sTot=y=>salesRows(y).reduce((a,r)=>a+r[3],0);
   /* yearly summary with VAT and the year detail */
   const vatRows=y=>{const L=[];if(y<=FY){const F={};(YR[y]||[]).forEach(r=>{if(cur(r[2]))L.push([r[0],nmId(r[2]),r[3],r[6]||0,r[5]]);else{const o=F[r[0]]=F[r[0]]||[r[0],nmId(0,"",r[0]),0,0,0];o[2]+=r[3];o[3]+=r[6]||0;o[4]+=r[5]}});L.push(...Object.values(F))}
-    else{P.rows.filter(x=>x.id||(x.car&&y===FY+1)).forEach(x=>L.push([x.reg,nmId(x.id,x.n,x.reg),y===FY+1?(x.car||0):0,Math.round(oyv(y,x.id,0)*1.15),oyv(y,x.id,1)]));xr().forEach(([id,rg])=>L.push([rg,nmId(id),0,Math.round(oyv0(y,id,0)*1.15),oyv0(y,id,1)]));L.push(["~","مناديب آخرون / بدون مندوب / تسويات",0,Math.round((oyv(y,"all",0)-lst.reduce((a,x)=>a+oyv(y,x.id,0),0)-xr().reduce((a,r)=>a+oyv0(y,r[0],0),0))*1.15),oyv(y,"all",1)-lst.reduce((a,x)=>a+oyv(y,x.id,1),0)-xr().reduce((a,r)=>a+oyv0(y,r[0],1),0)])}
+    else{P.rows.filter(x=>x.id||(x.car&&y===FY+1)).forEach(x=>L.push([x.reg,nmId(x.id,x.n,x.reg),y===FY+1?(x.car||0):0,Math.round(oyv(y,x.id,0)*1.15),oyv(y,x.id,1)]));xr().forEach(([id,rg])=>L.push([rg,nmId(id),0,Math.round(oyv0(y,id,0)*1.15),oyv0(y,id,1)]))}
     const xs=new Set([...Object.keys(ext(y,"vat")),...Object.keys(ext(y,"col"))]);xs.forEach(k=>L.push(["",exl(k),0,y<=FY||ext(y,"vat")[k]?(ext(y,"vat")[k]||0):Math.round((ext(y,"sale")[k]||0)*1.15),ext(y,"col")[k]||0]));return L};
   const VT={};CY.forEach(y=>{const L=vatRows(y);VT[y]=[L.reduce((a,r)=>a+r[2],0),L.reduce((a,r)=>a+r[3],0),L.reduce((a,r)=>a+r[4],0)]});
   const pc=(c,car,sl)=>car+sl>0?Math.round(c/(car+sl)*100)+"%":"—";
