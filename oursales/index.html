@@ -4464,11 +4464,11 @@ function cdocsView(app,n){n=n||{};
       app.querySelectorAll("[data-cdr]").forEach(b=>b.onclick=()=>{S._cdf="";go({t:"cdocs",br:n.br,rep:b.dataset.cdr})});return}
     if(n.br){const L=ofBr(n.br).filter(c=>!n.rep||String(c.rep)===String(n.rep)).sort((a,b)=>String(R(a.rep)&&R(a.rep).name).localeCompare(String(R(b.rep)&&R(b.rep).name),"ar")||agrCcl(b.id)-agrCcl(a.id)||String(a.name).localeCompare(String(b.name),"ar"));
       const f=S._cdf||"";const V=f==="exp"?L.filter(c=>{const st=cdocState(cdocList(c.id));return st.red.length||st.org.length}):f==="miss"?L.filter(c=>{const h=new Set(cdocList(c.id).map(x=>x.k));return CD_TIER[cdTierOf(agrCcl(c.id))].keys.some(k=>!h.has(k))}):f==="has"?L.filter(c=>cdocList(c.id).length):f==="agr"?L.filter(c=>agT[c.id]):L;
-      app.innerHTML=`<div class="stack"><h1>📑 ${n.rep&&R(n.rep)?esc(R(n.rep).name)+" — ":""}${esc(brLabel(n.br))} — الأوراق الرسمية للعملاء</h1>
+      app.innerHTML=`<div class="stack"><div class="row" style="align-items:center"><h1 style="margin-inline-end:auto">📑 ${n.rep&&R(n.rep)?esc(R(n.rep).name)+" — ":""}${esc(brLabel(n.br))} — الأوراق الرسمية للعملاء</h1>${n.rep?`<button class="btn pri" id="rrcd">👁️ معاينة تقرير المندوب</button>`:""}</div>
        <p class="small muted" style="margin:0">${n.rep?"عملاء المندوب في النظام":"كل عملاء الفرع في النظام"} (${L.length}). الرابط الملوّن هو المقترح حسب الحد الائتماني: أقل من 5,000 · من 5,000 إلى 20,000 · أكثر من 20,000 — اضغطه وأرسله للعميل بالواتساب، والأوراق اللي يرفعها توصل هنا.</p>
        <div class="seg"><button data-cdf="" aria-pressed="${!f}">الكل (${L.length})</button><button data-cdf="agr" aria-pressed="${f==="agr"}">لهم اتفاقية</button><button data-cdf="has" aria-pressed="${f==="has"}">وصلت أوراقهم</button><button data-cdf="miss" aria-pressed="${f==="miss"}">أوراقهم ناقصة</button><button data-cdf="exp" aria-pressed="${f==="exp"}">منتهية / قريبة</button></div>
        <div class="tbl"><table><thead>${TH}</thead><tbody>${V.map(row).join("")||`<tr><td colspan="7" class="n muted">ما فيه عملاء</td></tr>`}</tbody></table></div></div>`;
-      app.querySelectorAll("[data-cdf]").forEach(b=>b.onclick=()=>{S._cdf=b.dataset.cdf;render()});wire();return}
+      app.querySelectorAll("[data-cdf]").forEach(b=>b.onclick=()=>{S._cdf=b.dataset.cdf;render()});wire();{const rb=app.querySelector("#rrcd");if(rb)rb.onclick=()=>rrDocs(n.br,n.rep,L)}return}
     const q=S._cdq||"";const qn=vNorm?vNorm(q):q;
     const hits=q.trim()?all.filter(c=>(vNorm?vNorm(c.name):c.name).includes(qn)||c.id===q.trim()).slice(0,40):[];
     app.innerHTML=`<div class="stack"><h1>📑 الأوراق الرسمية للعملاء — اختر الفرع</h1>
@@ -4551,6 +4551,51 @@ function confShow(x){const lk=confUrl(x);const st=confSt(x);const live=st[0]==="
   q("cp").onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("تم النسخ")}catch(e){toast("انسخه يدوياً")}};
   q("x").onclick=()=>d.close()}
 const confCell=p=>p?(()=>{const s=confSt(p);const c=s[0]==="done"?confDoneLbl(p)[1]:s[0]==="exp"?"#C0392B":"#E67E22";const t=s[0]==="done"?confDoneLbl(p)[0].replace(/^\S+ /,""):s[0]==="exp"?"انتهى الرابط — لم يصادق":"تم إرسال المصادقة";const d=s[0]==="done"?(p.doneAt||p.at):s[0]==="exp"?(p.expAt||p.exp||p.at):p.at;return `<button class="btn sm" data-cfo="${esc(p.id)}" style="border-color:${c};color:${c};background:${c}14"><b>${t}</b><div class="small">${fd(String(d||"").slice(0,10))} · ${esc(p.no)}</div></button>`})():"—";
+/* rep report preview (2026-12-15): all the rep's customers on A4 pages — balance confirmations or official papers — PDF download or WhatsApp to the rep */
+function rrPages(title,sub,kp,head,rows,widths){
+  const hd=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #7B0D0D;padding-bottom:8px"><div style="text-align:right"><div style="font-size:18px;font-weight:700;color:#7B0D0D">${COMP.ar}</div><div dir="ltr" style="font-size:11px;color:#333;text-align:right">${COMP.en}</div></div><img src="img/logo.png" style="height:54px"></div>`;
+  const per1=22,perN=28;const pages=[];let i=0;while(i<rows.length||!pages.length){const n=pages.length?perN:per1;pages.push(rows.slice(i,i+n));i+=n;if(i>=rows.length)break}
+  const T=pages.length;const th=`<tr>${head.map((h,k)=>`<th style="background:#1f5c8b;color:#fff;padding:6px 4px;border:1px solid #1f5c8b;font-size:11px;width:${widths[k]||"auto"}">${h}</th>`).join("")}</tr>`;
+  return pages.map((rs,pi)=>`<div class="qpage" dir="rtl" style="position:relative;box-sizing:border-box;width:794px;height:1123px;background:#fff;color:#222;padding:28px 30px 60px;font-family:Tahoma,Arial,sans-serif;font-size:11px;overflow:hidden">${hd}
+   ${pi===0?`<div style="margin:12px 0 8px"><div style="font-size:20px;font-weight:700;color:#1f5c8b">${title}</div><div style="font-size:12px;color:#555;margin-top:2px">${sub}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${kp.map(([l,v,c])=>`<div style="flex:1;min-width:90px;border:1px solid #ddd;border-radius:8px;padding:6px;text-align:center"><div style="font-size:10px;color:#666">${l}</div><div style="font-size:17px;font-weight:700;color:${c||"#222"}">${v}</div></div>`).join("")}</div>`:`<div style="height:10px"></div>`}
+   <table style="border-collapse:collapse;width:100%">${th}${rs.map((r,k)=>`<tr style="background:${k%2?"#f7f9fc":"#fff"}">${r.map((c,j)=>`<td style="border:1px solid #d5dbe3;padding:4px 5px;text-align:${j===1?"right":"center"};${typeof c==="object"&&c?`color:${c.c};font-weight:700`:""}">${typeof c==="object"&&c?c.t:c}</td>`).join("")}</tr>`).join("")}</table>
+   <div style="position:absolute;left:30px;right:30px;bottom:18px;border-top:1px solid #999;padding-top:5px;font-size:9.5px;color:#555;text-align:center">${COMP.footAr}<div style="position:absolute;left:0;bottom:0" dir="ltr">${pi+1} / ${T}</div></div></div>`)}
+function rrShow(pages,fileName,msg,repName){
+  const d=document.createElement("dialog");d.style.cssText="max-width:900px;width:calc(100% - 16px);max-height:94vh;padding:10px";
+  const key="repph:"+repName;let ph="";try{ph=localStorage.getItem(key)||""}catch(e){}
+  d.innerHTML=`<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--card,#fff);padding-bottom:8px;z-index:2"><b style="margin-inline-end:auto">👁️ معاينة التقرير — ${esc(repName)}</b>
+    <input id="rrph" inputmode="tel" dir="ltr" placeholder="جوال المندوب 05xxxxxxxx" value="${esc(ph)}" style="width:170px">
+    <button class="btn pri" data-a="pdf">📄 تنزيل PDF</button><button class="btn" data-a="wa" style="background:#25D366;color:#fff;border-color:#25D366">📲 إرسال واتساب</button><button class="btn" data-a="x">إغلاق</button></div>
+   <div id="rrbox" style="overflow:auto;max-height:80vh;background:#e9edf2;padding:8px"></div>`;
+  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+  const box=d.querySelector("#rrbox");box.innerHTML=pages.map(p=>`<div style="margin:0 auto 10px;width:794px;box-shadow:0 2px 8px rgba(0,0,0,.2)">${p}</div>`).join("");
+  const fit=()=>{const w=box.clientWidth-20;box.style.zoom=w>0&&w<794?String(w/794):""};fit();
+  d.querySelector("#rrph").oninput=e=>{try{localStorage.setItem(key,e.target.value.trim())}catch(x){}};
+  const run=async(wa,b)=>{const l=b.textContent;b.disabled=true;b.textContent="جاري التجهيز…";
+    try{const blob=await pcPdfBlob(pages);const nm=fname(fileName)+".pdf";if(wa)await shareFile(new File([blob],nm,{type:"application/pdf"}),msg,d.querySelector("#rrph").value.trim());else{await saveBlob(blob,nm);toast("تم تنزيل ملف PDF")}}
+    catch(e){toast("تعذّر إنشاء الملف")}finally{b.disabled=false;b.textContent=l}};
+  d.querySelector('[data-a="pdf"]').onclick=e=>run(false,e.currentTarget);d.querySelector('[data-a="wa"]').onclick=e=>run(true,e.currentTarget);d.querySelector('[data-a="x"]').onclick=()=>d.close()}
+function rrConf(br,rep,custs,RV){
+  const nm=R(rep)?R(rep).name:"";const L=custs.slice().sort((a,b)=>(RV[b.id]||0)-(RV[a.id]||0));
+  const s=p=>{if(!p)return {t:"لم تُرسل",c:"#777"};const x=confSt(p)[0];if(x==="done"){const l=confDoneLbl(p);return {t:l[0].replace(/^\S+ /,""),c:l[1]}}if(x==="exp"||x==="old")return {t:"انتهى الرابط — لم يصادق",c:"#C0392B"};return {t:"تم إرسال المصادقة",c:"#E67E22"}};
+  let done=0,sent=0,none=0,bal=0;const rows=L.map((c,i)=>{const p=confList(c.id)[0];const st=p?confSt(p)[0]:"none";if(st==="done")done++;else if(st==="sent"||st==="open")sent++;else none++;const v=RV[c.id]||0;if(Math.abs(v)>=1)bal++;
+    const dt=p?(st==="done"?(p.doneAt||p.at):p.at):"";return [i+1,esc(c.name),c.id,fmt(v),s(p),dt?fd(String(dt).slice(0,10)):"—",p?esc(p.no):"—"]});
+  const tot=L.reduce((t,c)=>t+(RV[c.id]||0),0);
+  rrShow(rrPages(`🤝 تقرير المطابقات — ${esc(nm)}`,`${esc(brLabel(br)||"")} · الرصيد من النظام كما في ${fd(S.D.asof)} · تاريخ التقرير ${fd(todayR())}`,
+    [["العملاء",L.length],["عليهم رصيد",bal],["إجمالي الرصيد",fmt(tot)],["تمت المصادقة",done,"#1E8449"],["مرسلة",sent,"#E67E22"],["لم تتم",none,"#C0392B"]],
+    ["م","العميل","رقم الحساب","الرصيد","حالة المطابقة","التاريخ","رقم المصادقة"],rows,["28px","","70px","80px","150px","72px","72px"]),
+    "تقرير المطابقات - "+nm,`تقرير المطابقات — ${nm} — ${fd(todayR())}\nعدد العملاء ${L.length} · تمت المصادقة ${done} · مرسلة ${sent} · لم تتم ${none}`,nm)}
+function rrDocs(br,rep,custs){
+  const nm=R(rep)?R(rep).name:"";const L=custs.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));const TT=Object.fromEntries(CDOC_T);
+  let full=0,part=0,nop=0;const rows=L.map((c,i)=>{const D=cdocList(c.id);const h=[...new Set(D.map(x=>x.k))];const cl=agrCcl(c.id);const tr=cdTierOf(cl);const miss=CD_TIER[tr].keys.filter(k=>!h.includes(k));
+    const stt=!D.length?(nop++,{t:"لا توجد أوراق",c:"#777"}):!miss.length?(full++,{t:"مكتملة ✓",c:"#1E8449"}):(part++,{t:"ناقصة",c:"#E67E22"});
+    return [i+1,esc(c.name),cl?fmt(cl):"—",h.length?h.map(k=>esc(TT[k]||k)).join("، "):"—",miss.length?{t:miss.map(k=>esc(TT[k]||k)).join("، "),c:"#B42318"}:"—",stt]});
+  rrShow(rrPages(`📑 تقرير الأوراق الرسمية — ${esc(nm)}`,`${esc(brLabel(br)||"")} · الأوراق المطلوبة حسب الحد الائتماني · تاريخ التقرير ${fd(todayR())}`,
+    [["العملاء",L.length],["أوراق مكتملة",full,"#1E8449"],["أوراق ناقصة",part,"#E67E22"],["بدون أوراق",nop,"#C0392B"]],
+    ["م","العميل","الحد الائتماني","الأوراق المرفوعة","الناقص","الحالة"],rows,["28px","180px","70px","","170px","70px"]),
+    "تقرير الأوراق الرسمية - "+nm,`تقرير الأوراق الرسمية — ${nm} — ${fd(todayR())}\nعدد العملاء ${L.length} · مكتملة ${full} · ناقصة ${part} · بدون أوراق ${nop}`,nm)}
+
 function confsView(app,n){n=n||{};
   if(!custBrs().length){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات والمديرات فقط.</p></div>`;return}
   const all=cdocCusts().filter(c=>cdCidOk(c.id));const RV=custRecv();const BRS=custBrs().filter(b=>repsOfBranches([b]).length);
@@ -4566,7 +4611,7 @@ function confsView(app,n){n=n||{};
       return `<button class="tile" data-cfr="${esc(i)}"><div class="t"><b>${esc(R(i).name)}</b></div><div class="small muted">${nb} عميل عليه رصيد · ${fmt(tot)} ريال</div></button>`}).join("")}</div></div>`;
     app.querySelectorAll("[data-cfr]").forEach(b=>b.onclick=()=>go({t:"confs",br:n.br,rep:b.dataset.cfr}));return}
   const f=S._cff||"bal";let L=B.filter(c=>String(c.rep)===String(n.rep)).sort((a,b)=>(RV[b.id]||0)-(RV[a.id]||0));const all2=L.length;if(f==="bal")L=L.filter(c=>Math.abs(RV[c.id]||0)>=1);
-  app.innerHTML=`<div class="stack"><h1>🤝 ${R(n.rep)?esc(R(n.rep).name)+" — ":""}${esc(brLabel(n.br))} — المطابقات</h1>
+  app.innerHTML=`<div class="stack"><div class="row" style="align-items:center"><h1 style="margin-inline-end:auto">🤝 ${R(n.rep)?esc(R(n.rep).name)+" — ":""}${esc(brLabel(n.br))} — المطابقات</h1><button class="btn pri" id="rrcf">👁️ معاينة تقرير المندوب</button></div>
    <p class="small muted" style="margin:0">الرصيد من النظام كما في ${fd(S.D.asof)}. اضغط «🤝 مصادقة» وأرسلها للعميل بالواتساب.</p>
    <div class="seg"><button data-cff="bal" aria-pressed="${f==="bal"}">عليهم رصيد</button><button data-cff="all" aria-pressed="${f==="all"}">الكل (${all2})</button></div>
    <div class="tbl"><table><thead><tr><th>العميل</th><th class="n">رقم الحساب</th><th class="n">الرصيد</th><th class="n">آخر مصادقة</th><th class="n"></th></tr></thead><tbody>
@@ -4574,6 +4619,7 @@ function confsView(app,n){n=n||{};
      <td class="n">${confCell(p)}</td>
      <td class="n"><button class="btn sm primary" data-cfm="${esc(c.id)}">🤝 مصادقة</button></td></tr>`}).join("")||`<tr><td colspan="5" class="n muted">ما فيه عملاء</td></tr>`}</tbody></table></div></div>`;
   app.querySelectorAll("[data-cff]").forEach(b=>b.onclick=()=>{S._cff=b.dataset.cff;render()});
+  app.querySelector("#rrcf").onclick=()=>rrConf(n.br,n.rep,B.filter(c=>String(c.rep)===String(n.rep)),RV);
   app.querySelectorAll("[data-cfo]").forEach(b=>b.onclick=()=>{const x=(S.conf||{})[b.dataset.cfo];if(x)confShow(x)});
   app.querySelectorAll("[data-cfm]").forEach(b=>b.onclick=()=>{const c=all.find(x=>x.id===b.dataset.cfm);if(c)confMake(c,RV[c.id]||0,n.br)});
 }
