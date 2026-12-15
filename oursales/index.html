@@ -481,7 +481,7 @@ function pastView(app,n){const P=S.D.past;if(myRole()!=="sales_mgr"||!P){app.inn
   const th=h=>`<th style="white-space:nowrap">${h}</th>`;
   const td=(v,b,bg)=>`<td class="n" style="white-space:nowrap;${b?"font-weight:800;":""}${bg?"background:var(--info-bg,rgba(31,92,139,.12))":""}">${v}</td>`;
   const lst=P.rows.filter(x=>x.id);const BRG={RI:"الرياض",MN:"الرياض",DA:"الدمام",JE:"جدة",MA:"المدينة",KH:"خميس مشيط",TA:"تبوك / سكاكا",SA:"تبوك / سكاكا",QA:"القصيم"},xr=()=>{const H=new Set(lst.map(x=>String(x.id)));Object.values(PMRG).flat().forEach(j=>H.add(String(j)));return Object.keys(S.D.reps).filter(id=>!H.has(id)).map(id=>[id,BRG[R(id).br]||"~"])};const ext=(y,k)=>(EX[y]&&EX[y][k])||{};const extSum=(y,k)=>Object.values(ext(y,k)).reduce((a,b)=>a+b,0);
-  const nmId=(id,n,reg)=>id&&S.D.reps[id]?R(id).name+(PMRG[id]||[]).map(j=>S.D.reps[j]?" / "+R(j).name:"").join(""):(n||(reg?"مناديب سابقين / غير محدد":"بدون مندوب في القائمة / تسويات"));
+  const nmId=(id,n,reg)=>id&&S.D.reps[id]?((PMRG[id]||[]).filter(j=>S.D.reps[j]).map(j=>R(j).name)[0]||R(id).name):(n||(reg?"مناديب سابقين / غير محدد":"بدون مندوب في القائمة / تسويات"));
   /* rows of one measure for one year: [key, region, label, value] (region "" = foreign reps / unassigned) */
   const cur=id=>id&&S.D.reps[id];/* reps no longer in the list → one «مناديب سابقين» row per branch */
   const salesRows=y=>{const L=[];if(y<=FY)P.rows.forEach(x=>{if(x.y[y])L.push([cur(x.id)?"i"+x.id:x.reg+"|",x.reg,nmId(cur(x.id)?x.id:0,"",x.reg),x.y[y]])});
