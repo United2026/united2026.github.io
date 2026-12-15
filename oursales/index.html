@@ -332,7 +332,7 @@ let _vrp=null,_vrpK="";function vReps(){const pm=Object.entries(S.members||{}).f
   const o=Object.assign({},S.D.reps);pm.forEach(([u])=>{o["pj_"+u]={name:pname(u),br:"PJ",customers:[]}});
   /* Riyadh visits & cards: these reps work Riyadh too (شهاب وأحمد عوني there already) */for(const [b,ids] of Object.entries(VBR_EXTRA))ids.forEach(id=>{const r=S.D.reps[id];if(r&&r.br!==b)o[b+":"+id]={...r,br:b}});Object.defineProperty(o,"__d",{value:S.D,enumerable:false});_vrp=o;_vrpK=k;return o}
 const vR=id=>vReps()[id];
-const navLabel=n=>n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?(n.k==="list"?"الاتفاقيات المعمولة":n.k==="cust"?(n.br?brLabel(n.br):"العملاء"):"الاتفاقيات"):n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="custs"?"العملاء":n.t==="confs"?(n.rep&&R(n.rep)?R(n.rep).name:n.br?brLabel(n.br):"المطابقات"):n.t==="crep"?(n.rep&&R(n.rep)?R(n.rep).name:n.br?brLabel(n.br):"تقرير المناديب"):n.t==="cdocs"?(n.br&&!n.cid?(n.rep&&R(n.rep)?R(n.rep).name:brLabel(n.br)):n.cid?((cdocCusts().find(c=>c.id===String(n.cid))||{}).name||"الأوراق الرسمية"):"الأوراق الرسمية"):n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rtagr"?"اتفاقيات التارجت":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":n.k==="m"?"رسائل الشهر للمناديب":n.k==="y"?"رسائل السنة للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
+const navLabel=n=>n.t==="pcat"?pcLabel(n):n.t==="pdoc"?(DOCK[n.k]||{t:""}).t+(n.id==="new"?" جديدة":" "+((S[(DOCK[n.k]||{}).col]||{})[n.id]||{}).no):n.t==="subm"?(n.id==="new"?"تقديم جديد":"تقديم"):n.t==="home"?"الرئيسية":n.t==="agrs"?(n.k==="list"?"الاتفاقيات المعمولة":n.k==="cust"?(n.br?brLabel(n.br):"العملاء"):"الاتفاقيات"):n.t==="agr"?(n.id==="new"?"اتفاقية جديدة":"اتفاقية"):n.t==="sales"?"متابعة المبيعات":n.t==="projects"?(n.k==="q"?"عروض الأسعار":n.k==="cv"?"زيارات المقاولين":"المشاريع"):n.t==="proj"?(n.id==="new"?"مشروع جديد":((S.proj||{})[n.id]||{}).name||"مشروع"):n.t==="quote"?(n.id==="new"?"عرض سعر جديد":"عرض سعر"):n.t==="qv"?"عرض سعر":n.t==="calc"?(n.id==="new"?"New Calculation Sheet":"Calculation Sheet "+(((S.calc||{})[n.id]||{}).csno||"")):n.t==="forecast"?(n.k==="det"?"جداول 2027":n.y?"فوركاستنج "+n.y:"فوركاستنج"):n.t==="exports"?"الصادرات":n.t==="custs"?"العملاء":n.t==="confs"?(n.rep&&R(n.rep)?R(n.rep).name:n.br?brLabel(n.br):"المطابقات"):n.t==="crep"?(n.rep&&R(n.rep)?R(n.rep).name:n.br?brLabel(n.br):"تقرير المناديب"):n.t==="cdocs"?(n.br&&!n.cid?(n.rep&&R(n.rep)?R(n.rep).name:brLabel(n.br)):n.cid?((cdocCusts().find(c=>c.id===String(n.cid))||{}).name||"الأوراق الرسمية"):"الأوراق الرسمية"):n.t==="targets"?"الأهداف":n.t==="comm"?(n.uid?"عمولات "+pname(n.uid):"الأهداف والعمولات"):n.t==="commap"?"الموافقة على العمولات":n.t==="rtagr"?"اتفاقيات التارجت":n.t==="rt"?(n.br?"عمولات "+brLabel(n.br):"العمولات"):n.t==="supl"?(n.id&&S.supl&&supById(n.id)?supById(n.id).n:"قائمة الموردين"):n.t==="area"?S.D.areas[n.id].name:n.t==="branch"?brLabel(n.id):n.t==="rep"?R(n.id).name:n.t==="report"?REPORTS.find(r=>r[0]===n.k)[1]:n.t==="users"?"المستخدمون":n.t==="daily"?"التقرير اليومي":n.t==="items"?"البيع بالعوائل والأصناف":n.t==="mgrs"?"المديرات":n.t==="past"?({s:"المبيعات",c:"التحصيل",y:"المبيعات والتحصيل والفرق",d:"تفاصيل سنة"}[n.k]||"مبيعات السنوات الماضية"):n.t==="mz"?(n.k==="sal"?"رواتب موظفي الفروع":n.br?(n.br==="ALL"?"إجمالي الفروع":MZN[n.br]):n.y?"ميزان "+n.y:"ميزان المتحد"):n.t==="bmsg"?(n.k==="q"?"رسائل الربع للمناديب":n.k==="m"?"رسائل الشهر للمناديب":n.k==="y"?"رسائل السنة للمناديب":"الرسائل الجماعية المؤقتة"):n.t==="visits"&&n.k==="rbr"?"زيارات المناديب":n.t==="visits"&&n.k==="rrep"?brLabel(n.br)+" — المناديب":n.t==="visits"&&n.rep&&!n.m&&vReps()[n.rep]?vR(n.rep).name:n.t==="visits"?(n.k==="cards"?(n.br?"كروت "+brLabel(n.br):"كروت المحلات"):n.m==="new"?"زيارة جديدة":n.m?"الزيارات السابقة":n.br==="PJ"?"المقاولين":n.br?"زيارات "+brLabel(n.br):n.k==="br"?"الفروع":"زيارات الفروع"):n.t==="branches"?"الفروع":"";
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -431,7 +431,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   if(["projects","proj","quote","qv","calc","pdoc","subm"].includes(n.t)&&!canProj(role)||["forecast","exports"].includes(n.t)&&role!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const ok=allowedBranches();
   if((n.t==="branch"&&!ok.includes(n.id))||(n.t==="rep"&&!ok.includes(brOf(n.id)))||(n.t==="items"&&!ok.includes(n.scope.t==="rep"?brOf(n.scope.id):n.scope.id))||(n.t==="area"&&!areasFor(role).includes(n.id))){S.nav=[{t:"home"}];return render()}
-  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,custs:custsView,cdocs:cdocsView,confs:confsView,crep:crepView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
+  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,custs:custsView,pcat:pcatView,cdocs:cdocsView,confs:confsView,crep:crepView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
 }
 
 /* ---------- join ---------- */
@@ -4189,14 +4189,127 @@ function agrDoc(a){
 }
 /*AGR_DOC_END*/
 
+/* ----- «الكاتلوجات والأسعار» (2026-12-15): area managers (ندى، عيدة، نسرين) + sales manager — catalogs as in projects; prices: «الإجمالي» (all families, arrow opens the items) or «بالعوائل» like the production requests; tick a family or items → PDF price offer under the company's name, or WhatsApp ----- */
+const PC_CONT={mails:["info@unitedfactorysa.com","projects@unitedfactorysa.com"],web:"unitedfactorysa.com",soc:"uesfsaudi"};
+const pcOk=()=>{const r=myRole();return r==="sales_mgr"||!!CUST_BR[r]};
+function pcLabel(n){return n.m==="cat"?"الكاتلوجات":n.m==="price"?"الأسعار":n.m==="all"?"الأسعار الإجمالية":n.m==="fam"?"الأسعار بالعوائل":"الكاتلوجات والأسعار"}
+const pcSel=()=>S.opt.pcSel=S.opt.pcSel||{};
+const pcQ=x=>({k:"q:"+x[0],code:x[1],name:x[2],price:+x[3]||0,unit:x[4]||"حبة",fam:x[5]||"أخرى"});
+const pcU=p=>({k:"u:"+p[0],code:p[1],name:ucName(p),price:+ucPrice(p)||0,unit:p[5]||"حبة",fam:(QFAM[p[3]]||p[3])+(p[3]==="db"&&p[4]&&QTY[p[4]]?" — "+QTY[p[4]]:"")});
+function pcAllItems(){const m={};(S.D.qcat||[]).forEach(x=>{const it=pcQ(x);m[it.k]=it});((S.ucat&&S.ucat.fin)||[]).forEach(p=>{const it=pcU(p);m[it.k]=it});return m}
+const pcMoney=v=>Number(v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function pcatView(app,n){
+  if(!pcOk()){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات والمديرات فقط.</p></div>`;return}
+  const m=n.m||"";const tile=(go,ic,t,s)=>`<button class="tile" data-pm="${go}" style="align-items:center;text-align:center;padding:26px 14px"><span style="font-size:40px;line-height:1" aria-hidden="true">${ic}</span><b style="font-family:var(--display);font-size:20px">${t}</b><span class="small muted">${s}</span></button>`;
+  const wire=()=>app.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>go({t:"pcat",m:b.dataset.pm}));
+  if(!m){app.innerHTML=`<div class="stack"><h1>📚 الكاتلوجات والأسعار</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${tile("price","💲","الأسعار","قوائم الأسعار — اختر عائلة أو أصناف وأرسلها للعميل PDF أو واتساب")}${tile("cat","📘","الكاتلوجات","كتالوج لوحات التوزيع وكتالوج مراوح الشفط — إنجليزي وعربي")}</div></div>`;return wire()}
+  if(m==="cat"){app.innerHTML=`<div class="stack"><h1>📘 الكاتلوجات</h1>${pwCatHtml()}</div>`;return}
+  if(m==="price"){app.innerHTML=`<div class="stack"><h1>💲 الأسعار</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${tile("all","📋","الإجمالي","كل العوائل في قائمة وحدة — اضغط السهم تطلع البنود")}${tile("fam","🏭","بالعوائل","مثل نظام الطلبات — العائلة ثم النوع ثم الأصناف")}</div>${pcBar()}</div>`;wire();return pcWireBar(app)}
+  const sel=pcSel();const q=(S.opt.pcq||"").trim().toLowerCase();
+  const ck=(k,dis)=>`<input type="checkbox" data-pck="${esc(k)}" ${sel[k]?"checked":""} ${dis?"disabled":""} style="width:20px;height:20px">`;
+  const itRow=it=>`<tr><td style="width:34px">${ck(it.k,!it.price)}</td><td><b${/[\u0600-\u06FF]/.test(it.name)?"":' dir="ltr" style="display:inline-block"'}>${esc(it.name)}</b><div class="small muted ltr">${esc(it.code)}</div></td><td class="small">${esc(it.unit)}</td><td style="white-space:nowrap">${it.price?"<b>"+pcMoney(it.price)+"</b>":'<span class="small muted">بدون سعر</span>'}</td></tr>`;
+  const famCk=(key,list)=>{const L=list.filter(i=>i.price);const n2=L.filter(i=>sel[i.k]).length;return `<input type="checkbox" data-pcf="${esc(key)}" ${L.length&&n2===L.length?"checked":""} ${n2&&n2<L.length?'data-ind="1"':""} ${L.length?"":"disabled"} style="width:20px;height:20px" title="تحديد العائلة كاملة">`};
+  const search=`<input type="search" id="pcq" placeholder="ابحث بالاسم أو الكود" value="${esc(S.opt.pcq||"")}" style="flex:1;min-width:200px">`;
+  let body="";const groups={};S._pcg=groups;
+  if(m==="all"){
+    const items=(S.D.qcat||[]).map(pcQ).filter(it=>!q||(it.code+" "+it.name).toLowerCase().includes(q));
+    const fams=[];const by={};items.forEach(it=>{if(!by[it.fam]){by[it.fam]=[];fams.push(it.fam)}by[it.fam].push(it)});
+    const op=S.opt.pcOpen=S.opt.pcOpen||{};
+    body=fams.length?fams.map(f=>{groups["a:"+f]=by[f];const open=q||op[f];const ns=by[f].filter(i=>sel[i.k]).length;
+      return `<div class="card" style="margin:0;padding:0;overflow:hidden"><div class="row" style="align-items:center;padding:10px 12px;margin:0;gap:10px">${famCk("a:"+f,by[f])}<button class="btn sm" data-pco="${esc(f)}" style="min-width:38px" aria-expanded="${!!open}" title="عرض البنود">${open?"▾":"▸"}</button><b style="flex:1;cursor:pointer" data-pco="${esc(f)}">${esc(f)}</b><span class="small muted">${by[f].length} صنف${ns?` · <b style="color:#2E8B57">مختار ${ns}</b>`:""}</span></div>
+        ${open?`<div class="tbl" style="border-top:1px solid var(--line,#ddd)"><table><thead><tr><th></th><th>الصنف</th><th>الوحدة</th><th>السعر (ريال)</th></tr></thead><tbody>${by[f].map(itRow).join("")}</tbody></table></div>`:""}</div>`}).join(""):'<div class="card empty"><p>لا توجد أصناف</p></div>';
+    body=`<div class="stack" style="gap:8px">${body}</div>`;
+  }else{
+    if(!S.ucat){loadUcat();app.innerHTML=`<div class="stack"><h1>🏭 الأسعار بالعوائل</h1><div class="small muted">جاري تحميل الأصناف…</div></div>`;return}
+    const o=S.opt;const fin=S.ucat.fin;const fc={};fin.forEach(p=>fc[p[3]]=(fc[p[3]]||0)+1);const fams=Object.keys(fc).sort((a,b)=>a==="db"?-1:b==="db"?1:fc[b]-fc[a]);
+    let pool=fin.filter(p=>!o.pcfam||p[3]===o.pcfam);const isDb=o.pcfam==="db";
+    const tc={};pool.forEach(p=>{const t=p[4]||"_";tc[t]=(tc[t]||0)+1});const tys=(isDb?QDB_TY:Object.keys(tc).sort((a,b)=>tc[b]-tc[a])).filter(t=>tc[t]);
+    if(o.pcty)pool=pool.filter(p=>(p[4]||"_")===o.pcty);
+    const step=q?"items":!o.pcfam?"fam":isDb&&tys.length>1&&!o.pcty?"ty":"items";
+    if(q)pool=fin.filter(p=>(p[1]+" "+p[2]+" "+p[11]).toLowerCase().includes(q));
+    pool=[...pool].sort((a,b)=>(a[9]||999)-(b[9]||999)||(a[10]||9999)-(b[10]||9999)||String(a[1]).localeCompare(String(b[1]),"en",{numeric:true}));
+    const ft=(k,v,l,nn,ic)=>`<button class="tile" data-pc${k}="${esc(v)}" style="align-items:center;text-align:center;padding:12px 8px;gap:6px">${ic?qsvg(ic):""}<b style="font-size:14px">${esc(l)}</b><span class="small muted">${nn}</span></button>`;
+    const cr=[["كل العوائل","root"]];if(o.pcfam)cr.push([QFAM[o.pcfam]||o.pcfam,"fam"]);if(o.pcty)cr.push([QTY[o.pcty]||o.pcty,"ty"]);
+    const crumbs=`<nav class="crumbs">${cr.map(([t,k],i)=>i<cr.length-1?`<button data-pccr="${k}">${esc(t)}</button><span class="sep">‹</span>`:`<b>${esc(t)}</b>`).join("")}</nav>`;
+    if(step==="fam")body=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${fams.map(f=>ft("fam",f,QFAM[f]||f,fc[f],qfIcon(f))).join("")}</div>`;
+    else if(step==="ty")body=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${tys.map(t=>ft("ty",t,QTY[t]||t,tc[t],QIC[t]?t:"fan")).join("")}</div>`;
+    else{const L=pool.map(pcU);groups.cur=L;const np=L.filter(i=>i.price).length;
+      body=`<div class="row" style="align-items:center;margin:6px 0">${famCk("cur",L)}<b>تحديد الكل</b><span class="small muted">${L.length} صنف · ${np} بسعر</span></div><div class="tbl"><table><thead><tr><th></th><th>الصنف</th><th>الوحدة</th><th>السعر (ريال)</th></tr></thead><tbody>${L.map(itRow).join("")||'<tr><td colspan="4" class="muted">لا توجد أصناف</td></tr>'}</tbody></table></div>`}
+    body=crumbs+body;
+  }
+  app.innerHTML=`<div class="stack"><h1>${m==="all"?"📋 الأسعار الإجمالية":"🏭 الأسعار بالعوائل"}</h1><div class="row">${search}</div><p class="small muted" style="margin:0">حدّد العائلة كاملة أو أصناف منها، ثم «تصدير PDF» أو «واتساب» — الأسعار بالريال وبدون ضريبة القيمة المضافة.</p>${body}${pcBar()}</div>`;
+  app.querySelectorAll("[data-ind]").forEach(e=>e.indeterminate=true);
+  const keep=fn=>{const y=window.scrollY;fn();render();window.scrollTo(0,y)};
+  const qi=app.querySelector("#pcq");if(qi){qi.oninput=()=>{clearTimeout(S._pcqt);S._pcqt=setTimeout(()=>{S.opt.pcq=qi.value;render();const e=document.querySelector("#pcq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},300)}}
+  app.querySelectorAll("[data-pck]").forEach(b=>b.onchange=()=>keep(()=>{if(b.checked)sel[b.dataset.pck]=1;else delete sel[b.dataset.pck]}));
+  app.querySelectorAll("[data-pcf]").forEach(b=>b.onchange=()=>keep(()=>{(groups[b.dataset.pcf]||[]).filter(i=>i.price).forEach(i=>{if(b.checked)sel[i.k]=1;else delete sel[i.k]})}));
+  app.querySelectorAll("[data-pco]").forEach(b=>b.onclick=()=>keep(()=>{const op=S.opt.pcOpen=S.opt.pcOpen||{};op[b.dataset.pco]=!op[b.dataset.pco]}));
+  app.querySelectorAll("[data-pcfam]").forEach(b=>b.onclick=()=>{S.opt.pcfam=b.dataset.pcfam;S.opt.pcty="";render()});
+  app.querySelectorAll("[data-pcty]").forEach(b=>b.onclick=()=>{S.opt.pcty=b.dataset.pcty;render()});
+  app.querySelectorAll("[data-pccr]").forEach(b=>b.onclick=()=>{const k=b.dataset.pccr;if(k==="root"){S.opt.pcfam="";S.opt.pcty=""}else if(k==="fam")S.opt.pcty="";render()});
+  pcWireBar(app);
+}
+function pcBar(){const n=Object.keys(pcSel()).length;
+  return `<div style="position:sticky;bottom:8px;z-index:5;background:var(--card,#fff);border:1px solid ${n?"#2E8B57":"var(--line,#ddd)"};border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.12)" class="row"><b style="align-self:center;margin-inline-end:auto">${n?`✅ مختار ${n} صنف`:"لم تختر أصناف بعد"}</b>${n?`<button class="btn sm" id="pcclr">🧹 مسح الاختيار</button>`:""}<button class="btn pri" id="pcpdf" ${n?"":"disabled"}>📄 تصدير PDF</button><button class="btn" id="pcwa" ${n?"":"disabled"} style="background:#25D366;color:#fff;border-color:#25D366">📲 واتساب</button></div>`}
+function pcWireBar(app){const c=app.querySelector("#pcclr");if(c)c.onclick=()=>{S.opt.pcSel={};render()};
+  const a=app.querySelector("#pcpdf");if(a)a.onclick=()=>pcSend(false,a);const w=app.querySelector("#pcwa");if(w)w.onclick=()=>pcSend(true,w)}
+/* asks for the customer's company and contact person, then builds the PDF (and shares it on WhatsApp) */
+async function pcSend(wa,btn){
+  if(!S.ucat&&Object.keys(pcSel()).some(k=>k.startsWith("u:")))await loadUcat();
+  const all=pcAllItems();const items=Object.keys(pcSel()).map(k=>all[k]).filter(Boolean);if(!items.length){toast("اختر أصناف أولاً");return}
+  const lc=S.opt.pcCust||{};const d=document.createElement("dialog");d.style.cssText="max-width:480px;width:calc(100% - 24px)";
+  d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">${wa?"📲 إرسال عرض الأسعار":"📄 تصدير عرض الأسعار"}</h2><p class="small muted" style="margin:0">${items.length} صنف — يطلع الملف باسم الشركة وعرض أسعار لهذا العميل</p>
+   <label class="f">اسم المؤسسة<input name="co" required value="${esc(lc.co||"")}"></label><label class="f">الشخص المسؤول<input name="ct" required value="${esc(lc.ct||"")}"></label>
+   ${wa?`<label class="f">جوال العميل (اختياري)<input name="ph" inputmode="tel" dir="ltr" value="${esc(lc.ph||"")}" placeholder="05xxxxxxxx"></label>`:""}
+   <div class="row"><button class="btn pri" value="ok">${wa?"📲 إرسال":"📄 تصدير PDF"}</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+  document.body.append(d);d.showModal();
+  d.addEventListener("close",async()=>{const ok=d.returnValue==="ok";const f=new FormData(d.querySelector("form"));d.remove();if(!ok)return;
+    const cu={co:String(f.get("co")||"").trim(),ct:String(f.get("ct")||"").trim(),ph:String(f.get("ph")||"").trim()};if(!cu.co||!cu.ct)return;S.opt.pcCust=cu;
+    const lbl=btn.textContent;btn.disabled=true;btn.textContent="جاري التجهيز…";
+    try{const no="PO-"+todayR().slice(2).replace(/-/g,"")+"-"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0");
+      const blob=await pcPdfBlob(pcPages(items,cu,no));const name=fname("عرض أسعار - "+cu.co)+".pdf";
+      try{logAct("pcat",(wa?"واتساب":"PDF")+" عرض أسعار: "+cu.co+" — "+items.length+" صنف")}catch(e){}
+      if(wa)await shareFile(new File([blob],name,{type:"application/pdf"}),`السلام عليكم ${cu.ct}،\nمرفق عرض الأسعار من شركة المصنع المتحد للمستلزمات الكهربائية لـ ${cu.co}.\nللاستفسار: ${PC_CONT.mails[0]}`,cu.ph);
+      else{await saveBlob(blob,name);toast("تم تنزيل ملف PDF")}}
+    catch(e){toast("تعذّر إنشاء الملف")}finally{btn.disabled=false;btn.textContent=lbl}})}
+/* A4 pages: company header, customer box, items grouped by family, contacts footer on every page */
+function pcPages(items,cu,no){
+  const fams=[];const by={};items.forEach(it=>{if(!by[it.fam]){by[it.fam]=[];fams.push(it.fam)}by[it.fam].push(it)});
+  const rows=[];let i=0;fams.forEach(f=>{rows.push({f});by[f].forEach(it=>rows.push({it,n:++i}))});
+  const CAP1=22,CAPN=31,NOTE=4;const pages=[];let cur=[],cap=CAP1;
+  rows.forEach((r,j)=>{if(cur.length>=cap||(r.f&&cur.length>=cap-1)){pages.push(cur);cur=[];cap=CAPN}cur.push(r)});
+  if(cur.length)pages.push(cur);if(!pages.length)pages.push([]);
+  if(pages[pages.length-1].length>(pages.length===1?CAP1:CAPN)-NOTE)pages.push([]);
+  const T=pages.length;const dt=todayR();const dmy=dt.slice(8,10)+"/"+dt.slice(5,7)+"/"+dt.slice(0,4);
+  const td='style="border:1px solid #bbb;padding:5px 7px"';
+  const head=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #7B0D0D;padding-bottom:10px"><div style="text-align:right"><div style="font-size:19px;font-weight:700;color:#7B0D0D">${COMP.ar}</div><div dir="ltr" style="font-size:12px;color:#333;text-align:right">${COMP.en}</div><div style="font-size:10.5px;color:#555;margin-top:3px">${COMP.vat}</div></div><img src="img/logo.png" style="height:62px"></div>`;
+  const foot=(p)=>`<div style="position:absolute;left:34px;right:34px;bottom:18px;border-top:2px solid #7B0D0D;padding-top:6px;font-size:10px;line-height:1.7;color:#333;text-align:center">
+    <div><b>البريد:</b> <span dir="ltr">${PC_CONT.mails.join("  |  ")}</span> &nbsp;·&nbsp; <b>الموقع:</b> <span dir="ltr">${PC_CONT.web}</span></div>
+    <div><b>تواصل اجتماعي:</b> <span dir="ltr">X · Instagram · LinkedIn: @${PC_CONT.soc}</span></div>
+    <div>${COMP.footAr}</div><div style="position:absolute;left:0;bottom:0;color:#777" dir="ltr">${p} / ${T}</div></div>`;
+  return pages.map((rs,pi)=>`<div class="qpage" dir="rtl" style="position:relative;box-sizing:border-box;width:794px;height:1123px;background:#fff;color:#222;padding:30px 34px 96px;font-family:Tahoma,Arial,sans-serif;font-size:12px;overflow:hidden">${head}
+    ${pi===0?`<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:16px 0 10px"><div style="font-size:24px;font-weight:700;color:#7B0D0D">عرض أسعار <span style="font-size:15px;color:#555">— PRICE OFFER</span></div><div style="font-size:11.5px;text-align:left" dir="ltr">No: <b>${esc(no)}</b><br>Date: <b>${dmy}</b></div></div>
+     <table style="border-collapse:collapse;width:100%;font-size:12.5px;margin-bottom:12px"><tr><td style="border:1px solid #bbb;padding:6px 8px;background:#f5ecec;width:22%;font-weight:700">اسم المؤسسة</td><td style="border:1px solid #bbb;padding:6px 8px"><b>${esc(cu.co)}</b></td><td style="border:1px solid #bbb;padding:6px 8px;background:#f5ecec;width:18%;font-weight:700">الشخص المسؤول</td><td style="border:1px solid #bbb;padding:6px 8px">${esc(cu.ct)}</td></tr>
+     <tr><td style="border:1px solid #bbb;padding:6px 8px;background:#f5ecec;font-weight:700">مقدّم العرض</td><td style="border:1px solid #bbb;padding:6px 8px">${esc(myName()||"")}</td><td style="border:1px solid #bbb;padding:6px 8px;background:#f5ecec;font-weight:700">عدد الأصناف</td><td style="border:1px solid #bbb;padding:6px 8px">${items.length}</td></tr></table>`:`<div style="height:12px"></div>`}
+    ${rs.length?`<table style="border-collapse:collapse;width:100%;font-size:11.5px"><thead><tr><th style="padding:6px;width:30px;background:#7B0D0D;color:#fff;font-weight:700;text-align:center;border:1px solid #7B0D0D">م</th><th style="padding:6px;width:140px;background:#7B0D0D;color:#fff;font-weight:700;text-align:center;border:1px solid #7B0D0D">الكود</th><th style="padding:6px;background:#7B0D0D;color:#fff;font-weight:700;text-align:center;border:1px solid #7B0D0D">الصنف</th><th style="padding:6px;width:60px;background:#7B0D0D;color:#fff;font-weight:700;text-align:center;border:1px solid #7B0D0D">الوحدة</th><th style="padding:6px;width:110px;background:#7B0D0D;color:#fff;font-weight:700;text-align:center;border:1px solid #7B0D0D">السعر (ريال)</th></tr></thead><tbody>
+     ${rs.map(r=>r.f?`<tr><td colspan="5" style="border:1px solid #bbb;padding:5px 8px;background:#efe3e3;font-weight:700;color:#7B0D0D">${esc(r.f)}</td></tr>`:`<tr><td ${td} align="center">${r.n}</td><td ${td} dir="ltr" align="center">${esc(r.it.code)}</td><td ${td}${/[\u0600-\u06FF]/.test(r.it.name)?"":' dir="ltr" align="right"'}>${esc(r.it.name)}</td><td ${td} align="center">${esc(r.it.unit)}</td><td ${td} align="center" dir="ltr"><b>${pcMoney(r.it.price)}</b></td></tr>`).join("")}</tbody></table>`:""}
+    ${pi===T-1?`<div style="margin-top:14px;font-size:11px;line-height:1.8;border:1px solid #ddd;border-radius:6px;padding:8px 10px;background:#fafafa"><b>ملاحظات:</b><br>• جميع الأسعار بالريال السعودي ولا تشمل ضريبة القيمة المضافة.<br>• الأسعار حسب تاريخ العرض، والتوريد حسب توفر الكميات.<br>• للاستفسار والطلبات: <span dir="ltr">${PC_CONT.mails[0]}</span> — المشاريع: <span dir="ltr">${PC_CONT.mails[1]}</span></div>`:""}
+    ${foot(pi+1)}</div>`)}
+async function pcPdfBlob(pages){await loadLibs();try{await document.fonts.ready}catch(e){}
+  const host=document.createElement("div");host.style.cssText="position:fixed;left:-20000px;top:0;width:794px";host.innerHTML=pages.join("");document.body.append(host);
+  try{await Promise.all([...host.querySelectorAll("img")].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,4000)})));
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"p",unit:"mm",format:"a4",compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
+    const P=[...host.querySelectorAll(".qpage")];for(let i=0;i<P.length;i++){const c=await html2canvas(P[i],{scale:2.5,backgroundColor:"#ffffff",useCORS:true,windowWidth:794});if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,W,H,undefined,"FAST")}
+    return pdf.output("blob")}finally{host.remove()}}
+
 function homeView(app){
   const role=myRole();
   if(role==="sales_mgr"){mainMenuView(app);const bn=cdAlertBanner()+confChkBanner();if(bn){const st=app.querySelector(".stack")||app;st.insertAdjacentHTML("afterbegin",bn);app.querySelectorAll("[data-cdar]").forEach(b=>b.onclick=async()=>{try{await S.db.doc("cdalert/"+b.dataset.cdar).set({res:true,resAt:nowIso(),resBy:S.uid},{merge:true})}catch(e){toast("تعذّر الحفظ")}})}return}
   if(role==="nada"){app.innerHTML=`<div class="stack"><h1>أهلاً ${esc(myName())}</h1>${cdAlertBanner()}${confChkBanner()}<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
-     ${BIG("comm","💰","الأهداف والعمولات","المناديب · المحلات · الكهربائيين")}${BIG("sales","📊","المبيعات","فروعك والمديرات والمناديب والتقارير")}${BIG("projects","🏗️","المشاريع","عروض أسعار المندوب شهاب الدين")}${BIG("custs","🗂️","العملاء","الأوراق الرسمية · المطابقات · تقرير المناديب")}</div></div>`;
+     ${BIG("comm","💰","الأهداف والعمولات","المناديب · المحلات · الكهربائيين")}${BIG("sales","📊","المبيعات","فروعك والمديرات والمناديب والتقارير")}${BIG("projects","🏗️","المشاريع","عروض أسعار المندوب شهاب الدين")}${BIG("custs","🗂️","العملاء","الأوراق الرسمية · المطابقات · تقرير المناديب")}${BIG("pcat","📚","الكاتلوجات والأسعار","الكاتلوجات · قوائم الأسعار · عروض للعملاء PDF وواتساب")}</div></div>`;
     app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));return}
   if(COMM_ROLES.includes(role)){app.innerHTML=`<div class="stack"><h1>أهلاً ${esc(S.preview?ROLES[role]:myName())}</h1>${cdAlertBanner()}${confChkBanner()}<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
-     ${BIG("sales","📊","المبيعات","فروعك والمناديب والتقارير")}${BIG("comm","💰","الأهداف والعمولات","المناديب · المحلات · الكهربائيين"+(c=>{const L=commItems(c),p=L.filter(x=>x[2].s==="pending").length,a=L.filter(x=>x[2].s==="approved").length,r=L.filter(x=>x[2].s==="rejected").length;return (a?" — معتمد "+a:"")+(p?" — بانتظار "+p:"")+(r?" — مرجّع "+r:"")})(commOf(S.preview?(S.pvu||commUidOfRole(role)):S.uid,qOf())))}${CUST_BR[role]?BIG("custs","🗂️","العملاء","الأوراق الرسمية · المطابقات · تقرير المناديب"):""}</div></div>`;
+     ${BIG("sales","📊","المبيعات","فروعك والمناديب والتقارير")}${BIG("comm","💰","الأهداف والعمولات","المناديب · المحلات · الكهربائيين"+(c=>{const L=commItems(c),p=L.filter(x=>x[2].s==="pending").length,a=L.filter(x=>x[2].s==="approved").length,r=L.filter(x=>x[2].s==="rejected").length;return (a?" — معتمد "+a:"")+(p?" — بانتظار "+p:"")+(r?" — مرجّع "+r:"")})(commOf(S.preview?(S.pvu||commUidOfRole(role)):S.uid,qOf())))}${CUST_BR[role]?BIG("custs","🗂️","العملاء","الأوراق الرسمية · المطابقات · تقرير المناديب")+BIG("pcat","📚","الكاتلوجات والأسعار","الكاتلوجات · قوائم الأسعار · عروض للعملاء PDF وواتساب"):""}</div></div>`;
     app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));return}
   if(role==="proj_member"&&isIrfan()){app.innerHTML=`<div class="stack"><h1>أهلاً ${esc(S.preview&&S.pvu?pname(S.pvu):myName())}</h1><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
      ${BIG("projects","🧾","عروض الأسعار","الـ Calculation Sheet والعروض وطلبات الشراء")}${BIG("supl","📒","قائمة الموردين","أسعار الموردين قبل وبعد الخصم")}</div></div>`;
