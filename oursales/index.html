@@ -258,6 +258,7 @@ function areasFor(role){
 const branchesOfArea=a=>S.D.areas[a].branches;
 const areaOfBranch=b=>Object.keys(S.D.areas).find(a=>S.D.areas[a].branches.includes(b));
 const allowedBranches=()=>areasFor(myRole()).flatMap(branchesOfArea);
+const ELEC_ONLY={nesreen:["JE"]};const elecOnlyBr=br=>(ELEC_ONLY[myRole()]||[]).includes(br)&&!allowedBranches().includes(br);
 const brOf=i=>(S.repmap&&S.repmap[i])||R(i).br;
 const repsOfBranch=b=>Object.keys(S.D.reps).filter(i=>brOf(i)===b);
 const repsOfBranches=bs=>bs.flatMap(repsOfBranch);
@@ -3990,7 +3991,7 @@ function targetsDaily(uid,date,role){
 }
 
 /* ----- customer agreements (اتفاقيات العملاء): filled by the area manager, approved by the sales manager, sent to the customer by link ----- */
-const AGR_FAM=[["tab","الطبلون (لوحات التوزيع)",[5,10,15,20,25]],["steel","المراوح الحديدية",[5,10]],["plastic","المراوح البلاستيكية",[5,10,15]],["new","البضائع الجديدة (ستائر هوائية، مضخات، مراوح أسقف وتوربين)",[5,10]]];
+const AGR_FAM=[["tab","الطبلون (لوحات التوزيع)",[5,10,15,20,25]],["steel","المراوح الحديدية",[5,10]],["plastic","المراوح البلاستيكية",[5,10,15]],["new","البضائع الجديدة (ستائر هوائية، مضخات، مراوح أسقف وتوربين)",[5,10]],["bus","الباسبارت",["agreed"]]];
 const AGR_ST={draft:["مسودة","s-done"],pending:["بانتظار موافقة مدير المبيعات","s-warn"],mgr_no:["مرفوضة من المدير","s-bad"],approved:["معتمدة — جاهزة للإرسال للعميل","s-info"],accepted:["وافق العميل","s-ok"],declined:["العميل ما وافق","s-bad"]};
 const agrPill=s=>{const x=AGR_ST[s]||AGR_ST.draft;return `<span class="pill ${x[1]}">${x[0]}</span>`};
 /* customers' Odoo credit limits (ccl.json, refreshed from Odoo); agreements always use them (asked 2026-12-09) */
@@ -4121,7 +4122,7 @@ function agrView(app,n){
      ${editable?'<button class="btn sm" id="tadd2" style="margin-top:6px">＋ مستوى هدف</button>':""}</div>
    <div class="card"><h2 style="margin-top:0">مايخص الطرف الأول</h2><div class="grid2">${I("payDays","فترة السداد (يوم من تاريخ الفاتورة)",a.payDays,"number")}${(()=>{const cl=agrCcl(a.cid);if(cl){a.credit=cl;a.creditWords=arWords(cl)}return I("credit","الحد الائتماني (ريال)"+(cl?" — من النظام":""),a.credit,"number",cl?"readonly":"")+I("creditWords","الحد الائتماني كتابةً",a.creditWords,"text",cl?"readonly":'placeholder="مثال: فقط خمسة وعشرون ألف ريال لا غير"')})()}</div>
      <h3>الخصم المباشر على العوائل</h3><div class="tbl"><table><thead><tr><th>العائلة</th><th>الخصم المتاح</th></tr></thead><tbody>
-     ${AGR_FAM.map(([k,l,ops])=>`<tr><td><b>${esc(l)}</b></td><td><select data-d="${k}" ${editable?"":"disabled"}><option value="">بدون خصم</option>${ops.map(p=>`<option value="${p}" ${+a.disc[k]===p?"selected":""}>${p}%</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>
+     ${AGR_FAM.map(([k,l,ops])=>`<tr><td><b>${esc(l)}</b></td><td><select data-d="${k}" ${editable?"":"disabled"}><option value="">بدون خصم</option>${ops.map(p=>`<option value="${p}" ${String(a.disc[k])===String(p)?"selected":""}>${p==="agreed"?"حسب الأسعار المتفق عليها":p+"%"}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>
      <div class="grid2" style="margin-top:8px">${I("bonusBy","آخر موعد لصرف البونص",a.bonusBy,"date")}${I("from","بداية سريان العقد",a.from,"date")}${I("to","نهاية العقد",a.to,"date")}${I("notice","مدة الإبلاغ قبل الانتهاء (يوم)",a.notice,"number")}</div></div>
    <div class="row">
     ${editable&&!mgr?`<button class="btn" id="asave">💾 حفظ مسودة</button><button class="btn pri" id="asend">📤 إرسال لمدير المبيعات</button>`:""}${mgr&&(isNew||mine&&["draft","mgr_no"].includes(a.status))?(()=>{const sp=agrSupOf(brOf(String(a.rep)));return `<button class="btn" id="asave">💾 حفظ مسودة</button><button class="btn pri" id="amgr">✅ اعتماد وإرسال للمشرفة${sp?" ("+esc(sp.name)+")":""}</button>`})():""}
@@ -4134,7 +4135,7 @@ function agrView(app,n){
    <div id="adocWrap" data-notr="1" style="position:absolute;left:-10000px;top:0"></div></div>`;
   const keep=()=>{app.querySelectorAll("[data-k]").forEach(i=>{const k=i.dataset.k;const v=i.type==="number"?(i.value===""?"":+i.value):i.value;if(k.startsWith("p2."))a.p2[k.slice(3)]=v;else a[k]=v});
     app.querySelectorAll("[data-tk]").forEach(i=>{const t=a.tiers[+i.dataset.t];t[i.dataset.tk]=i.dataset.tk==="type"?i.value:(i.value===""?"":+i.value)});
-    app.querySelectorAll("[data-d]").forEach(i=>a.disc[i.dataset.d]=i.value===""?"":+i.value)};
+    app.querySelectorAll("[data-d]").forEach(i=>a.disc[i.dataset.d]=i.value===""?"":i.value==="agreed"?"agreed":+i.value)};
   const save=async(st,msg,extra)=>{keep();const tiers=a.tiers.filter(t=>t.amt!==""&&+t.amt>0);if(st==="pending"&&!tiers.length){toast("اكتب مبلغ هدف واحد على الأقل");return false}
     const d={...a,...(extra||{})};delete d._for;d.tiers=(st==="draft"?a.tiers:tiers).sort((x,y)=>(+y.amt||0)-(+x.amt||0));d.status=st;d.updatedAt=nowIso();
     if(!d.by){d.by=S.uid;d.createdAt=d.updatedAt}if(!d.no)d.no=Math.max(0,...agrList().map(x=>x.no||0))+1;
@@ -4161,7 +4162,7 @@ function agrDoc(a){
   const typ=t=>t.type==="cash"?"نقداً":"بضاعة";
   const pg='class="qpage" dir="rtl" style="position:relative;box-sizing:border-box;width:794px;height:1123px;background:#fff;color:#000;padding:30px 56px 50px;font-family:\'Times New Roman\',Arial,sans-serif;font-size:16.5px;line-height:1.75;overflow:hidden"';
   const head=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px" dir="ltr"><div style="font-size:11px;line-height:1.3;text-align:center"><b style="font-size:13px">United Electrical Supplies Factory Co.</b><br>P.O. Box 56751, Riyadh 11564<br>Kingdom of Saudi Arabia</div><img src="img/logo.png" style="height:50px"><div style="font-size:12px;line-height:1.4;text-align:center" dir="rtl"><b style="font-size:14px">شركة المصنع المتحد للمستلزمات الكهربائية</b><br>ص.ب ٥٦٧٥١ الرياض ١١٥٦٤<br>المملكة العربية السعودية</div></div>`;
-  const disc=[...AGR_FAM.filter(([k])=>a.disc&&a.disc[k]).map(([k,l])=>`خصم مباشر على ${esc((a.discLbl&&a.discLbl[k])||l.replace(/\s*\(.*\)/,""))} مقداره ${a.disc[k]}٪ .`)].map((t,i)=>`<div style="margin-right:28px">${"أبتثجحخدذر"[i]}. ${t}</div>`).join("");
+  const disc=[...AGR_FAM.filter(([k])=>a.disc&&a.disc[k]).map(([k,l])=>a.disc[k]==="agreed"?`${esc((a.discLbl&&a.discLbl[k])||l.replace(/\s*\(.*\)/,""))} حسب الأسعار المتفق عليها .`:`خصم مباشر على ${esc((a.discLbl&&a.discLbl[k])||l.replace(/\s*\(.*\)/,""))} مقداره ${a.disc[k]}٪ .`)].map((t,i)=>`<div style="margin-right:28px">${"أبتثجحخدذر"[i]}. ${t}</div>`).join("");
   const tierTxt=(t,i)=>i===0?`يلتزم الطرف الثاني بتحقيق الهدف المتفق عليه وهو مبلغ وقدره <b>${agrMoney(t.amt)} ريال</b> غير شامل الضريبة المضافة بونص ${t.pct}% ${typ(t)} في حال التحقيق، وبشرط سداد كامل الرصيد، وفي حالة أخذ خصم نقدي (خصم سداد) لا يضاف في بونص نهاية العام.`
     :`في حال تحقيق مبلغ <b>${agrMoney(t.amt)} ريال</b> بونص بمقدار ${t.pct}% ${typ(t)} غير شامل الضريبة المضافة، وبشرط سداد كامل الرصيد، وفي حالة أخذ خصم نقدي (خصم سداد) لا يضاف في بونص نهاية العام.`;
   const li=(n,t)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><span>${n}.</span><div style="flex:1;text-align:justify">${t}</div></div>`;
@@ -4724,7 +4725,7 @@ function salesView(app){
     body=`<h2>فروعي</h2><div class="tiles">${branchesOfArea("nada").map(branchTile).join("")}</div>
       <h2>المديرات</h2><div class="tiles">${S.D.areas.nada.subs.map(areaTile).join("")}</div>`;
   }else{
-    body=`<h2>فروعي</h2><div class="tiles">${branchesOfArea(role).map(branchTile).join("")}</div>`;
+    body=`<h2>فروعي</h2><div class="tiles">${branchesOfArea(role).map(branchTile).join("")}</div>`+((ELEC_ONLY[role]||[]).length?`<h2>⚡ الكهربائيين فقط</h2><div class="tiles">${ELEC_ONLY[role].map(b=>`<button class="tile" onclick="S.opt={};go({t:'report',k:'elec',scope:{t:'branch',id:'${b}'}})"><div class="t"><b>⚡ ${esc(brLabel(b))}</b></div><div class="small muted">مناديب الفرع وكهربائييهم</div></button>`).join("")}</div>`:"");
   }
   const tgtMiss=TGT_ROLES.includes(role)&&!S.preview&&(!tgtOf(S.uid,monthOf())||!tgtOf(S.uid,weekOf()));
   app.innerHTML=`<div class="stack"><div class="row"><h1>أهلاً ${esc(S.preview?ROLES[role]:(S.people[S.uid]&&S.people[S.uid].name)||ROLES[role])}</h1></div>
@@ -4785,8 +4786,10 @@ function reportView(app,n){
   app.innerHTML=`<div class="stack"><div class="row"><h1 style="margin-inline-end:auto">${esc(title)} — ${esc(who)}</h1>
     <div class="seg" role="group" aria-label="التقارير">${REPORTS.map(([k,l])=>`<button data-sw="${k}" aria-pressed="${k===n.k}">${l}</button>`).join("")}</div></div><div id="rp" class="stack"></div></div>`;
   app.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{n.k=b.dataset.sw;S.opt={};render()});
+  const eo=elecOnlyBr(br);if(eo){n.k="elec";const sg=app.querySelector(".seg[aria-label='التقارير']");if(sg)sg.remove();app.querySelector("h1").textContent="الكهربائيين — "+who}
   const box=app.querySelector("#rp");
   ({follow:rFollow,mix:rMix,aging:rAging,meet:rMeet,perf:rPerf,stag:rStag,budget:rBudget,stock:rStock,cust:rCust,elec:rElec,prod:rProd,alert:rAlert})[n.k](box,{sc,ids,br,who});
+  if(eo){box.querySelectorAll("[data-rep]").forEach(b=>{const sp=document.createElement("b");sp.textContent=b.textContent;b.replaceWith(sp)});return}
   wireReps(app);
 }
 
