@@ -371,7 +371,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
-  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdlink").onSnapshot(s=>{S.cdlink={};s.docs.forEach(d=>S.cdlink[d.id]=d.data());bgr()},()=>{});   db.collection("conf").onSnapshot(s=>{S.conf={};s.docs.forEach(d=>S.conf[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdalert").onSnapshot(s=>{S.cdalert={};s.docs.forEach(d=>S.cdalert[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("confchk").onSnapshot(s=>{S.confchk={};s.docs.forEach(d=>S.confchk[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdlink").onSnapshot(s=>{S.cdlink={};s.docs.forEach(d=>S.cdlink[d.id]=d.data());bgr()},()=>{});   db.collection("conf").onSnapshot(s=>{S.conf={};s.docs.forEach(d=>S.conf[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("pcoff").onSnapshot(s=>{S.pcoff={};s.docs.forEach(d=>S.pcoff[d.id]={id:d.id,...d.data()})},()=>{});   db.collection("cdalert").onSnapshot(s=>{S.cdalert={};s.docs.forEach(d=>S.cdalert[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("confchk").onSnapshot(s=>{S.confchk={};s.docs.forEach(d=>S.confchk[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("comm").onSnapshot(s=>{S.comm={};s.docs.forEach(d=>S.comm[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{commPurge()}catch(e){}},1500)},()=>{});
   db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -4197,6 +4197,9 @@ const pcSel=()=>S.opt.pcSel=S.opt.pcSel||{};
 const pcQ=x=>({k:"q:"+x[0],code:x[1],name:x[2],price:+x[3]||0,unit:x[4]||"حبة",fam:x[5]||"أخرى"});
 const pcU=p=>({k:"u:"+p[0],code:p[1],name:ucName(p),price:+ucPrice(p)||0,unit:p[5]||"حبة",fam:(QFAM[p[3]]||p[3])+(p[3]==="db"&&p[4]&&QTY[p[4]]?" — "+QTY[p[4]]:"")});
 function pcAllItems(){const m={};(S.D.qcat||[]).forEach(x=>{const it=pcQ(x);m[it.k]=it});((S.ucat&&S.ucat.fin)||[]).forEach(p=>{const it=pcU(p);m[it.k]=it});return m}
+/* each manager has her own offer series: ND (ندى) / ED (عيدة) / NS (نسرين) / SM (مدير المبيعات) + year + 4-digit serial, e.g. NS26-0001 — saved in db collection pcoff */
+const PC_PRE={nada:"ND",eida:"ED",nesreen:"NS",sales_mgr:"SM"};
+function pcNextNo(){const pre=(PC_PRE[myRole()]||"UN")+todayR().slice(2,4);const n=Math.max(0,...Object.values(S.pcoff||{}).filter(x=>x.pre===pre).map(x=>+x.n||0))+1;return {pre,n,no:pre+"-"+String(n).padStart(4,"0")}}
 const pcMoney=v=>Number(v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 function pcatView(app,n){
   if(!pcOk()){app.innerHTML=`<div class="card empty"><p>هذي الصفحة لمدير المبيعات والمديرات فقط.</p></div>`;return}
@@ -4266,8 +4269,9 @@ async function pcSend(wa,btn){
   d.addEventListener("close",async()=>{const ok=d.returnValue==="ok";const f=new FormData(d.querySelector("form"));d.remove();if(!ok)return;
     const cu={co:String(f.get("co")||"").trim(),ct:String(f.get("ct")||"").trim(),ph:String(f.get("ph")||"").trim()};if(!cu.co||!cu.ct)return;S.opt.pcCust=cu;
     const lbl=btn.textContent;btn.disabled=true;btn.textContent="جاري التجهيز…";
-    try{const no="PO-"+todayR().slice(2).replace(/-/g,"")+"-"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0");
+    try{const o=pcNextNo();const no=o.no;
       const blob=await pcPdfBlob(pcPages(items,cu,no));const name=fname("عرض أسعار - "+cu.co)+".pdf";
+      S.pcoff=S.pcoff||{};S.pcoff[no]={...o,role:myRole()};try{await S.db.doc("pcoff/"+no).set({...o,role:myRole(),by:S.uid,byName:myName()||"",co:cu.co,ct:cu.ct,ph:cu.ph,cnt:items.length,wa:!!wa,at:nowIso()})}catch(e){}
       try{logAct("pcat",(wa?"واتساب":"PDF")+" عرض أسعار: "+cu.co+" — "+items.length+" صنف")}catch(e){}
       if(wa)await shareFile(new File([blob],name,{type:"application/pdf"}),`السلام عليكم ${cu.ct}،\nمرفق عرض الأسعار من شركة المصنع المتحد للمستلزمات الكهربائية لـ ${cu.co}.\nللاستفسار: ${PC_CONT.mails[0]}`,cu.ph);
       else{await saveBlob(blob,name);toast("تم تنزيل ملف PDF")}}
