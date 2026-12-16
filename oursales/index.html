@@ -221,6 +221,18 @@ const AVC=["#1D5C8F","#0E6B5C","#8A3B12","#5B3A8E","#1E7B3E","#9C2A5B","#2F6F7E"
 const S={log:[],daily:[],cust:{},repmap:{},D:null,db:null,user:null,uid:null,isOwner:false,members:{},joins:[],elec:[],people:{},nav:[{t:"home"}],preview:"",opt:{}};
 /* «🔄 تحديث» in the top bar: reloads the app (latest version + data) and comes back to the same page */
 try{const _rn=sessionStorage.getItem("rnav");if(_rn){sessionStorage.removeItem("rnav");const o=JSON.parse(_rn);if(Array.isArray(o.nav)&&o.nav.length){S.nav=o.nav;S.preview=o.preview||"";S.pvu=o.pvu||""}}}catch(e){}
+/* «⬇️ تحديث من الأودو» (sales manager / system admin, standalone app only): the server pulls today's data from Odoo and rebuilds the app's data files, then the app reloads */
+async function odooPull(){const btn=document.getElementById("odrBtn");if(S._odr)return toast("التحديث شغّال — انتظر شوي");
+  if(!confirm("تحديث بيانات التطبيق من الأودو الآن؟ ياخذ عادة من دقيقتين إلى خمس دقائق."))return;
+  const lbl=t=>{const b=document.getElementById("odrBtn");if(b)b.textContent=t};
+  let r;try{r=await fetch("api/odoo/refresh",{method:"POST"});}catch(e){return toast("تعذّر الاتصال بالسيرفر")}
+  if(!r.ok){let j={};try{j=await r.json()}catch(e){}const E={not_set:"ربط الأودو غير مُعدّ على السيرفر",no_python:"السيرفر ما يقدر يبني البيانات (Python غير متوفر)",running:"التحديث شغّال من قبل",forbidden:"هذا الزر لمدير المبيعات ومدير النظام فقط"};
+    if(j.error!=="running")return toast(E[j.error]||("تعذّر بدء التحديث: "+(j.error||r.status)))}
+  S._odr=1;lbl("⏳ جاري التحديث من الأودو…");const STP={login:"الدخول للأودو",odoo:"سحب البيانات من الأودو",build:"بناء البيانات"};
+  let st=null;for(let i=0;i<120;i++){await new Promise(z=>setTimeout(z,5000));try{const x=await fetch("api/odoo/refresh");if(x.ok){st=await x.json();if(!st.running)break;lbl("⏳ "+(STP[st.step]||"جاري التحديث")+"…")}}catch(e){}}
+  S._odr=0;const L=st&&st.last;
+  if(L&&L.ok){toast("✓ تم التحديث من الأودو — البيانات حتى "+(L.asof?fd(L.asof):"اليوم"));setTimeout(appRefresh,1200)}
+  else{lbl("⬇️ تحديث من الأودو");toast("تعذّر التحديث: "+((L&&L.error)||"ما وصل رد من السيرفر"))}}
 function appRefresh(){try{sessionStorage.setItem("rnav",JSON.stringify({nav:S.nav,preview:S.preview||"",pvu:S.pvu||""}))}catch(e){}
   const u=new URL(location.href);u.searchParams.set("v",Date.now());location.replace(u.toString())}
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.dataset.enar="";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)};
@@ -406,6 +418,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   const role=myRole();
   const w=$("#who");w.innerHTML="";w.append(langPicker());
   {const r=document.createElement("button");r.className="btn sm";r.textContent="🔄 تحديث";r.title="تحديث التطبيق — آخر نسخة وآخر البيانات";r.onclick=appRefresh;w.append(r)}
+  if(window.US_TOK&&(role==="sales_mgr"||S.isOwner)){const r=document.createElement("button");r.className="btn sm";r.id="odrBtn";r.textContent=S._odr?"⏳ جاري التحديث من الأودو…":"⬇️ تحديث من الأودو";r.title="سحب آخر بيانات المبيعات والتحصيل والعملاء من الأودو الآن";r.onclick=odooPull;w.append(r)}
   if(S.uid&&S.people[S.uid]&&S.people[S.uid].avatarUrl){const i=document.createElement("img");i.src=S.people[S.uid].avatarUrl;i.alt="";w.append(i)}
   if(role){const c=document.createElement("span");c.className="chip";c.textContent=(S.preview&&S.pvu?pname(S.pvu)+" — ":"")+ROLES[role]+(S.preview?" (معاينة)":"");w.append(c)}
   if(role&&(TGT_ROLES.includes(role)||role==="sales_mgr"||role==="deputy")){const t=document.createElement("button");t.className="btn sm";t.textContent="🎯 الأهداف";t.onclick=()=>{S.nav=[{t:"home"},{t:"targets"}];S.opt={};render();scrollTo(0,0)};w.append(t)}
