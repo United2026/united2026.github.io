@@ -236,11 +236,11 @@ const IC={
  cust:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M17 11l2 2 4-4"/>',
  elec:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
  prod:'<path d="M2 20h20V9l-6 4V9l-6 4V5H2z"/>',
- alert:'<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/>',
+ alert:'<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/>',
  follow:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><circle cx="17.5" cy="17.5" r="3.5" fill="none"/><path d="M17.5 16v1.6l1 .9"/>',
  mix:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-const REPORTS=[["aging","أعمار الديون"],["meet","تقارير الاجتماعات"],["perf","تقييم أداء المندوب"],["stag","الأصناف الراكدة"],["budget","ميزانية المخزون"],["stock","بضائع المستودعات"],["cust","تحليل العملاء"],["follow","متابعة العملاء"],["mix","نسب البيع بالمنتجات"],["elec","الكهربائيين"],["prod","طلبات الإنتاج"],["alert","التنبيهات"]];
+const REPORTS=[["aging","أعمار الديون"],["meet","تقارير الاجتماعات"],["perf","تقييم أداء المندوب"],["stag","الأصناف الراكدة"],["budget","ميزانية المخزون"],["stock","بضائع المستودعات"],["cust","تحليل العملاء"],["follow","متابعة العملاء"],["mix","نسب البيع بالمنتجات"],["elec","الكهربائيين"],["prod","طلبات الإنتاج"],["route","خط سير المندوب"],["alert","التنبيهات"]];
 
 /* ---------- role & scope ---------- */
 function myRole(){
@@ -365,7 +365,7 @@ async function boot(){
   ["pcust","pprod","fup","pf","so","inv2","subm","pset","calc"].forEach(c=>db.collection(c).onSnapshot(s=>{S[c]={};s.docs.forEach(d=>S[c][d.id]={id:d.id,...d.data()});bgr()},()=>{}));
   db.collection("agr").onSnapshot(s=>{S.agr={};s.docs.forEach(d=>S.agr[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{loadCcl();agrCclSync()}catch(e){}},1500)},()=>{});
   db.collection("tgt").onSnapshot(s=>{S.tgt={};s.docs.forEach(d=>S.tgt[d.id]=d.data());bgr()},()=>{});
-  db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("wplan").onSnapshot(s=>{S.wplan={};s.docs.forEach(d=>S.wplan[d.id]={id:d.id,...d.data()});bgr()},()=>{});db.collection("wact").onSnapshot(s=>{S.wact={};s.docs.forEach(d=>S.wact[d.id]={id:d.id,...d.data()});bgr()},()=>{});db.collection("wactk").onSnapshot(s=>{S.wactk={};s.docs.forEach(d=>S.wactk[d.id]=d.data());bgr()},()=>{});
   db.collection("vrate").onSnapshot(s=>{S.vrate={};s.docs.forEach(d=>S.vrate[d.id]=d.data());bgr()},()=>{});
   db.collection("extsale").onSnapshot(s=>{S.extsale={};s.docs.forEach(d=>S.extsale[d.id]=d.data());bgr()},()=>{});
   db.collection("msal").onSnapshot(s=>{S.msal={};s.docs.forEach(d=>S.msal[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -4779,6 +4779,127 @@ function repView(app,n){
   const mvr=app.querySelector("#mvr");if(mvr)mvr.onclick=()=>{const m={...S.repmap};delete m[n.id];saveMap(m)};
   app.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>go({t:"report",k:b.dataset.rp,scope:{t:"rep",id:n.id}}));
 }
+/* ===== خط سير المندوب: the rep's own route (weekly plan on Saturday + actual work log) and a generated route ===== */
+const WA_BASE="https://oursales-sak2.onrender.com/act.html?t=";const rtPhone=i=>{try{return String(localStorage.getItem("repph:"+R(i).name)||"").replace(/\D/g,"")}catch(e){return ""}};
+const WA_ACTS=["Customer relationship management.","Sales follow-up and collection activities.","Business development and market coverage."];
+const rtNextWeek=()=>{const t=new Date(todayR()+"T12:00:00");return weekOf(t.getDay()===6?new Date(t.getTime()+864e5).toISOString().slice(0,10):todayR())};  // on Saturday the plan is for the coming week
+const waOf=(i,d)=>(S.wact||{})[i+"_"+d];
+const waDays=i=>Object.values(S.wact||{}).filter(x=>String(x.rep)===String(i)).map(x=>x.d).sort().reverse();
+async function waLink(i){let t=(S.wactk||{})[i];
+  if(!t||!t.tok){const a=new Uint8Array(12);crypto.getRandomValues(a);t={rep:i,repName:R(i).name,br:brLabel(brOf(i)),tok:[...a].map(x=>x.toString(16).padStart(2,"0")).join(""),by:S.uid,at:nowIso()}}
+  t={...t,repName:R(i).name,br:brLabel(brOf(i)),custs:R(i).customers.map(c=>c[1]).slice(0,2500)};
+  try{await S.db.doc("wactk/"+i).set(t);S.wactk=S.wactk||{};S.wactk[i]=t}catch(e){toast("تعذّر إنشاء الرابط");return}
+  const link=WA_BASE+t.tok;const msg=`العمل اليومي الفعلي — ${R(i).name}\nسجّل شغلك أول بأول من هذا الرابط (الفترة الصباحية والمسائية: العميل، التحصيل، البيع، السوق، ملاحظة):\n${link}`;
+  const d=document.createElement("dialog");d.style.cssText="max-width:560px;width:calc(100% - 24px)";
+  d.innerHTML=`<form method="dialog" class="stack"><h2 style="margin:0">🔗 رابط العمل الفعلي — ${esc(R(i).name)}</h2><p class="small muted" style="margin:0">رابط ثابت للمندوب: كل يوم يفتحه ويسجّل زياراته في الفترة الصباحية والمسائية، وتطلع لك هنا مباشرة كتقرير «Daily Timesheet».</p>
+   <input readonly value="${esc(link)}" dir="ltr" id="walink" onfocus="this.select()"><div class="row"><button type="button" class="btn pri" id="wacopy">📋 نسخ الرابط</button><a class="btn" style="text-decoration:none;background:#25D366;color:#fff;border-color:#25D366" target="_blank" rel="noopener" href="https://wa.me/${rtPhone(i)}?text=${encodeURIComponent(msg)}">💬 إرسال واتساب</a><button class="btn">إغلاق</button></div></form>`;
+  document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  d.querySelector("#wacopy").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("تم نسخ الرابط")}catch(e){d.querySelector("#walink").select();document.execCommand("copy");toast("تم النسخ")}}}
+/* professional Daily Timesheet */
+function tsDocHtml(x,i){const r=R(i);const f=v=>v?fmtN(v):"—";const P=h=>(x[h]||{});const L=h=>(P(h).rows||[]).filter(y=>y.c||y.col||y.sale||y.note);
+  const tot=h=>L(h).reduce((a,y)=>(a.col+=+y.col||0,a.sale+=+y.sale||0,a),{col:0,sale:0});const tm=tot("m"),te=tot("e");
+  const pay=x.pay!==""&&x.pay!=null?+x.pay:tm.col+te.col,ord=x.ord!==""&&x.ord!=null?+x.ord:tm.sale+te.sale;
+  const th='style="background:#1F4E79;color:#fff;padding:6px 8px;border:1px solid #1F4E79;font-weight:700;text-align:start"',td='style="padding:6px 8px;border:1px solid #D0D7E2"';
+  const sec=(h,en,ar)=>{const p=P(h);const rows=L(h);if(!rows.length&&!p.off)return "";const t=tot(h);
+    return `<div style="margin-top:14px;border:1px solid #D0D7E2;border-radius:10px;overflow:hidden">
+     <div style="display:flex;justify-content:space-between;align-items:center;background:#EEF3F9;padding:8px 12px;border-bottom:1px solid #D0D7E2"><b style="font-size:15px;color:#1F4E79">${en} — ${ar}</b><span style="font-size:12.5px;color:#444" dir="ltr">${esc(p.from||"")}${p.to?" – "+esc(p.to):""}</span></div>
+     ${p.off?`<div style="padding:7px 12px;border-bottom:1px solid #EEF1F5">🏭 <b>Office and factory work</b> — عمل مكتبي وفي المصنع${p.offNote?` · ${esc(p.offNote)}`:""}</div>`:""}
+     ${rows.length?`<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th ${th}>#</th><th ${th}>Customer / العميل</th><th ${th}>Market / السوق</th><th ${th}>Collection / التحصيل</th><th ${th}>Order / البيع</th><th ${th}>Notes / ملاحظات</th></tr>
+      ${rows.map((y,j)=>`<tr style="background:${j%2?"#FAFBFD":"#fff"}"><td ${td}>${j+1}</td><td ${td}><b>${esc(y.c)}</b></td><td ${td}>${esc(y.mk)}</td><td ${td} dir="ltr">${y.col?fmtN(y.col):""}</td><td ${td} dir="ltr">${y.sale?fmtN(y.sale):""}</td><td ${td}>${esc(y.note)}</td></tr>`).join("")}
+      <tr style="background:#FFF6DB;font-weight:700"><td ${td} colspan="3">Total — ${rows.length} visits</td><td ${td} dir="ltr">${fmtN(t.col)}</td><td ${td} dir="ltr">${fmtN(t.sale)}</td><td ${td}></td></tr></table>`:""}</div>`};
+  const dd=new Date(x.d+"T12:00:00");const dn=dd.toLocaleDateString("en-GB",{weekday:"long"});const dar=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][dd.getDay()];
+  const acts=(x.acts||[]).filter(Boolean);
+  return `<div id="tsDoc" style="background:#fff;color:#111;width:800px;padding:22px 26px;font-family:Calibri,Arial,sans-serif;font-size:13px;box-sizing:border-box">
+   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #7B0D0D;padding-bottom:10px">
+    <div><div style="font-size:24px;font-weight:800;color:#7B0D0D;letter-spacing:.3px">Daily Timesheet</div><div style="font-size:14px;color:#333">التقرير اليومي للمندوب</div></div>
+    <img src="img/logo.png" alt="" style="height:46px"></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">
+    <div style="background:#F4F6FA;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#666">Sales Representative / المندوب</div><b style="font-size:14.5px">${esc(r.name)}</b></div>
+    <div style="background:#F4F6FA;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#666">Branch / الفرع</div><b style="font-size:14.5px">${esc(brLabel(brOf(i)))}</b></div>
+    <div style="background:#F4F6FA;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#666">Date / التاريخ</div><b style="font-size:14.5px" dir="ltr">${dn} ${fd(x.d)}</b> <span style="font-size:12px">${dar}</span></div></div>
+   ${sec("m","Morning Shift","الفترة الصباحية")}${sec("e","Evening Shift","الفترة المسائية")}
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+    <div style="border:2px solid #1E7B3E;border-radius:10px;padding:9px 12px"><div style="font-size:11.5px;color:#1E7B3E">Collected Payments / التحصيل</div><b style="font-size:20px" dir="ltr">${f(pay)}</b></div>
+    <div style="border:2px solid #1F4E79;border-radius:10px;padding:9px 12px"><div style="font-size:11.5px;color:#1F4E79">Collected Orders / الطلبيات</div><b style="font-size:20px" dir="ltr">${f(ord)}</b></div>
+    <div style="border:2px solid #7B0D0D;border-radius:10px;padding:9px 12px"><div style="font-size:11.5px;color:#7B0D0D">Visits / عدد الزيارات</div><b style="font-size:20px">${L("m").length+L("e").length}</b></div></div>
+   ${acts.length?`<div style="margin-top:14px"><b style="color:#1F4E79;font-size:14px">Activities / الأنشطة</b><ul style="margin:6px 0 0;padding-inline-start:20px">${acts.map(a=>`<li style="margin:3px 0">${esc(a)}</li>`).join("")}</ul></div>`:""}
+   ${x.note?`<div style="margin-top:10px;background:#FAFAFA;border-inline-start:4px solid #7B0D0D;padding:8px 10px"><b>Notes / ملاحظات:</b> ${esc(x.note)}</div>`:""}
+   <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:10.5px;color:#777;border-top:1px solid #DDD;padding-top:6px"><span>United Electrical Supplies Factory</span><span>${x.savedAt?"آخر تحديث من المندوب: "+esc(tmFmt(x.savedAt)):""}</span></div></div>`}
+function tsView(i,d){const x=waOf(i,d);if(!x)return toast("ما فيه تسجيل لهذا اليوم");const dl=document.createElement("dialog");dl.style.cssText="max-width:860px;width:calc(100% - 24px)";
+  dl.innerHTML=`<div class="stack"><div class="row"><h2 style="margin:0;margin-inline-end:auto">📝 Daily Timesheet — ${esc(R(i).name)} · ${fd(d)}</h2><button class="btn sm pri" id="tsw">📲 واتساب (صورة)</button><button class="btn sm" id="tsp">📄 PDF</button><button class="btn sm" id="tsx">إغلاق</button></div><div style="overflow:auto;max-height:74vh">${tsDocHtml(x,i)}</div></div>`;
+  document.body.append(dl);dl.addEventListener("close",()=>dl.remove());dl.showModal();const el=dl.querySelector("#tsDoc");const nm="Daily Timesheet - "+R(i).name+" - "+d;
+  dl.querySelector("#tsx").onclick=()=>dl.close();dl.querySelector("#tsp").onclick=e=>chartPdf(el,nm,e.currentTarget);dl.querySelector("#tsw").onclick=e=>shareImg(el,nm,e.currentTarget)}
+/* generated route: strongest / most urgent customers grouped by area, spread over Sunday–Thursday */
+function rtGen(i){const r=R(i);const C=S.D.custCols;const ix=k=>C.indexOf(k);const ci=S.D.cinfo||{};const today=new Date(todayR()+"T12:00:00");
+  const days=(s)=>s?Math.round((today-new Date(s+"T12:00:00"))/864e5):999;
+  const L=r.customers.map(c=>{const id=String(c[ix("id")]);const inf=ci[id]||{};const net=+c[ix("net")]||0,od=+c[ix("overdue")]||0,rc=+c[ix("recv")]||0,sc=+c[ix("score")]||0;
+    const lb=days(c[ix("lastBuy")]),lp=days(c[ix("lastPay")]);
+    return {id,n:c[ix("name")],area:(inf.dist||inf.city||c[ix("city")]||"بدون منطقة").trim(),city:inf.city||c[ix("city")]||"",net,od,rc,sc,lb,lp,rating:c[ix("rating")]}});
+  const mx=k=>Math.max(1,...L.map(x=>x[k]));
+  L.forEach(x=>{x.w=.35*x.sc/100+.30*Math.min(1,x.od/mx("od"))+.20*Math.min(1,x.net/mx("net"))+.15*Math.min(1,Math.max(0,x.lb-14)/90);
+    x.why=[x.od>0?"متأخرات "+fmtN(x.od):"",x.lb>=30&&x.lb<999?"ما اشترى من "+x.lb+" يوم":"",x.sc>=70?"عميل قوي ("+x.sc+")":"",x.lp>=45&&x.rc>0?"آخر تحصيل قبل "+x.lp+" يوم":""].filter(Boolean).join(" · ");
+    x.col=x.od>0?Math.round(Math.min(x.od,x.rc)*.5/100)*100:(x.rc>0?Math.round(x.rc*.25/100)*100:0);x.sale=x.net>0?Math.round(x.net/48/100)*100:0});
+  const pick=L.filter(x=>x.w>0.05).sort((a,b)=>b.w-a.w).slice(0,45);
+  const G={};pick.forEach(x=>(G[x.area]=G[x.area]||[]).push(x));
+  const groups=Object.entries(G).sort((a,b)=>b[1].reduce((s,x)=>s+x.w,0)-a[1].reduce((s,x)=>s+x.w,0));
+  const D=WP_DAYS.map(()=>[]);groups.forEach(([a,xs])=>{let k=0;D.forEach((d,j)=>{if(d.length<D[k].length)k=j});D[k].push(...xs.sort((p,q)=>b2(q)-b2(p)))});
+  function b2(x){return x.w}
+  return D.map(xs=>{const h=Math.ceil(xs.length/2);return {m:xs.slice(0,h),e:xs.slice(h)}})}
+async function rtSendGen(i,plan){const k=rtNextWeek();const id=i+"_"+k;const cur=wpOf(i,k)||{};
+  if(cur.savedAt&&!confirm("المندوب عبّى خطة هذا الأسبوع. تبي تستبدلها بالخطة المقترحة؟"))return;
+  const days={};WP_DAYS.forEach(([dk],n)=>{days[dk]={m:plan[n].m.slice(0,10).map(x=>({c:x.n,col:x.col,sale:x.sale,mk:x.area,note:x.why})),e:plan[n].e.slice(0,10).map(x=>({c:x.n,col:x.col,sale:x.sale,mk:x.area,note:x.why}))}});
+  const a=new Uint8Array(12);crypto.getRandomValues(a);
+  const w={...cur,rep:i,repName:R(i).name,br:brLabel(brOf(i)),week:k,tok:cur.tok||[...a].map(x=>x.toString(16).padStart(2,"0")).join(""),custs:R(i).customers.map(c=>c[1]).slice(0,2500),days,gen:nowIso(),by:cur.by||S.uid,at:cur.at||nowIso()};
+  try{await S.db.doc("wplan/"+id).set(w);S.wplan=S.wplan||{};S.wplan[id]=w;toast("انحفظت كخطة "+perLabel(k));wpLink(i,k,w.tgt)}catch(e){toast("تعذّر الحفظ")}}
+function rRoute(box,{sc,ids}){
+  const reps=ids.filter(i=>S.D.reps[i]);if(!reps.length){box.innerHTML='<div class="card empty"><p>ما فيه مناديب.</p></div>';return}
+  const i=reps.includes(S.opt.rr)?S.opt.rr:reps[0];const mode=S.opt.rtm||"draw",sub=S.opt.rts||"week";const k=rtNextWeek();
+  const tabs=(L,cur,attr)=>`<div class="seg">${L.map(([v,l])=>`<button data-${attr}="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
+  let body="";
+  if(mode==="draw"){
+    if(sub==="total"){const wks=[...new Set([...Object.values(S.wplan||{}).filter(w=>String(w.rep)===String(i)).map(w=>w.week),...waDays(i).map(d=>weekOf(d)),weekOf(todayR())])].filter(Boolean).sort().reverse();
+      const wk=wks.includes(S.opt.rwk)?S.opt.rwk:wks[0];const dts=perDays(wk).slice(0,5);
+      body=`<div class="card" style="margin:0"><div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap"><label class="f" style="margin:0">الأسبوع<select id="rwk">${wks.map(w=>`<option value="${w}" ${w===wk?"selected":""}>${esc(perLabel(w))}</option>`).join("")}</select></label>
+        <button class="btn" data-wpv2="${wk}">📋 الخطة اللي عبّاها المندوب</button></div>
+        <table class="t" style="margin-top:10px"><tr><th>اليوم</th><th>المخطط: زيارات</th><th>المخطط: تحصيل</th><th>المخطط: بيع</th><th>الفعلي (المندوب): زيارات</th><th>الفعلي (النظام): تحصيل</th><th>الفعلي (النظام): بيع</th><th></th></tr>
+        ${dts.map((d,n)=>{const w=wpOf(i,wk);const p=wpSum(w,WP_DAYS[n][0]);const x=waOf(i,d);const nv=x?["m","e"].reduce((a,h)=>a+((x[h]||{}).rows||[]).filter(y=>y.c).length,0):0;
+          return `<tr><td><b>${WP_DAYS[n][1]}</b> <span class="small muted">${fd(d)}</span></td><td class="n">${p.n||""}</td><td class="n">${p.col?fmtN(p.col):""}</td><td class="n">${p.sale?fmtN(p.sale):""}</td><td class="n">${x?nv:'<span class="muted">—</span>'}</td><td class="n">${d<=S.D.asof?fmtN((R(i).dCol||{})[d]||0):""}</td><td class="n">${d<=S.D.asof?fmtN((R(i).dSale||{})[d]||0):""}</td><td>${x?`<button class="btn sm" data-ts="${d}">📝 Timesheet</button>`:""}</td></tr>`}).join("")}</table>
+        <p class="small muted" style="margin:8px 0 0">«المخطط» من الخطة اللي يعبّيها المندوب يوم السبت · «الفعلي (المندوب)» من رابط العمل الفعلي · «الفعلي (النظام)» بيع وتحصيل المندوب في أودو.</p></div>`}
+    else if(sub==="week"){const w=wpOf(i,k);
+      body=`<div class="card" style="margin:0"><div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><b style="margin-inline-end:auto;font-size:16px">${esc(perLabel(k))}</b>${w&&w.savedAt?`<span class="pill s-ok">✓ عبّاها المندوب ${esc(tmFmt(w.savedAt))}</span>`:`<span class="pill s-bad">ما عبّاها المندوب للحين</span>`}
+        <button class="btn pri" data-wpl2="1">🔗 رابط الخطة للمندوب</button><button class="btn" data-wpv2="${k}">📋 عرض الخطة</button></div>
+        <p class="small muted" style="margin:8px 0 0">كل سبت يفتح المندوب الرابط ويعبّي خطة الأسبوع (الأحد إلى الخميس، صباحي ومسائي: العميل، التحصيل، البيع، السوق، ملاحظة)، وتطلع لك هنا مباشرة.</p></div>
+        ${w&&w.savedAt?`<div style="overflow:auto">${wpDocHtml(w,i,k)}</div>`:""}`}
+    else{const ds=waDays(i);
+      body=`<div class="card" style="margin:0"><div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><b style="margin-inline-end:auto;font-size:16px">العمل الفعلي اليومي</b><button class="btn pri" data-wal="1">🔗 رابط العمل الفعلي للمندوب</button></div>
+        <p class="small muted" style="margin:8px 0 0">المندوب يسجّل شغله أول بأول من الرابط (فترة صباحية ومسائية)، ويطلع هنا كتقرير «Daily Timesheet» تقدر ترسله PDF أو صورة.</p>
+        ${ds.length?`<table class="t" style="margin-top:10px"><tr><th>اليوم</th><th>زيارات صباحي</th><th>زيارات مسائي</th><th>التحصيل</th><th>الطلبيات</th><th></th></tr>${ds.slice(0,60).map(d=>{const x=waOf(i,d);const c=h=>((x[h]||{}).rows||[]).filter(y=>y.c).length;const s=f=>["m","e"].reduce((a,h)=>a+((x[h]||{}).rows||[]).reduce((b,y)=>b+(+y[f]||0),0),0);
+          return `<tr><td><b>${fd(d)}</b></td><td class="n">${c("m")}</td><td class="n">${c("e")}</td><td class="n">${fmtN(x.pay!==""&&x.pay!=null?+x.pay:s("col"))}</td><td class="n">${fmtN(x.ord!==""&&x.ord!=null?+x.ord:s("sale"))}</td><td><button class="btn sm pri" data-ts="${d}">📝 Daily Timesheet</button></td></tr>`}).join("")}</table>`:'<p class="muted">ما سجّل المندوب شي للحين.</p>'}</div>`}
+  }else{const plan=rtGen(i);const all=plan.flatMap(p=>[...p.m,...p.e]);const tc=sum(all.map(x=>x.col)),ts=sum(all.map(x=>x.sale));const dts=perDays(k);
+    const tbl=(xs,lab)=>xs.length?`<div class="small" style="font-weight:700;margin:6px 0 3px">${lab}</div><table class="t"><tr><th>#</th><th>العميل</th><th>المنطقة</th><th>تحصيل متوقع</th><th>بيع متوقع</th><th>ليش</th></tr>${xs.map((x,j)=>`<tr><td>${j+1}</td><td><b>${esc(x.n)}</b></td><td>${esc(x.area)}</td><td class="n">${x.col?fmtN(x.col):""}</td><td class="n">${x.sale?fmtN(x.sale):""}</td><td class="small">${esc(x.why)}</td></tr>`).join("")}</table>`:"";
+    const sys=S.opt.rsys;
+    body=`<div class="card" style="margin:0"><div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><b style="margin-inline-end:auto;font-size:16px">🤖 خط سير مقترح — ${esc(perLabel(k))}</b><span class="pill">${all.length} عميل · تحصيل ${fmtN(tc)} · بيع ${fmtN(ts)}</span><button class="btn pri" id="rtsend">📤 اعتمادها كخطة الأسبوع وإرسالها للمندوب</button></div>
+      <p class="small muted" style="margin:6px 0 0">تتكوّن تلقائياً من بيانات أودو: قوة العميل (التقييم)، المتأخرات، حجم مشترياته، وكم صار له ما اشترى، وتتجمّع العملاء حسب المنطقة على أيام الأسبوع (الأحد–الخميس)، صباحي ومسائي. «التحصيل المتوقع» نص المتأخرات، و«البيع المتوقع» متوسط مشترياته الأسبوعي.</p></div>
+      ${WP_DAYS.map(([dk,ar],n)=>`<div class="card" style="margin:0"><b style="font-size:15px">${ar} <span class="small muted">${fd(dts[n])}</span></b> <span class="small muted">— ${[...new Set([...plan[n].m,...plan[n].e].map(x=>x.area))].join("، ")}</span>${tbl(plan[n].m,"صباحي")}${tbl(plan[n].e,"مسائي")}</div>`).join("")}
+      <div class="card" style="margin:0"><div class="row" style="align-items:center;gap:8px"><b style="margin-inline-end:auto">📍 خط السير اليومي الفعلي من النظام (الفواتير والتحصيل)</b><input type="date" id="rsysd" value="${esc(sys||S.D.asof)}" max="${esc(S.D.asof)}"></div><div id="rsysb" class="small muted" style="margin-top:6px">جاري التحميل…</div></div>`}
+  box.innerHTML=`<div class="stack">${reps.length>1?`<div class="row" style="flex-wrap:wrap;gap:6px">${reps.map(x=>`<button class="btn sm${x===i?" pri":""}" data-rr="${x}">${esc(R(x).name)}</button>`).join("")}</div>`:""}
+    <div class="icons" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><button class="ico" data-rtm="draw" style="${mode==="draw"?"outline:3px solid var(--accent)":""}">${svg("route")}<span>رسمة خط السير</span></button><button class="ico" data-rtm="gen" style="${mode==="gen"?"outline:3px solid var(--accent)":""}"><span style="font-size:34px">🤖</span><span>تكوين خط السير</span></button></div>
+    ${mode==="draw"?tabs([["total","🗺️ خط السير الإجمالي"],["week","📅 خط سير الأسبوع الحالي"],["act","✅ العمل الفعلي"]],sub,"rts"):""}${body}</div>`;
+  box.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{S.opt.rr=b.dataset.rr;render()});
+  box.querySelectorAll("[data-rtm]").forEach(b=>b.onclick=()=>{S.opt.rtm=b.dataset.rtm;render()});
+  box.querySelectorAll("[data-rts]").forEach(b=>b.onclick=()=>{S.opt.rts=b.dataset.rts;render()});
+  const rw=box.querySelector("#rwk");if(rw)rw.onchange=()=>{S.opt.rwk=rw.value;render()};
+  box.querySelectorAll("[data-wpv2]").forEach(b=>b.onclick=()=>wpView(i,b.dataset.wpv2));
+  box.querySelectorAll("[data-wpl2]").forEach(b=>b.onclick=()=>wpLink(i,k,(wpOf(i,k)||{}).tgt));
+  box.querySelectorAll("[data-wal]").forEach(b=>b.onclick=()=>waLink(i));
+  box.querySelectorAll("[data-ts]").forEach(b=>b.onclick=()=>tsView(i,b.dataset.ts));
+  const sd=box.querySelector("#rtsend");if(sd)sd.onclick=()=>rtSendGen(i,rtGen(i));
+  const sysd=box.querySelector("#rsysd");if(sysd){sysd.onchange=()=>{S.opt.rsys=sysd.value;render()};
+    loadStmt().then(ST0=>{const ST=ST0.ST||ST0;const d=sysd.value;const nm={};R(i).customers.forEach(c=>nm[String(c[0])]=c[1]);const rows=[];
+      Object.keys(nm).forEach(cid=>(ST[cid]||[]).forEach(e=>{if(e[0]!==d)return;const j=String(e[3]||"");if(+e[4]>0&&/INV$/.test(j))rows.push([nm[cid],"فاتورة",+e[4],((S.D.cinfo||{})[cid]||{}).dist||""]);else if(+e[5]>0&&/CSH|BNK|PAY|CHQ/.test(j))rows.push([nm[cid],"تحصيل",+e[5],((S.D.cinfo||{})[cid]||{}).dist||""])}));
+      const el=box.querySelector("#rsysb");if(!el)return;
+      el.innerHTML=rows.length?`<table class="t"><tr><th>#</th><th>العميل</th><th>المنطقة</th><th>النوع</th><th>المبلغ</th></tr>${rows.map((x,j)=>`<tr><td>${j+1}</td><td><b>${esc(x[0])}</b></td><td>${esc(x[3])}</td><td>${x[1]}</td><td class="n">${fmtN(x[2])}</td></tr>`).join("")}</table><div style="margin-top:4px">${rows.filter(x=>x[1]==="فاتورة").length} فاتورة بـ ${fmtN(sum(rows.filter(x=>x[1]==="فاتورة").map(x=>x[2])))} · ${rows.filter(x=>x[1]==="تحصيل").length} سند تحصيل بـ ${fmtN(sum(rows.filter(x=>x[1]==="تحصيل").map(x=>x[2])))} (شامل الضريبة)</div>`:"ما فيه فواتير ولا تحصيل لهذا المندوب في هذا اليوم."}).catch(()=>{const el=box.querySelector("#rsysb");if(el)el.textContent="تعذّر تحميل كشوف العملاء"})}
+}
 function reportView(app,n){
   const sc=n.scope;const ids=sc.t==="rep"?[sc.id]:repsOfBranch(sc.id);const br=sc.t==="rep"?brOf(sc.id):sc.id;
   const who=sc.t==="rep"?R(sc.id).name:brLabel(br);
@@ -4788,7 +4909,7 @@ function reportView(app,n){
   app.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{n.k=b.dataset.sw;S.opt={};render()});
   const eo=elecOnlyBr(br);if(eo){n.k="elec";const sg=app.querySelector(".seg[aria-label='التقارير']");if(sg)sg.remove();app.querySelector("h1").textContent="الكهربائيين — "+who}
   const box=app.querySelector("#rp");
-  ({follow:rFollow,mix:rMix,aging:rAging,meet:rMeet,perf:rPerf,stag:rStag,budget:rBudget,stock:rStock,cust:rCust,elec:rElec,prod:rProd,alert:rAlert})[n.k](box,{sc,ids,br,who});
+  ({follow:rFollow,mix:rMix,aging:rAging,meet:rMeet,perf:rPerf,stag:rStag,budget:rBudget,stock:rStock,cust:rCust,elec:rElec,prod:rProd,route:rRoute,alert:rAlert})[n.k](box,{sc,ids,br,who});
   if(eo){box.querySelectorAll("[data-rep]").forEach(b=>{const sp=document.createElement("b");sp.textContent=b.textContent;b.replaceWith(sp)});return}
   wireReps(app);
 }

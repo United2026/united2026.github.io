@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>العمل اليومي — Daily Timesheet</title><meta name="theme-color" content="#7B0D0D">
+<style>
+body{margin:0;background:#F4F1F1;font-family:system-ui,Tahoma,sans-serif;color:#1d2733}.wrap{max-width:1000px;margin:auto;padding:12px 12px 100px}
+.top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}.top img{height:40px}.muted{color:#6b7785;font-size:13px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:12px 0}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#1F4E79;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700}
+.hd label{font-weight:400;font-size:13px;display:flex;align-items:center;gap:6px}.hd input[type=time]{border:0;border-radius:6px;padding:4px 6px;font-family:inherit}
+.off{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 2px;font-weight:700}.off input[type=text]{flex:1;border:1px solid #d5dbe2;border-radius:8px;padding:7px;font-family:inherit}
+.tw{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{border:1px solid #c9d1dc;padding:0}th{background:#EEF3F9;padding:6px;font-size:13px}
+td.no{width:34px;text-align:center;background:#FAFAFA;font-size:13px}td input{width:100%;box-sizing:border-box;border:0;padding:8px 6px;font-size:14px;background:transparent;font-family:inherit}
+td input:focus{outline:2px solid #2F6FB7;background:#F3F8FF}td.c{min-width:210px}td.n{width:110px}td.n input{direction:ltr;text-align:left}td.mk{width:130px}
+tr.tot td{background:#FFF6DB;font-weight:700;padding:7px 6px}tr.tot td.v{direction:ltr;text-align:left}
+.add{margin-top:6px;border:1px dashed #9aa6b2;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.grid label{display:block;font-size:13px;color:#555}.grid input{width:100%;box-sizing:border-box;border:1px solid #d5dbe2;border-radius:8px;padding:9px;font-size:15px;direction:ltr;font-family:inherit}
+.acts label{display:flex;gap:8px;align-items:center;margin:6px 0}textarea{width:100%;box-sizing:border-box;border:1px solid #d5dbe2;border-radius:8px;padding:8px;font-family:inherit;font-size:14px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 12px rgba(0,0,0,.12);padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bar button{background:linear-gradient(90deg,#7B0D0D,#B3261E);color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:16px;font-weight:700;cursor:pointer}.bar .st{font-size:13px;color:#6b7785}.dirty{color:#B42318!important;font-weight:700}
+select{border:1px solid #d5dbe2;border-radius:8px;padding:7px;font-family:inherit;font-size:14px}
+</style></head>
+<body><div class="wrap">
+<div class="top"><img src="img/logo.png" alt="United"><div><b style="font-size:17px">العمل اليومي الفعلي / Daily Timesheet</b><div class="muted" id="who">جاري التحميل…</div></div></div>
+<div id="app"></div></div>
+<div class="bar" id="bar" hidden><button id="save">💾 حفظ / Save</button><span class="st" id="st"></span></div>
+<datalist id="cl"></datalist>
+<script src="api.js"></script>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T=new URLSearchParams(location.search).get("t")||"";
+const ACTS=["Customer relationship management.","Sales follow-up and collection activities.","Business development and market coverage."];
+const fx=v=>Number(v||0).toLocaleString("en-US",{maximumFractionDigits:2});
+let P=null,L=null,day="",dirty=false;
+const blank=()=>({c:"",col:"",sale:"",mk:"",note:""});
+const sh=h=>{L[h]=L[h]||{off:false,offNote:"",from:h==="m"?"08:00":"16:00",to:h==="m"?"12:00":"21:00",rows:[]};while(L[h].rows.length<6)L[h].rows.push(blank());return L[h]};
+const tot=h=>sh(h).rows.reduce((a,r)=>(a.col+=+r.col||0,a.sale+=+r.sale||0,a),{col:0,sale:0});
+const days=()=>{const o=[];const t=new Date(P.today+"T12:00:00");for(let i=0;i<14;i++){const x=new Date(t);x.setDate(t.getDate()-i);if(x.getDay()!==5)o.push(x.toISOString().slice(0,10))}return o};
+const dnm=d=>{const x=new Date(d+"T12:00:00");return ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][x.getDay()]+" "+d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4)};
+function shift(h,en,ar){const s=sh(h);const t=tot(h);
+  return `<div class="card"><div class="hd"><span>${en} — ${ar}</span><span style="margin-inline-start:auto"></span><label>من <input type="time" data-f="${h}.from" value="${esc(s.from)}"></label><label>إلى <input type="time" data-f="${h}.to" value="${esc(s.to)}"></label></div>
+   <div class="off"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-f="${h}.off" ${s.off?"checked":""}> 🏭 Office and factory work — عمل مكتبي/مصنع</label><input type="text" placeholder="تفاصيل (اختياري)" data-f="${h}.offNote" value="${esc(s.offNote)}"></div>
+   <div class="tw"><table><tr><th>#</th><th>Customer / العميل</th><th>Collection / التحصيل</th><th>Order / البيع</th><th>Market / السوق</th><th>Note / ملاحظة</th></tr>
+   ${s.rows.map((r,i)=>`<tr><td class="no">${i+1}</td><td class="c"><input list="cl" data-k="${h}.${i}.c" value="${esc(r.c)}"></td><td class="n"><input type="number" inputmode="decimal" min="0" step="any" data-k="${h}.${i}.col" value="${esc(r.col)}"></td><td class="n"><input type="number" inputmode="decimal" min="0" step="any" data-k="${h}.${i}.sale" value="${esc(r.sale)}"></td><td class="mk"><input data-k="${h}.${i}.mk" value="${esc(r.mk)}"></td><td><input data-k="${h}.${i}.note" value="${esc(r.note)}"></td></tr>`).join("")}
+   <tr class="tot"><td colspan="2">Total / الإجمالي</td><td class="v" id="t-${h}-col">${fx(t.col)}</td><td class="v" id="t-${h}-sale">${fx(t.sale)}</td><td colspan="2"></td></tr></table></div>
+   ${s.rows.length<20?`<button class="add" data-add="${h}">+ إضافة سطر</button>`:""}</div>`}
+function draw(){const a=document.querySelector("#app");const tm=tot("m"),te=tot("e");
+  a.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>اليوم:</b><select id="dsel">${days().map(d=>`<option value="${d}" ${d===day?"selected":""}>${dnm(d)}${d===P.today?" (اليوم)":""}</option>`).join("")}</select><span class="muted">سجّل شغلك أول بأول — تقدر ترجع وتعدّل في نفس اليوم.</span></div>
+   ${shift("m","Morning Shift","الفترة الصباحية")}${shift("e","Evening Shift","الفترة المسائية")}
+   <div class="card"><div class="grid"><div><label>Collected payments / التحصيل</label><input type="number" min="0" step="any" inputmode="decimal" data-g="pay" value="${esc(L.pay)}" placeholder="${fx(tm.col+te.col)}"></div>
+    <div><label>Collected orders / الطلبيات</label><input type="number" min="0" step="any" inputmode="decimal" data-g="ord" value="${esc(L.ord)}" placeholder="${fx(tm.sale+te.sale)}"></div></div>
+    <p class="muted" style="margin:6px 0 0">إذا تركتها فاضية تنحسب من مجموع الجدولين.</p>
+    <div class="acts" style="margin-top:10px"><b>Activities / الأنشطة</b>${ACTS.map(x=>`<label><input type="checkbox" data-act="${esc(x)}" ${(L.acts||[]).includes(x)?"checked":""}> ${esc(x)}</label>`).join("")}</div>
+    <div style="margin-top:8px"><b>ملاحظات</b><textarea rows="2" data-g="note">${esc(L.note||"")}</textarea></div></div>`;
+  a.querySelector("#dsel").onchange=e=>{if(dirty&&!confirm("فيه تعديلات ما انحفظت، تبي تكمل؟")){e.target.value=day;return}load(e.target.value)};
+  a.querySelectorAll("[data-k]").forEach(inp=>inp.oninput=()=>{const [h,i,f]=inp.dataset.k.split(".");sh(h).rows[+i][f]=inp.value;setDirty(true);const t=tot(h);["col","sale"].forEach(x=>{const e=document.getElementById(`t-${h}-${x}`);if(e)e.textContent=fx(t[x])})});
+  a.querySelectorAll("[data-f]").forEach(inp=>inp.oninput=inp.onchange=()=>{const [h,f]=inp.dataset.f.split(".");sh(h)[f]=inp.type==="checkbox"?inp.checked:inp.value;setDirty(true)});
+  a.querySelectorAll("[data-g]").forEach(inp=>inp.oninput=()=>{L[inp.dataset.g]=inp.value;setDirty(true)});
+  a.querySelectorAll("[data-act]").forEach(inp=>inp.onchange=()=>{const s=new Set(L.acts||[]);inp.checked?s.add(inp.dataset.act):s.delete(inp.dataset.act);L.acts=ACTS.filter(x=>s.has(x));setDirty(true)});
+  a.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{sh(b.dataset.add).rows.push(blank());draw()})}
+function setDirty(v){dirty=v;const s=document.querySelector("#st");s.className="st"+(v?" dirty":"");s.textContent=v?"فيه تعديلات ما انحفظت":(L&&L.savedAt?"آخر حفظ: "+new Date(L.savedAt).toLocaleString("ar-SA-u-nu-latn",{timeZone:"Asia/Riyadh",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"ما انحفظ للحين")}
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+document.querySelector("#save").onclick=async()=>{const b=document.querySelector("#save");b.disabled=true;b.textContent="جاري الحفظ…";
+  const out={pay:L.pay===""||L.pay==null?"":+L.pay,ord:L.ord===""||L.ord==null?"":+L.ord,acts:L.acts||[],note:(L.note||"").trim()};
+  ["m","e"].forEach(h=>{const s=sh(h);out[h]={off:!!s.off,offNote:(s.offNote||"").trim(),from:s.from||"",to:s.to||"",rows:s.rows.filter(r=>r.c.trim()||+r.col||+r.sale||r.note.trim()).map(r=>({c:r.c.trim(),col:+r.col||0,sale:+r.sale||0,mk:r.mk.trim(),note:r.note.trim()}))}});
+  try{const r=await fetch("api/pub/wa",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:T,d:day,log:out})});if(!r.ok)throw 0;const j=await r.json();L.savedAt=j.savedAt;setDirty(false);alert("✓ تم الحفظ — يوصل للإدارة مباشرة")}
+  catch(e){alert("تعذّر الحفظ، حاول مرة ثانية")}finally{b.disabled=false;b.textContent="💾 حفظ / Save"}};
+async function load(d){try{const r=await fetch("api/pub/wa?t="+encodeURIComponent(T)+(d?"&d="+d:""));if(!r.ok)throw 0;P=(await r.json()).p;day=P.d;
+  L=JSON.parse(JSON.stringify(P.log||{}));["m","e"].forEach(h=>{const s=sh(h);s.rows.forEach(r=>{["col","sale"].forEach(f=>{if(!+r[f])r[f]=""});["c","mk","note"].forEach(f=>r[f]=r[f]||"")})});if(L.pay==null)L.pay="";if(L.ord==null)L.ord="";if(!P.log)L.acts=ACTS.slice();
+  document.querySelector("#who").innerHTML=`<b>${esc(P.repName)}</b> · ${esc(P.br)}`;
+  document.querySelector("#cl").innerHTML=(P.custs||[]).map(c=>`<option value="${esc(c)}">`).join("");
+  document.querySelector("#bar").hidden=false;setDirty(false);draw()}
+ catch(e){document.querySelector("#who").textContent="الرابط غير صحيح أو انتهت صلاحيته"}}
+load("");
+</script></body></html>
