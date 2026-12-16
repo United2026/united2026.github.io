@@ -2183,12 +2183,19 @@ const CATALOGS=[["⚡","لوحات التوزيع — Panel Boards 2026","DBs & 
 window._catF=window._catF||{};
 window.catWa=async el=>{const h=el.dataset.h,fn=el.dataset.fn,t=el.dataset.t,url=new URL(h,location.href).href;
   const wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(t+"\n"+url),"_blank");
+  const reset=()=>{el.textContent="📲 واتساب";delete el.dataset.st};
+  /* big catalogs (phones refuse to share files over ~45 MB): share the link through the share sheet, so you pick the contact in WhatsApp */
+  const link=async()=>{if(navigator.share){try{await navigator.share({title:t,text:t+"\n"+url});reset();return}catch(e){if(e&&e.name==="AbortError"){reset();return}}}reset();wa()};
   const probe=new File([new Blob(["x"],{type:"application/pdf"})],"a.pdf",{type:"application/pdf"});
-  if(!(navigator.canShare&&navigator.share&&navigator.canShare({files:[probe]})))return wa();
-  const go=async f=>{try{await navigator.share({files:[f],title:t,text:t});el.textContent="📲 واتساب"}catch(e){if(e&&e.name==="AbortError"){el.textContent="📲 واتساب";return}if(e&&e.name==="NotAllowedError"){el.textContent="📲 جاهز — اضغط للإرسال";return}wa()}};
+  if(!(navigator.canShare&&navigator.share&&navigator.canShare({files:[probe]})))return link();
+  const go=async f=>{if(f.size>40e6||(navigator.canShare&&!navigator.canShare({files:[f]})))return link();
+    try{await navigator.share({files:[f],title:t,text:t});reset()}catch(e){if(e&&e.name==="AbortError"){reset();return}
+      if(e&&e.name==="NotAllowedError"&&!el.dataset.st){el.dataset.st="1";el.textContent="📲 جاهز — اضغط للإرسال";return}return link()}};
   if(window._catF[h])return go(window._catF[h]);
-  el.textContent="⏳ جاري التجهيز…";try{const b=await(await fetch(h)).blob();window._catF[h]=new File([b],fn,{type:"application/pdf"});go(window._catF[h])}catch(e){el.textContent="📲 واتساب";wa()}};
-function pwCatHtml(){const btn=(href,lab,fn,t)=>`<a class="btn sm" href="${href}" target="_blank" rel="noopener">👁️ ${lab}</a><a class="btn sm" href="${href}" download="${fn}">⬇️ تنزيل</a><button type="button" class="btn sm" style="background:#25D366;color:#fff;border-color:#25D366" data-h="${href}" data-fn="${fn}" data-t="${esc(t)}" onclick="catWa(this)">📲 واتساب</button>`;
+  if(el.dataset.big)return link();
+  el.textContent="⏳ جاري التجهيز…";try{const r=await fetch(h,{method:"HEAD"});const n=+(r.headers.get("content-length")||0);if(n>40e6){el.dataset.big="1";el.textContent="📲 جاهز — اضغط للإرسال";el.dataset.st="1";return}}catch(e){}
+  try{const b=await(await fetch(h)).blob();window._catF[h]=new File([b],fn,{type:"application/pdf"});if(b.size>40e6){el.dataset.big="1";el.dataset.st="1";el.textContent="📲 جاهز — اضغط للإرسال";return}go(window._catF[h])}catch(e){reset();wa()}};
+function pwCatHtml(){const btn=(href,lab,fn,t)=>`<a class="btn sm" href="${href}" target="_blank" rel="noopener">👁️ ${lab}</a><a class="btn sm" href="${href}" download="${fn}">⬇️ تنزيل</a><button type="button" class="btn sm" style="background:#25D366;color:#fff;border-color:#25D366" data-h="${href}" data-fn="${fn}" data-t="${esc(t)}"${/exhaust-fans/.test(href)?' data-big="1"':""} onclick="catWa(this)">📲 واتساب</button>`;
   return `<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${CATALOGS.map(([ic,t,d,en,ar,pg])=>`<div class="card" style="margin:0"><div class="row" style="align-items:center"><span style="font-size:38px">${ic}</span><div><b style="font-size:17px">${t}</b><div class="small muted">${d} · ${pg}</div></div></div>
    <div class="row" style="margin-top:8px"><b style="min-width:70px">English</b>${btn(en,"فتح",en.split("/").pop().split("?")[0],t.split(" — ").pop()+" — United Electrical Supplies Factory")}</div>
    <div class="row"><b style="min-width:70px">عربي</b>${btn(ar,"فتح",ar.split("/").pop().split("?")[0],"كتالوج "+t.split(" — ")[0]+" — المصنع المتحد للمستلزمات الكهربائية")}</div></div>`).join("")}</div>`}
