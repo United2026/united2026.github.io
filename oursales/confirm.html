@@ -22,7 +22,7 @@ body{margin:0;background:#E9ECF2;font-family:"Noto Naskh Arabic",Tahoma,serif;co
 .ft .e{direction:ltr;font-family:"Times New Roman",serif}
 h1{font-family:"Noto Kufi Arabic",sans-serif;text-align:center;font-size:21px;margin:0 0 10px;color:var(--b);text-decoration:underline;text-underline-offset:9px;text-decoration-thickness:2px}
 .sec{display:inline-block;background:var(--b);color:#fff;border-radius:10px 0 10px 0;padding:0 14px;font-family:"Noto Kufi Arabic",sans-serif;font-size:13px;margin:5px 0 2px;font-weight:700}
-.row{display:flex;gap:12px;align-items:baseline}.row>.f{flex:1 1 0;min-width:0}
+.row{display:flex;gap:12px;align-items:baseline}.row>.f{flex:1 1 0;min-width:0}.r3{gap:10px}.r3>.f:nth-child(1){flex-grow:1.1}.r3>.f:nth-child(2){flex-grow:1.3}.r3>.f:nth-child(3){flex-grow:1}
 .f{display:flex;align-items:baseline;gap:5px;white-space:nowrap;min-width:0}
 .f>b{font-weight:700;color:var(--k)}
 .f input,.f .v{flex:1 1 0;width:0;min-width:24px;border:0;border-bottom:1.6px dotted #9b8a8d;background:transparent;font:inherit;color:#111;font-weight:600;padding:0 4px;outline:none;text-align:center;height:26px}
@@ -125,14 +125,14 @@ document.getElementById("pages").innerHTML=`<div class="zoom"><div class="pg">${
  <div class="row">${F("وهو رصيد دائن لكم طرفنا في تاريخ",1)}</div>
  <p><b>ما عدا الاختلافات التالية</b></p>
  ${[1,2,3].map(k=>F(k+" -")).join("")}
- <div class="row" style="margin-top:6px">${F("الاسم",1)}${F("رقم الجوال",1)}</div>
+ <div class="row r3" style="margin-top:6px">${F("الاسم",1)}${F("المسمى الوظيفي",1)}${F("رقم الجوال",1)}</div>
  <div class="row" style="align-items:center"><div class="f req" style="align-items:center"><b>التوقيع</b><div class="sg" id="sgB"><span>✍️ اضغط هنا للتوقيع</span></div></div><div class="f" style="align-items:center"><b>الختم</b><div class="sg" id="stB"><span>📎 اضغط هنا لإرفاق صورة الختم</span></div></div></div>
  <div style="font-size:12.5px;line-height:1.7;margin-top:6px"><b>ملاحظات:</b><br>١ - الشركة غير مسؤولة عن أي دفعة / دفعات غير مؤيدة بسندات قبض رسمية من شركة المصنع المتحد للمستلزمات الكهربائية.<br>٢ - إذا لم يتم المصادقة خلال خمسة عشر يوماً من تاريخ الاستلام يعتبر الرصيد صحيحاً.</div>
 </div>${FOOT}</div></div>`;
 document.querySelector(".help").innerHTML+=D.exp?` <b>آخر موعد: ${fd(String(D.exp).slice(0,10))}</b>`:"";
 const fit=()=>{const k=Math.min(1,(window.innerWidth-16)/794);document.querySelectorAll(".zoom").forEach(z=>{z.style.transform=`scale(${k})`;z.style.height=(1123*k)+"px";z.style.width=(794*k)+"px"})};fit();addEventListener("resize",fit);
 const ins=[...document.querySelectorAll("input[data-i]")];
-const KEY="conf_"+(D.no||"x");try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");ins.forEach(i=>{if(v[i.dataset.i])i.value=v[i.dataset.i]})}catch(e){}
+const KEY="conf2_"+(D.no||"x");try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");ins.forEach(i=>{if(v[i.dataset.i])i.value=v[i.dataset.i]})}catch(e){}
 /* customer part pre-filled from the system (the customer can change any of it): company, amount in figures and words, balance date */
 {const byL=l=>{const f=[...document.querySelectorAll(".f")].find(x=>(x.querySelector(":scope>b")||{}).textContent===l);return f&&f.querySelector("input")};
  const set=(i,v)=>{if(i&&!i.value&&v)i.value=v};const tb=document.querySelectorAll("table.amt")[1];const ti=tb?tb.querySelectorAll("input"):[];
@@ -189,7 +189,7 @@ document.getElementById("sub").onclick=async e=>{if(!reqOk())return;
  if(!confirm("اعتماد المصادقة وإرسالها لشركة المصنع المتحد؟\nبعد الإرسال ما يمكن التعديل، والرابط ينتهي."))return;
  const b=e.currentTarget;b.disabled=true;b.textContent="⏳ جاري الإرسال…";
  try{const ocr=SG.st&&SG.ocr?await Promise.race([SG.ocr,new Promise(r=>setTimeout(()=>r({txt:"",score:null}),25000))]):null;const pdf=await makePdf();const blob=pdf.output("blob");const ans={};ins.forEach(i=>{if(i.value.trim())ans["f"+i.dataset.i]=i.value.trim()});
-  const nmI=[...document.querySelectorAll(".f")].find(f=>(f.querySelector(":scope>b")||{}).textContent==="الاسم");if(nmI)ans.nm=nmI.querySelector("input").value.trim();
+  const nmI=[...document.querySelectorAll(".f")].find(f=>(f.querySelector(":scope>b")||{}).textContent==="الاسم");if(nmI)ans.nm=nmI.querySelector("input").value.trim();const jtI=[...document.querySelectorAll(".f")].find(f=>(f.querySelector(":scope>b")||{}).textContent==="المسمى الوظيفي");if(jtI)ans.jt=jtI.querySelector("input").value.trim();
   const r=await fetch("api/pub/cf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:TOK,d:DEV,ans,stamp:!!SG.st,ocr,pdf:pdf.output("datauristring")})});const j=await r.json().catch(()=>({}));
   if(!r.ok){if(j.st&&MSG[j.st])return msgPage(...MSG[j.st]);throw new Error("x")}
   try{localStorage.removeItem(KEY)}catch(x){}
