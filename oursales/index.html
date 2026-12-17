@@ -4027,19 +4027,20 @@ function mgcView(app,n){
       <p class="small muted" style="margin:0">اضغط الفرع تحت تفتح مناديبه.</p>
       <div class="seg">${brs.map(b=>`<button data-mb="${b}" aria-pressed="${b===sb}">${esc((S.D.branches[b]||{}).name||b)}</button>`).join("")}</div>
       <div class="card"><h3 style="margin-top:0">${esc((S.D.branches[sb]||{}).name||sb)} — هدف كل مندوب في ${esc(qLabel(q))}</h3>
-      ${reps.length?`<div class="tbl"><table><thead><tr><th>المندوب</th><th>هدف الربع (ريال)</th><th>مبيعاته في الربع</th><th>التحقيق</th></tr></thead><tbody>
-      ${reps.map(i=>{const t=+RP[i]||0,a=mgcRepSale(i,q);return `<tr><td><b>${esc(R(i).name)}</b></td><td><input type="number" min="0" step="1000" data-mrt="${esc(i)}" value="${t||""}" style="width:130px"></td><td class="n">${fmtN(Math.round(a))}</td><td class="c">${ok(t,a)}</td></tr>`}).join("")}
-      <tr style="font-weight:700"><td>هدف الفرع (المجموع)</td><td class="n" id="mgsum">${fmtN(reps.reduce((s,i)=>s+(+RP[i]||0),0))}</td><td class="n">${fmtN(Math.round(mgcBrSale(sb,q)))}</td><td></td></tr></tbody></table></div>`:`<div class="empty">ما فيه مناديب في هذا الفرع</div>`}
+      ${reps.length?`<div class="tbl"><table><thead><tr><th>المندوب</th><th>هدف الشهر (ريال)</th><th>هدف الربع</th><th>مبيعاته في الربع</th><th>التحقيق</th></tr></thead><tbody>
+      ${reps.map(i=>{const t=+RP[i]||0,a=mgcRepSale(i,q);return `<tr><td><b>${esc(R(i).name)}</b></td><td><input type="number" min="0" step="1000" data-mrt="${esc(i)}" value="${t?Math.round(t/3):""}" style="width:130px"></td><td class="n" data-mrq="${esc(i)}">${t?fmtN(t):"—"}</td><td class="n">${fmtN(Math.round(a))}</td><td class="c">${ok(t,a)}</td></tr>`}).join("")}
+      <tr style="font-weight:700"><td>هدف الفرع (المجموع)</td><td></td><td class="n" id="mgsum">${fmtN(reps.reduce((s,i)=>s+(+RP[i]||0),0))}</td><td class="n">${fmtN(Math.round(mgcBrSale(sb,q)))}</td><td></td></tr></tbody></table></div>`:`<div class="empty">ما فيه مناديب في هذا الفرع</div>`}
       <div class="row" style="align-items:center;gap:8px;margin-top:8px"><b>نسبة عمولة المديرة على الفرع %</b><input type="number" min="0" max="10" step="0.05" id="mgp" value="${V.p||""}" style="width:90px"></div>
-      <div class="row" style="margin-top:8px"><button class="btn pri" id="mgsave">💾 حفظ ${esc((S.D.branches[sb]||{}).name||sb)}</button><button class="btn" id="mgfill">📥 من أهداف المناديب (الشهري × 3)</button>${prevQ?`<button class="btn" id="mgcopy">📋 نسخ من ${esc(qLabel(prevQ))}</button>`:""}<button class="btn" id="mgback">↩️ رجوع</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="mgsave">💾 حفظ ${esc((S.D.branches[sb]||{}).name||sb)}</button><button class="btn" id="mgfill">📥 من أهداف المناديب الشهرية</button>${prevQ?`<button class="btn" id="mgcopy">📋 نسخ من ${esc(qLabel(prevQ))}</button>`:""}<button class="btn" id="mgback">↩️ رجوع</button></div></div>
       ${q.slice(0,4)!==mgcDataY()?`<div class="small muted">مبيعات ${esc(qLabel(q))} تبدأ تظهر أول ما يبدأ الربع.</div>`:""}</div>`;
     const ins=[...app.querySelectorAll("[data-mrt]")];const sumEl=app.querySelector("#mgsum");
-    ins.forEach(i=>i.oninput=()=>{if(sumEl)sumEl.textContent=fmtN(ins.reduce((s,x)=>s+(+x.value||0),0))});
-    const collect=()=>{const o=JSON.parse(JSON.stringify(bd));const rp={};ins.forEach(i=>{const v=+i.value||0;if(v>0)rp[i.dataset.mrt]=v});o[sb]={reps:rp,t:Object.values(rp).reduce((s,x)=>s+x,0),p:Math.min(10,Math.max(0,+app.querySelector("#mgp").value||0))};return o};
+    const upd=()=>{ins.forEach(i=>{const c=app.querySelector(`[data-mrq="${i.dataset.mrt}"]`);if(c)c.textContent=+i.value>0?fmtN(Math.round(+i.value*3)):"—"});if(sumEl)sumEl.textContent=fmtN(ins.reduce((s,x)=>s+Math.round((+x.value||0)*3),0))};   // the rep's target is typed per month; the quarter is 3 months
+    ins.forEach(i=>i.oninput=upd);
+    const collect=()=>{const o=JSON.parse(JSON.stringify(bd));const rp={};ins.forEach(i=>{const v=Math.round((+i.value||0)*3);if(v>0)rp[i.dataset.mrt]=v});o[sb]={reps:rp,t:Object.values(rp).reduce((s,x)=>s+x,0),p:Math.min(10,Math.max(0,+app.querySelector("#mgp").value||0))};return o};
     const save=async(o,msg)=>{const d=Object.assign({},doc,{role:r,q,at:nowIso(),by:S.uid,br:o});try{await S.db.doc("mgc/"+r+"_"+q).set(d);S.mgc=S.mgc||{};S.mgc[r+"_"+q]=d;toast(msg||"انحفظ");render()}catch(e){toast("تعذّر الحفظ")}};
     app.querySelector("#mgsave").onclick=()=>save(collect());
     app.querySelector("#mgback").onclick=()=>{S.nav[S.nav.length-1]={t:"mgc",y,r,q};render()};
-    app.querySelector("#mgfill").onclick=()=>{let n0=0;ins.forEach(i=>{const d=(S.rtgt||{})[i.dataset.mrt+"_"+y];if(d&&+d.m>0){i.value=Math.round(+d.m*3);n0++}});if(sumEl)sumEl.textContent=fmtN(ins.reduce((s,x)=>s+(+x.value||0),0));toast(n0?"تعبّى "+n0+" مندوب من أهدافهم — راجع واحفظ":"ما فيه أهداف مناديب محددة لسنة "+y)};
+    app.querySelector("#mgfill").onclick=()=>{let n0=0;ins.forEach(i=>{const d=(S.rtgt||{})[i.dataset.mrt+"_"+y];if(d&&+d.m>0){i.value=Math.round(+d.m);n0++}});upd();toast(n0?"تعبّى "+n0+" مندوب من أهدافهم — راجع واحفظ":"ما فيه أهداف مناديب محددة لسنة "+y)};
     {const c=app.querySelector("#mgcopy");if(c)c.onclick=()=>{const p=(mgcOf(r,prevQ).br||{})[sb];if(!p)return toast("ما فيه شي لهذا الفرع في "+qLabel(prevQ));const o=JSON.parse(JSON.stringify(bd));o[sb]=JSON.parse(JSON.stringify(p));save(o,"انتسخ من "+qLabel(prevQ))}}
     app.querySelectorAll("[data-mb]").forEach(e=>e.onclick=()=>{S.nav[S.nav.length-1]={...n,b:e.dataset.mb};render()});
     }else{
