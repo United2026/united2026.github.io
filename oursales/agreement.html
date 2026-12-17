@@ -50,9 +50,12 @@ function agrDoc(a){
 }
 
 const t=new URLSearchParams(location.search).get("t")||"";const $=s=>document.querySelector(s);
+const DEV=(()=>{const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");try{let v=localStorage.getItem("cf_dev");if(!v){v=rnd();localStorage.setItem("cf_dev",v)}return v}catch(e){return rnd()}})();
+
 function fit(){const w=$("#doc").clientWidth;document.querySelectorAll("#doc .qpage").forEach(p=>{const k=Math.min(1,w/794);p.style.transform=`scale(${k})`;p.style.marginBottom=(14-1123*(1-k))+"px"})}
 async function load(){
-  const r=await fetch("api/pub/agr?t="+encodeURIComponent(t));
+  const r=await fetch("api/pub/agr?t="+encodeURIComponent(t)+"&d="+DEV);
+  if(r.status===403){$("#msg").innerHTML=`<div style="font-size:40px">🔒</div><b>الرابط مستخدم من جهاز آخر</b><div class="muted">هذا الرابط يفتح فقط على الجهاز اللي انفتح عليه أول مرة، ولا يمكن تحويله أو فتحه من جهاز ثاني. للاستفسار تواصلوا مع مندوب المبيعات.</div>`;return}
   if(!r.ok){$("#msg").innerHTML="<b>الرابط غير صالح أو انتهت صلاحيته.</b>";return}
   const {agr:a}=await r.json();$("#doc").innerHTML=agrDoc(a);fit();addEventListener("resize",fit);
   $("#msg").innerHTML=`<b>اتفاقية ${esc(a.year)} — ${esc(a.p2&&a.p2.name)}</b><div class="muted">من شركة المصنع المتحد للمستلزمات الكهربائية. اطّلع على الاتفاقية ثم وافق عليها أو اكتب ملاحظاتك.</div>`;
@@ -61,7 +64,7 @@ async function load(){
     <div class="row"><button class="ok" id="ok">✅ موافق على الاتفاقية</button><button class="no" id="no">❌ غير موافق — إرسال الملاحظة</button></div><div id="er" class="muted"></div></div>`;
   const send=async d=>{const note=$("#nt").value.trim(),name=$("#nm").value.trim(),title=$("#tt").value.trim(),phone=$("#ph").value.trim();
     if(!name){$("#er").textContent="اكتب اسم المسؤول";return}if(!title){$("#er").textContent="اكتب المسمى الوظيفي";return}if(phone.replace(/\D/g,"").length<9){$("#er").textContent="اكتب رقم الجوال صحيح";return}if(d==="decline"&&!note){$("#er").textContent="اكتب ملاحظاتك قبل الإرسال";return}
-    const r=await fetch("api/pub/agr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t,decision:d,note,name,title,phone})});
+    const r=await fetch("api/pub/agr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t,d:DEV,decision:d,note,name,title,phone})});
     if(r.ok)load();else $("#er").textContent="تعذّر الإرسال، حاول مرة ثانية"};
   $("#ok").onclick=()=>send("accept");$("#no").onclick=()=>send("decline");
 }
