@@ -418,7 +418,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   const role=myRole();
   const w=$("#who");w.innerHTML="";w.append(langPicker());
   {const r=document.createElement("button");r.className="btn sm";r.textContent="🔄 تحديث";r.title="تحديث التطبيق — آخر نسخة وآخر البيانات";r.onclick=appRefresh;w.append(r)}
-  if(window.US_TOK&&(role==="sales_mgr"||S.isOwner)){const r=document.createElement("button");r.className="btn sm";r.id="odrBtn";r.textContent=S._odr?"⏳ جاري التحديث من الأودو…":"⬇️ تحديث من الأودو";r.title="سحب آخر بيانات المبيعات والتحصيل والعملاء من الأودو الآن";r.onclick=odooPull;w.append(r)}
+  if(window.US_TOK&&(role==="sales_mgr"||S.isOwner)){const r=document.createElement("button");r.className="btn sm";r.id="odrBtn";r.textContent=S._odr?"⏳ جاري التحديث من الأودو…":"⬇️ تحديث من الأودو";r.title="سحب آخر بيانات المبيعات والتحصيل والعملاء من الأودو الآن (ويتحدّث تلقائياً كل يوم 7:30 صباحاً و4:30 عصراً و9:00 مساءً)";r.onclick=odooPull;w.append(r)}
   if(S.uid&&S.people[S.uid]&&S.people[S.uid].avatarUrl){const i=document.createElement("img");i.src=S.people[S.uid].avatarUrl;i.alt="";w.append(i)}
   if(role){const c=document.createElement("span");c.className="chip";c.textContent=(S.preview&&S.pvu?pname(S.pvu)+" — ":"")+ROLES[role]+(S.preview?" (معاينة)":"");w.append(c)}
   if(role&&(TGT_ROLES.includes(role)||role==="sales_mgr"||role==="deputy")){const t=document.createElement("button");t.className="btn sm";t.textContent="🎯 الأهداف";t.onclick=()=>{S.nav=[{t:"home"},{t:"targets"}];S.opt={};render();scrollTo(0,0)};w.append(t)}
