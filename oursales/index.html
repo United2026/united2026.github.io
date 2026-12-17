@@ -384,7 +384,7 @@ async function boot(){
   db.collection("vnew").onSnapshot(s=>{S.vnew={};s.docs.forEach(d=>S.vnew[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcard").onSnapshot(s=>{S.vcard={};s.docs.forEach(d=>S.vcard[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vcust").onSnapshot(s=>{S.vcust={};s.docs.forEach(d=>S.vcust[d.id]={id:d.id,...d.data()});bgr()},()=>{});
-  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdlink").onSnapshot(s=>{S.cdlink={};s.docs.forEach(d=>S.cdlink[d.id]=d.data());bgr()},()=>{});   db.collection("conf").onSnapshot(s=>{S.conf={};s.docs.forEach(d=>S.conf[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("xvisit").onSnapshot(s=>{S.xvisit={};s.docs.forEach(d=>S.xvisit[d.id]={id:d.id,...d.data()});bgr()},()=>{});db.collection("xwork").onSnapshot(s=>{S.xwork={};s.docs.forEach(d=>S.xwork[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("xvsent").onSnapshot(s=>{S.xvsent={};s.docs.forEach(d=>S.xvsent[d.id]=d.data());bgr()},()=>{});   db.collection("pcoff").onSnapshot(s=>{S.pcoff={};s.docs.forEach(d=>S.pcoff[d.id]={id:d.id,...d.data()})},()=>{});   db.collection("cdalert").onSnapshot(s=>{S.cdalert={};s.docs.forEach(d=>S.cdalert[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("confchk").onSnapshot(s=>{S.confchk={};s.docs.forEach(d=>S.confchk[d.id]={id:d.id,...d.data()});bgr()},()=>{});
+  db.collection("rtgt").onSnapshot(s=>{S.rtgt={};s.docs.forEach(d=>S.rtgt[d.id]=d.data());bgr()},()=>{});   db.collection("mgc").onSnapshot(s=>{S.mgc={};s.docs.forEach(d=>S.mgc[d.id]=d.data());bgr()},()=>{});   db.collection("expo").onSnapshot(s=>{S.expo={};s.docs.forEach(d=>S.expo[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdoc").onSnapshot(s=>{S.cdoc={};s.docs.forEach(d=>S.cdoc[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("cdlink").onSnapshot(s=>{S.cdlink={};s.docs.forEach(d=>S.cdlink[d.id]=d.data());bgr()},()=>{});   db.collection("conf").onSnapshot(s=>{S.conf={};s.docs.forEach(d=>S.conf[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("xvisit").onSnapshot(s=>{S.xvisit={};s.docs.forEach(d=>S.xvisit[d.id]={id:d.id,...d.data()});bgr()},()=>{});db.collection("xwork").onSnapshot(s=>{S.xwork={};s.docs.forEach(d=>S.xwork[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("xvsent").onSnapshot(s=>{S.xvsent={};s.docs.forEach(d=>S.xvsent[d.id]=d.data());bgr()},()=>{});   db.collection("pcoff").onSnapshot(s=>{S.pcoff={};s.docs.forEach(d=>S.pcoff[d.id]={id:d.id,...d.data()})},()=>{});   db.collection("cdalert").onSnapshot(s=>{S.cdalert={};s.docs.forEach(d=>S.cdalert[d.id]={id:d.id,...d.data()});bgr()},()=>{});   db.collection("confchk").onSnapshot(s=>{S.confchk={};s.docs.forEach(d=>S.confchk[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("comm").onSnapshot(s=>{S.comm={};s.docs.forEach(d=>S.comm[d.id]={id:d.id,...d.data()});bgr();setTimeout(()=>{try{commPurge()}catch(e){}},1500)},()=>{});
   db.collection("pvlink").onSnapshot(s=>{S.pvlink={};s.docs.forEach(d=>S.pvlink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
   db.collection("vclink").onSnapshot(s=>{S.vclink={};s.docs.forEach(d=>S.vclink[d.id]={id:d.id,...d.data()});bgr()},()=>{});
@@ -446,7 +446,7 @@ function _render(){const _a=document.getElementById("app");if(_a)_a.oninput=null
   if(["projects","proj","quote","qv","calc","pdoc","subm"].includes(n.t)&&!canProj(role)||["forecast","exports"].includes(n.t)&&role!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
   const ok=allowedBranches();
   if((n.t==="branch"&&!ok.includes(n.id))||(n.t==="rep"&&!ok.includes(brOf(n.id)))||(n.t==="items"&&!ok.includes(n.scope.t==="rep"?brOf(n.scope.id):n.scope.id))||(n.t==="area"&&!areasFor(role).includes(n.id))){S.nav=[{t:"home"}];return render()}
-  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,xwrk:xwrkView,custs:custsView,pcat:pcatView,xvis:xvisView,xrep:xrepView,cdocs:cdocsView,confs:confsView,crep:crepView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
+  ({agrs:agrsView,agr:agrView,sales:salesView,projects:projectsView,proj:projView,quote:quoteView,qv:qvView,calc:calcView,pdoc:pdocView,subm:submView,forecast:forecastView,exports:exportsView,xwrk:xwrkView,custs:custsView,pcat:pcatView,xvis:xvisView,xrep:xrepView,cdocs:cdocsView,confs:confsView,crep:crepView,targets:targetsView,daily:dailyView,items:itemsView,home:homeView,mgrs:mgrsView,visits:visitsView,past:pastView,mz:mzView,bmsg:bmsgView,rt:rtView,rtagr:rtAgrView,supl:suplView,comm:commView,commap:commApView,mgc:mgcView,branches:branchesView,area:areaView,branch:branchView,rep:repView,report:reportView,users:usersView})[n.t](app,n);
 }
 
 /* ---------- join ---------- */
@@ -3239,11 +3239,11 @@ function rtView(app,n){
   const wantY=S.rtY&&S.rtY!==rtCurY()?S.rtY:null;if(wantY&&!S.rth){loadRth();RTY=null;app.innerHTML='<div class="empty">جاري تحميل بيانات السنوات السابقة…</div>';return}RTY=wantY;
   const cnt=bs=>{const ids=rtReps(bs);return {n:ids.length,acc:ids.filter(i=>(rtOf(i)||{}).status==="accepted").length,set:ids.filter(i=>rtOf(i)).length}};
   if(n.tot)return rtTotView(app);
-  if(!n.br){const cp=RTF?commList().filter(C=>C.q.startsWith(RTF)).reduce((n,C)=>n+commItems(C).filter(x=>x[2].s==="pending").length,0):commPend();
+  if(!n.br){const cp=rtYear()>=MGC_Y0?0:commPend();
     const brT=b=>{const c=cnt([b]);return `<button class="tile" data-rtb="${b}"><div class="t"><b>${esc(brLabel(b))}</b>${c.acc===c.n&&c.n?'<span class="pill s-ok">✅ الكل وافق</span>':""}</div><div class="small muted">${c.n} مندوب · محدد له ${c.set} · وافق ${c.acc}</div></button>`};
     app.innerHTML=`<style>.rtc td.n,.rtc th,.rtc td.c{text-align:center!important}.rtc tr.rtfirst>td{border-top:4px solid #3E5470!important}</style><div class="stack rtc"><h1>💰 العمولات ${rtYear()}</h1><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn${!RTY&&!RTF?" pri":""}" data-rty="${rtCurY()}">📆 السنة الحالية ${rtCurY()}</button><button class="btn${RTF?" pri":""}" data-rtnx="${+rtCurY()+1}">🆕 سنة ${+rtCurY()+1}</button><button class="btn${RTY||S.rtPO?" pri":""}" data-rtpo="1">🗂️ السنوات السابقة ${S.rtPO||RTY?"▾":"◂"}</button></div>${S.rtPO||RTY?`<div class="row" style="gap:6px;flex-wrap:wrap">${["2025","2024","2023","2022"].filter(v=>v<rtCurY()).map(v=>`<button class="btn sm${RTY===v?" pri":""}" data-rty="${v}">${v}</button>`).join("")}</div>`:""}${rtHistNote()}<p class="muted" style="margin:0">اضغط الفرع تطلع عمولات مناديبه، و«المديرات» تطلع عمولات المديرات (ندى، نسرين، عيدة).</p>
-     <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}${RTY?";display:none":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">عمولات ندى ونسرين وعيدة</div></button>${rtBranches().map(brT).join("")}</div></div>`;
-    app.querySelector("[data-rtm]").onclick=()=>{if(RTF)S.opt.cq=RTF+"-Q1";else if(S.opt.cq&&!S.opt.cq.startsWith(rtCurY()))S.opt.cq=null;go({t:"commap"})};{const po=app.querySelector("[data-rtpo]");if(po)po.onclick=()=>{S.rtPO=!(S.rtPO||RTY);if(!S.rtPO)S.rtY=null;render()}}app.querySelectorAll("[data-rtnx]").forEach(b=>b.onclick=()=>{RTF=b.dataset.rtnx;S.rtY=null;S.rtPO=false;RTY=null;render()});app.querySelectorAll("[data-rty]").forEach(b=>b.onclick=()=>{RTF=null;S.rtY=b.dataset.rty;if(b.dataset.rty===rtCurY())S.rtPO=false;if(b.dataset.rty!==rtCurY())loadRth();render()});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
+     <div class="tiles"><button class="tile" data-rtt="1"><div class="t"><b>📊 الإجمالي</b></div><div class="small muted">كل المناديب والمديرات: الأهداف والعمولة والأصناف والاتفاقية</div></button><button class="tile" data-rtm="1" style="${cp?"border-color:#C0392B":""}${RTY?";display:none":""}"><div class="t"><b>👩‍💼 المديرات</b>${cp?`<span class="pill s-bad">${cp} بانتظار موافقتك</span>`:""}</div><div class="small muted">${rtYear()>=MGC_Y0?"فروع المديرة وكبار العملاء — ندى ونسرين وعيدة":"عمولات ندى ونسرين وعيدة"}</div></button>${rtBranches().map(brT).join("")}</div></div>`;
+    app.querySelector("[data-rtm]").onclick=()=>{if(rtYear()>=MGC_Y0)return go({t:"mgc",y:rtYear()});if(S.opt.cq&&!S.opt.cq.startsWith(rtCurY()))S.opt.cq=null;go({t:"commap"})};{const po=app.querySelector("[data-rtpo]");if(po)po.onclick=()=>{S.rtPO=!(S.rtPO||RTY);if(!S.rtPO)S.rtY=null;render()}}app.querySelectorAll("[data-rtnx]").forEach(b=>b.onclick=()=>{RTF=b.dataset.rtnx;S.rtY=null;S.rtPO=false;RTY=null;render()});app.querySelectorAll("[data-rty]").forEach(b=>b.onclick=()=>{RTF=null;S.rtY=b.dataset.rty;if(b.dataset.rty===rtCurY())S.rtPO=false;if(b.dataset.rty!==rtCurY())loadRth();render()});app.querySelector("[data-rtt]").onclick=()=>go({t:"rt",tot:1});
     app.querySelectorAll("[data-rtb]").forEach(b=>b.onclick=()=>go({t:"rt",br:b.dataset.rtb}));return}
   /* draft monthly targets asked 2026-12-11: أحمد عوني 120,000 · شهاب الدين 100,000 — creates them, or corrects a draft that has the wrong figure */
   if(n.br==="RI"&&!RTY&&!S._aoSeed&&S.rtgt&&Object.keys(S.rtgt).length&&S.db){S._aoSeed=1;const y=rtCurY();const AX=/(احمد|أحمد|ahmed)\s*(عون|owni|awni)/i,SX=/shab|شهاب/i;const rs=rtRiIds();
@@ -3895,7 +3895,9 @@ function commView(app,n){
   else if(COMM_ROLES.includes(role)){who=S.preview?(S.pvu||commUidOfRole(role)):S.uid;wrole=role}
   else{S.nav=[{t:"home"}];return render()}
   if(!who||!COMM_ROLES.includes(wrole)){app.innerHTML='<div class="empty">ما فيه حساب مسجّل لهذه المديرة</div>';return}
-  const q=n.q||S.opt.cq||qOf();const id=who+"_"+q;const C0=commOf(who,q)||{};const mine=!S.preview&&!mgr&&who===S.uid;
+  const q=n.q||S.opt.cq||qOf();
+  if(q.slice(0,4)>=MGC_Y0){app.innerHTML=`<div class="stack"><h1>💰 العمولات — ${esc(qLabel(q))}</h1><div class="card">من سنة ${MGC_Y0} عمولة المديرات يحددها مدير المبيعات على <b>الفروع</b> و<b>كبار العملاء</b>، وما تنرسل طلبات عمولات للمناديب والمحلات والكهربائيين.</div><div class="row"><button class="btn" onclick="S.opt.cq=null;if(S.nav.length>1)S.nav.pop();render()">↩️ رجوع</button></div></div>`;return}
+  const id=who+"_"+q;const C0=commOf(who,q)||{};const mine=!S.preview&&!mgr&&who===S.uid;
   if(S.opt.cdk!==id+"|"+(C0.at||"")){S.opt.cdk=id+"|"+(C0.at||"");S.opt.cd=JSON.parse(JSON.stringify({reps:C0.reps||{},shops:C0.shops||{},els:C0.els||{}}));
     ["reps","shops","els"].forEach(k=>Object.entries(S.opt.cd[k]).forEach(([x,t])=>{if(commOut(wrole,commItemRep(k,x,t)))delete S.opt.cd[k][x]}))}
   const D=S.opt.cd;const tab=S.opt.ck||"reps";
@@ -3982,6 +3984,61 @@ function commView(app,n){
   const pa=app.querySelector("#cappall");if(pa)pa.onclick=()=>{const L=commItems(D).filter(x=>x[2].s==="pending");const bad=L.find(([k,key,t])=>commCheck(k,t,key,mgr));if(bad){toast(nm(bad[0],bad[1])+": "+commCheck(bad[0],bad[2],bad[1],mgr));return}
     write(d=>L.forEach(([k,key])=>mset(k,key,"approved",{mnote:""})(d)),"اعتماد "+L.length+" عمولة ("+pname(who)+")")};
   const pk=app.querySelector("#cpick");if(pk)pk.oninput=pk.onchange=()=>{const v=(S._cpk||{})[pk.value];if(!v)return;const k=tab;D[k][v]=k==="shops"?{name:(shops.find(x=>x.cid===v)||{}).name,rep:(shops.find(x=>x.cid===v)||{}).rep,y:1}:{name:(els.find(x=>x.id===v)||{}).name};render()};
+}
+/* managers' commissions from 2027 (asked 2026-12-17): the sales manager sets, per quarter, for each area manager (ندى، نسرين، عيدة)
+   (1) her branches: a sales target and a commission % per branch, and (2) key accounts he picks: a target and a % per customer.
+   Due when the quarter's net sales (after returns, before VAT) reach the target: commission = sales × %. Replaces the old reps/shops/electricians requests from 2027. */
+const MGC_Y0="2027";
+const MGC_BR={nada:["RI","DP","KH"],eida:["DA","SA","TA"],nesreen:["MA","QA","JE"]};   // same split as the area managers' customer pages
+const mgcQs=y=>[1,2,3,4].map(k=>y+"-Q"+k);
+const mgcOf=(r,q)=>(S.mgc||{})[r+"_"+q]||{};
+const mgcDataY=()=>(S.D.asof||"").slice(0,4);
+const mgcMonths=q=>{const k=+q.slice(-1);return [0,1,2].map(j=>(k-1)*3+j)};
+const mgcBrSale=(b,q)=>{if(q.slice(0,4)!==mgcDataY())return 0;const M=mgcMonths(q);return repsOfBranch(b).reduce((s,i)=>{const m=((R(i)||{}).kpi||{}).mSale||[];return s+M.reduce((t,k)=>t+(+m[k]||0),0)},0)};
+const mgcCustSale=(cid,q)=>{if(q.slice(0,4)!==mgcDataY())return 0;const C=S.D.custCols||[],ix=C.indexOf("qn"),ii=C.indexOf("id");if(ix<0)return 0;const k=+q.slice(-1)-1;let s=0;
+  Object.values(S.D.reps).forEach(r=>(r.customers||[]).forEach(x=>{if(String(x[ii])===String(cid))s+=+((x[ix]||[])[k])||0}));return s};
+const mgcDue=(t,p,a)=>t>0&&a>=t?a*(+p||0)/100:0;
+function mgcView(app,n){
+  if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
+  const y=n.y||RTF||MGC_Y0;const r=COMM_ROLES.includes(n.r)?n.r:COMM_ROLES[0];const q=mgcQs(y).includes(n.q)?n.q:y+"-Q1";const k=n.k||"";
+  const doc=mgcOf(r,q);const brs=MGC_BR[r]||branchesOfArea(r);const ka=doc.ka||{};const bd=doc.br||{};
+  const custPool=()=>{const L={};brs.forEach(b=>repsOfBranch(b).forEach(i=>{const C=S.D.custCols||[],ii=C.indexOf("id"),nn=C.indexOf("name"),ne=C.indexOf("net");(R(i).customers||[]).forEach(x=>{const id=String(x[ii]);if(!L[id]||(+x[ne]||0)>L[id].net)L[id]={id,name:x[nn],net:+x[ne]||0,br:b}})}));return Object.values(L).sort((a,b)=>b.net-a.net)};
+  const tot=(o,f)=>Object.entries(o).reduce((s,[id,v])=>s+mgcDue(+v.t||0,+v.p||0,f(id)),0);
+  const brDue=tot(bd,b=>mgcBrSale(b,q)),kaDue=tot(ka,c=>mgcCustSale(c,q));
+  const head=`<h1>👩‍💼 عمولات المديرات ${y}</h1>
+    <div class="seg">${COMM_ROLES.map(x=>`<button data-mr="${x}" aria-pressed="${x===r}">${esc(ROLES[x]||x)}</button>`).join("")}</div>
+    <div class="seg">${mgcQs(y).map(x=>`<button data-mq="${x}" aria-pressed="${x===q}">${esc(qLabel(x))}</button>`).join("")}</div>`;
+  const ok=(t,a)=>t>0?`<b style="color:${a>=t?"#1E7B3E":"#B42318"}">${Math.round(a/t*100)}%</b>`:"—";
+  if(!k){
+    app.innerHTML=`<div class="stack">${head}<p class="muted" style="margin:0">اختر المديرة والربع، ثم افتح الفروع أو كبار العملاء وحط الهدف والنسبة. العمولة تستحق إذا وصلت مبيعات الربع (بعد المرتجعات وبدون الضريبة) للهدف: المبيعات × النسبة.</p>
+      <div class="tiles"><button class="tile" data-mk="br"><div class="t"><b>🏢 فروع المديرة</b></div><div class="small muted">${brs.map(b=>esc((S.D.branches[b]||{}).name||b)).join("، ")} · محدد لها ${Object.values(bd).filter(v=>+v.t>0).length} من ${brs.length}${brDue?" · المستحق "+fmtN(brDue)+" ريال":""}</div></button>
+      <button class="tile" data-mk="ka"><div class="t"><b>⭐ كبار العملاء</b></div><div class="small muted">${Object.keys(ka).length} عميل${kaDue?" · المستحق "+fmtN(kaDue)+" ريال":""}</div></button></div>
+      <div class="card"><b>إجمالي عمولة ${esc(ROLES[r]||r)} — ${esc(qLabel(q))}: ${fmtN(brDue+kaDue)} ريال</b>${doc.at?`<div class="small muted">آخر حفظ ${esc(String(doc.at).slice(0,10))}</div>`:""}</div></div>`;
+  }else{
+    const isBr=k==="br";const rows=isBr?brs.map(b=>[b,(S.D.branches[b]||{}).name||b,bd[b]||{},mgcBrSale(b,q)]):Object.entries(ka).map(([id,v])=>[id,v.name||id,v,mgcCustSale(id,q)]);
+    const prevQ=mgcQs(y)[mgcQs(y).indexOf(q)-1];
+    app.innerHTML=`<div class="stack">${head}<h2 style="margin:0">${isBr?"🏢 فروع "+esc(ROLES[r]||r):"⭐ كبار العملاء — "+esc(ROLES[r]||r)} · ${esc(qLabel(q))}</h2>
+      ${!isBr?`<div class="card"><b>➕ إضافة عميل</b><input id="mgs" placeholder="اكتب اسم العميل أو رقمه" style="width:100%;margin-top:6px"><div id="mgl" class="stack" style="gap:4px;margin-top:6px"></div></div>`:""}
+      ${rows.length?`<div class="tbl"><table><thead><tr><th>${isBr?"الفرع":"العميل"}</th><th>هدف الربع (ريال)</th><th>النسبة %</th><th>مبيعات الربع</th><th>التحقيق</th><th>العمولة</th>${isBr?"":"<th></th>"}</tr></thead><tbody>
+      ${rows.map(([id,nm,v,a])=>`<tr><td><b>${esc(nm)}</b>${!isBr&&v.br?`<div class="small muted">${esc((S.D.branches[v.br]||{}).name||v.br)}</div>`:""}</td>
+        <td><input type="number" min="0" step="1000" data-mt="${esc(id)}" value="${v.t||""}" style="width:120px"></td>
+        <td><input type="number" min="0" max="10" step="0.05" data-mp="${esc(id)}" value="${v.p||""}" style="width:80px"></td>
+        <td class="n">${fmtN(Math.round(a))}</td><td class="c">${ok(+v.t||0,a)}</td><td class="n">${fmtN(Math.round(mgcDue(+v.t||0,+v.p||0,a)))}</td>${isBr?"":`<td><button class="btn sm bad" data-mdel="${esc(id)}">حذف</button></td>`}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">ما فيه عملاء للحين — أضف من فوق</div>`}
+      <div class="row"><button class="btn pri" id="mgsave">💾 حفظ</button>${prevQ?`<button class="btn" id="mgcopy">📋 نسخ من ${esc(qLabel(prevQ))}</button>`:""}<button class="btn" id="mgback">↩️ رجوع</button></div>
+      ${q.slice(0,4)!==mgcDataY()?`<div class="small muted">مبيعات ${esc(qLabel(q))} تبدأ تظهر أول ما يبدأ الربع.</div>`:""}</div>`;
+    const collect=()=>{const o=JSON.parse(JSON.stringify(isBr?bd:ka));app.querySelectorAll("[data-mt]").forEach(i=>{const id=i.dataset.mt;o[id]=o[id]||{};o[id].t=+i.value||0});app.querySelectorAll("[data-mp]").forEach(i=>{const id=i.dataset.mp;o[id]=o[id]||{};o[id].p=Math.min(10,Math.max(0,+i.value||0))});return o};
+    const save=async(o,msg)=>{const d=Object.assign({},doc,{role:r,q,at:nowIso(),by:S.uid},isBr?{br:o}:{ka:o});try{await S.db.doc("mgc/"+r+"_"+q).set(d);S.mgc=S.mgc||{};S.mgc[r+"_"+q]=d;toast(msg||"انحفظ");render()}catch(e){toast("تعذّر الحفظ")}};
+    app.querySelector("#mgsave").onclick=()=>save(collect());
+    app.querySelector("#mgback").onclick=()=>{S.nav[S.nav.length-1]={t:"mgc",y,r,q};render()};
+    {const c=app.querySelector("#mgcopy");if(c)c.onclick=()=>{const p=mgcOf(r,prevQ);const src=isBr?(p.br||{}):(p.ka||{});if(!Object.keys(src).length)return toast("ما فيه شي في "+qLabel(prevQ));save(JSON.parse(JSON.stringify(src)),"انتسخ من "+qLabel(prevQ))}}
+    app.querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{const o=collect();delete o[b.dataset.mdel];save(o,"انحذف العميل")});
+    const si=app.querySelector("#mgs");if(si){const P=custPool();const show=()=>{const t=si.value.trim();const L=t.length<2?[]:P.filter(c=>!ka[c.id]&&(c.name.includes(t)||c.id===t)).slice(0,8);
+      app.querySelector("#mgl").innerHTML=L.map(c=>`<button class="btn sm" data-madd="${esc(c.id)}" style="justify-content:space-between;width:100%"><span>${esc(c.name)}</span><span class="small muted">${esc((S.D.branches[c.br]||{}).name||c.br)} · ${fmtN(c.net)}</span></button>`).join("");
+      app.querySelectorAll("[data-madd]").forEach(b=>b.onclick=()=>{const c=P.find(z=>z.id===b.dataset.madd);const o=collect();o[c.id]={name:c.name,br:c.br,t:0,p:0};save(o,"انضاف "+c.name)})};si.oninput=show;}
+  }
+  app.querySelectorAll("[data-mr]").forEach(b=>b.onclick=()=>{S.nav[S.nav.length-1]={...n,r:b.dataset.mr};render()});
+  app.querySelectorAll("[data-mq]").forEach(b=>b.onclick=()=>{S.nav[S.nav.length-1]={...n,q:b.dataset.mq};render()});
+  app.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>go({t:"mgc",y,r,q,k:b.dataset.mk}));
 }
 function commApView(app){
   if(myRole()!=="sales_mgr"){S.nav=[{t:"home"}];return render()}
