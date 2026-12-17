@@ -3989,7 +3989,7 @@ function commView(app,n){
    (1) her branches: a sales target and a commission % per branch, and (2) key accounts he picks: a target and a % per customer.
    Due when the quarter's net sales (after returns, before VAT) reach the target: commission = sales × %. Replaces the old reps/shops/electricians requests from 2027. */
 const MGC_Y0="2027";
-const MGC_BR={nada:["RI","DP","KH"],eida:["DA","SA","TA"],nesreen:["MA","QA","JE"]};   // same split as the area managers' customer pages
+const MGC_BR={nada:["RI","KH"],eida:["DA","SA","TA"],nesreen:["MA","QA","JE"]};   // same split as the area managers' customer pages
 const mgcQs=y=>[1,2,3,4].map(k=>y+"-Q"+k);
 const mgcOf=(r,q)=>(S.mgc||{})[r+"_"+q]||{};
 const mgcDataY=()=>(S.D.asof||"").slice(0,4);
