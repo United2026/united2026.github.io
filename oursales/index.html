@@ -1389,7 +1389,7 @@ function kpiRow(k,ids,extra=""){
    <div ${ck("elec")}><span>الكهربائيين${mgr?" ▸":""}</span><b>${fmt(ec.all)}</b><small>تمت متابعة ${ec.month} هذا الشهر</small></div>${extra}</div>`;
 }
 /* ----- drill-down from the KPI cards: company → branches → reps ----- */
-const KD_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","DP"];
+const KD_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","ON","DP"];
 function grpScore(ids){let w=0,t=0;ids.forEach(i=>{const r=R(i);const s=r.perf&&r.perf.score;if(s==null)return;const x=Math.max(0,r.kpi.ytdSale)+1;w+=x;t+=s*x});return w?Math.round(t/w):null}
 const scoreRating=s=>s>=80?"قوي":s>=60?"جيد":s>=40?"يحتاج متابعة":s>=20?"ضعيف":"متوقف";
 function kdScopeName(ids){const bs=[...new Set(ids.map(brOf))];const all=Object.keys(S.D.branches).filter(b=>repsOfBranch(b).length);
@@ -1781,7 +1781,7 @@ const AR_LAT={"ا":"A","أ":"A","إ":"E","آ":"A","ب":"B","ت":"T","ث":"T","ج
 function personCode(n){n=String(n||"").replace(/^(م\.|أ\.|Mr\.|Ms\.|Mrs\.|Engr?\.)\s*/i,"").split("—")[0].trim();if(!n)return "";for(const k in REP_CODE)if(n.toLowerCase()===k.toLowerCase()||n.startsWith(k))return REP_CODE[k];
   const w=n.replace(/^(ال)/,"").split(/\s+/).filter(x=>x&&!/^(bin|bn|ibn|بن)$/i.test(x));
   const c=w.map(x=>{const y=x.replace(/^ال/,"");return /[A-Za-z]/.test(y[0])?y[0].toUpperCase():(AR_LAT[y[0]]||"")}).join("");if(c.length>=3)return c.slice(0,3);const f=[...String(w[0]||"").replace(/^ال/,"")].map(ch=>/[A-Za-z]/.test(ch)?ch.toUpperCase():(AR_LAT[ch]||"")).join("").replace(/(.)\1+/g,"$1");return (c+f.slice(1)).slice(0,3)||"XX"}
-function regionCode(q){const r=Object.values(S.D.reps||{}).find(x=>x.name===q.sales);if(r){const b=brOf(Object.keys(S.D.reps).find(k=>S.D.reps[k]===r))||r.br;if(BR_CODE[b]&&b!=="DP")return BR_CODE[b]}
+function regionCode(q){const r=Object.values(S.D.reps||{}).find(x=>x.name===q.sales);if(r){const b=brOf(Object.keys(S.D.reps).find(k=>S.D.reps[k]===r))||r.br;if(BR_CODE[b]&&b!=="DP"&&b!=="ON")return BR_CODE[b]}
   const c=String(q.city||"");for(const [re,code] of CITY_CODE)if(re.test(c))return code;return r?"HO":"KSA"}
 /* reference shown on quotations: Q26-JP-5120 = year - city letter + type (P project / R retail) - number */
 const CITY_L=[[/riyadh|الرياض/i,"R"],[/jedd?ah|جدة|جده/i,"J"],[/khamis|خميس/i,"K"],[/dammam|khobar|dhahran|الدمام|الخبر|الظهران/i,"D"],[/sakaka|سكاكا|الجوف/i,"S"],[/tabuk|تبوك/i,"T"],[/madinah|medina|المدينة/i,"M"],[/qassim|buraid|unaizah|القصيم|بريدة|عنيزة/i,"Q"],[/makkah|mecca|مكة/i,"C"],[/taif|الطائف/i,"F"],[/abha|أبها|ابها/i,"A"],[/jazan|jizan|جازان/i,"Z"],[/hail|حائل/i,"H"],[/arar|عرعر/i,"N"]];
@@ -3131,7 +3131,7 @@ if(typeof window!=="undefined")window.addEventListener("resize",()=>rtFit());
 /* ----- عمولات المناديب: sales manager sets each rep's monthly sales target (before VAT) + commission %; quarter/year are worked out;
    approve → WhatsApp link → the rep accepts on rtgt.html → «تم الموافقة» ----- */
 const RT_BASE="https://oursales-sak2.onrender.com/rtgt.html?t=";
-const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA"];
+const RT_ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","ON"];
 const RT_RI=["1858","1859","2706","2799","2807","2702"];
 const rtReps=bs=>{const h=rtHy();if(h)return h.reps.filter(r=>bs.includes(r.br)).map(r=>r.id);return bs.flatMap(b=>b==="RI"?rtRiIds():repsOfBranches([b]))};
 /* Riyadh commissions: the fixed list + أحمد عوني and شهاب الدين (added 2026-12-11), found by name so their Odoo ids need not be hard-coded */
@@ -4644,7 +4644,7 @@ async function cdLink(c,tier){const ex=Object.values(S.cdlink||{}).find(l=>Strin
   d.querySelector('[data-a="cp"]').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("تم النسخ")}catch(e){toast("انسخه يدوياً")}};
   d.querySelector('[data-a="x"]').onclick=()=>d.close()}
 /* «العملاء» for the area managers (2026-12-14): each sees only her branches' customers — ندى: الرياض + باقي المناديب + خميس مشيط · عيدة: الدمام، سكاكا، تبوك · نسرين: المدينة، القصيم، جدة. The server sends each one only her customers' papers and confirmations. */
-const CUST_BR={nada:["RI","DP","KH"],eida:["DA","SA","TA"],nesreen:["MA","QA","JE"]};
+const CUST_BR={nada:["RI","DP","ON","KH"],eida:["DA","SA","TA"],nesreen:["MA","QA","JE"]};
 const custBrs=()=>{const r=myRole();return r==="sales_mgr"?[...RT_ORDER,"DP"]:(CUST_BR[r]||[])};
 const cdMine=()=>{const r=myRole();if(S._cdM&&S._cdM.d===S.D&&S._cdM.r===r&&S._cdM.m===S.repmap)return S._cdM.s;const B=new Set(custBrs());const s=new Set(cdocCusts().filter(c=>B.has(brOf(c.rep))).map(c=>c.id));S._cdM={d:S.D,r,m:S.repmap,s};return s};
 const cdCidOk=cid=>myRole()==="sales_mgr"||cdMine().has(String(cid));
@@ -4910,7 +4910,7 @@ function mgrsView(app){
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go({t:b.dataset.go}));
 }
 function branchesView(app){
-  const ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","DP"];const al=areasFor(myRole()).flatMap(branchesOfArea);const bs=ORDER.filter(b=>al.includes(b));const ids=repsOfBranches(bs);
+  const ORDER=["RI","JE","KH","DA","SA","TA","MA","QA","ON","DP"];const al=areasFor(myRole()).flatMap(branchesOfArea);const bs=ORDER.filter(b=>al.includes(b));const ids=repsOfBranches(bs);
   app.innerHTML=`<div class="stack"><h1>الفروع</h1>${kpiRow(agg(ids),ids)}<div class="tiles">${bs.map(b=>branchTile(b,S.D.areas[areaOfBranch(b)].name)).join("")}</div></div>`;wireTiles(app);
 }
 function areaView(app,n){
