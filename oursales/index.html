@@ -4327,7 +4327,7 @@ function agrDoc(a){
    ${li(disc?5:4,`يصرف البونص في مدة أقصاها ${agrDate(a.bonusBy)}م ولا يحق له المطالبة بذلك بعد هذه المدة .`)}
    ${li(disc?6:5,`بداية سريان العقد من تاريخ : <b>${agrDate(a.from)}م حتى ${agrDate(a.to)} م</b> وقابل للتجديد مالم يبدى أحد الطرفين بعدم رغبته في الاستمرار أو في حالة عدم التزام أحد الطرفين بواحد من بنوده وفي تلك الحالة يتم إبلاغ الطرف الآخر خطياً وقبل سريان العقد الجديد بمدة لا تقل عن ( <b>${esc(a.notice)}</b> ) يوماً من تاريخ انتهاء الاتفاقية .`)}
    <div style="text-align:center;font-weight:700;margin:40px 0 24px">وعلى هذا جرى التوقيع والله خير الشاهدين ..</div>
-   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")}${a.custTitle?" — "+esc(a.custTitle):""} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
+   <div style="display:flex;justify-content:space-around;text-align:right"><div><u>الطرف الأول /</u><br><b>شركة المصنع المتحد للمستلزمات الكهربائية</b><br>التوقيع :</div><div><u>الطرف الثاني /</u><br><b>${esc(a.p2&&a.p2.name)}</b><br>التوقيع :${a.custAt&&a.status==="accepted"?`${a.custSig?`<br><img src="${esc(a.custSig)}" alt="توقيع العميل" style="height:70px;max-width:230px">`:""}<br><span style="color:#1E7B3E;font-size:13px">✔ وافق إلكترونياً ${esc(a.custName||"")}${a.custTitle?" — "+esc(a.custTitle):""} بتاريخ ${esc(new Date(a.custAt).toLocaleDateString("en-GB"))}</span>`:""}</div></div>
    </div></div>`;
 }
 /*AGR_DOC_END*/
